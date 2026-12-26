@@ -35,13 +35,17 @@ def run(a):
     # unrelated uniform grid could introduce CFL-limiting slivers.
     step = a.raster or a.feed / a.div
     half = int(np.ceil(17 / step))
-    centers = (np.arange(count)-(count-1)/2)*61.4
+    centers = (np.arange(count)-(count-1)/2)*a.pitch
     length = 125 if count==4 else 25
     mesh.AddLine('x', [-a.box,-25,25,a.box])
     mesh.AddLine('y', [-length-85,-length,length,length+85])
     local = np.arange(-half,half+1)*step
     if a.raster:
         local = np.unique(np.round(np.r_[local, -6.3,-5.4,-4.5,4.5,5.4,6.3],9))
+    if a.square:
+        edge=a.square/2
+        assert a.feed<edge and edge<half*step
+        local=np.sort(np.r_[local[abs(abs(local)-edge)>.4*step],-edge,edge])
     mesh.AddLine('x',local)
     for y in centers: mesh.AddLine('y',local+y)
     mesh.AddLine('z', [-a.box,a.box])
@@ -53,7 +57,10 @@ def run(a):
     pec.AddBox(start=[-25,-length,rear],stop=[25,length,rear],priority=3)
     mesh.AddLine('z', np.linspace(rear,0,a.layers+1))
     for y in centers:
-        pec.AddPolygon((disk+[[0],[y]]).tolist(),'z',0,priority=4)
+        if a.square:
+            pec.AddBox(start=[-edge,y-edge,0],stop=[edge,y+edge,0],priority=4)
+        else:
+            pec.AddPolygon((disk+[[0],[y]]).tolist(),'z',0,priority=4)
         for xy in ([a.feed,y],[0,y-a.feed]):
             i=len(ports)+1
             ports.append(sim.AddLumpedPort(i,50,xy+[rear],xy+[0.],'z',float(i==a.tx),priority=5))
@@ -65,7 +72,7 @@ def run(a):
     shape = [len(g) for g in lines]
     print('Grid', shape, 'minimum steps', [np.diff(g).min() for g in lines], flush=True)
     assert min(np.diff(g).min() for g in lines) > .15
-    meta = dict(vars(a), grid=shape, host=platform.node(), pitch_mm=61.4)
+    meta = dict(vars(a), grid=shape, host=platform.node(), pitch_mm=a.pitch)
     (path/'setup.json').write_text(json.dumps(meta, indent=2))
     if a.pattern:
         if count>1:
@@ -110,6 +117,8 @@ if __name__ == '__main__':
     ap.add_argument('--box', type=float, default=110.)
     ap.add_argument('--air', type=float, default=5.)
     ap.add_argument('--feed', type=float, default=5.4)
+    ap.add_argument('--pitch',type=float,default=61.4)
+    ap.add_argument('--square',type=float,help='side in mm, overrides diameter')
     ap.add_argument('--diameter', type=float, default=33.3)
     ap.add_argument('--er', type=float, default=4.3)
     ap.add_argument('--loss', type=float, default=.018)

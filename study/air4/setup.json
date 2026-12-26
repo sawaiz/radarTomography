@@ -1,0 +1,26 @@
+{
+  "scene": "tile",
+  "output": "study\\air4",
+  "tx": 1,
+  "thickness": 1.2906,
+  "div": 6,
+  "raster": null,
+  "layers": 4,
+  "box": 110.0,
+  "air": 4.0,
+  "feed": 5.4,
+  "diameter": 32.0,
+  "er": 4.3,
+  "loss": 0.018,
+  "end": 1e-06,
+  "steps": 50000,
+  "threads": 2,
+  "pattern": false,
+  "grid": [
+    91,
+    91,
+    70
+  ],
+  "host": "chimera",
+  "pitch_mm": 61.4
+}

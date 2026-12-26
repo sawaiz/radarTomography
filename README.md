@@ -6,7 +6,17 @@
 
 ![RingLab with inward-facing patches, two rails and rear electronics](cad/RingLab.png)
 
-## What the simulations say
+## P1 antenna prototype
+
+[Equation screening and bench procedure](docs/screening.md) · [Disk ranking](results/design/candidates.csv) · [Square ranking](results/design/square.csv) · [Pitch sweep](results/design/pitch.csv)
+
+The circular prototype uses **33.3 mm disks with 7.5 mm orthogonal feed offsets**. The calibrated circuit predicts a worst reflection of −7.48 dB across 81 tones. The earlier 32 mm disk was tuned too high. A 29.8 mm square with 7.7 mm offsets is the alternate candidate. Both estimates require full-wave and bench checks.
+
+![Disk screen and band edges](results/design/screen.png)
+
+The 68.8 mm pitch gives a predicted 122.1 mm vertical point width at the center when stationary and 40.3 mm with 600 mm of travel. The earlier P0 studies below retain their original 61.4 mm pitch. Their channel files are historical baselines.
+
+## What the P0 simulations say
 
 Moving the ring matters most for vertical detail. In the ideal sweep, translating through 600 mm narrowed the center point response vertically from 136 mm to 40 mm. Accounting for geometric spreading and dipole polarization gave a more conservative 50 mm estimate. The two-target test asks a harder question than imaging one point.
 
@@ -23,11 +33,12 @@ The last row requires a 3 dB valley below the weaker peak with both peak positio
 
 ## Hardware
 
-The ring holds 32 tangent boards at an 800 mm face diameter. Four circular patches on each 50 × 250 mm PCB provide eight feeds at 61.4 mm vertical pitch. Each ESP32-C3FH4 connects to one feed at a time through a SKY13418-485LF. A centered rear USB-C connector exits through a side recess. The proposed JLCPCB four-layer 1.6 mm stack uses L3 as the patch return and keeps L2 clear under the disks.
+The ring holds 32 tangent boards at an 800 mm face diameter. Four circular patches on each 50 × 250 mm PCB provide eight feeds at 68.8 mm vertical pitch. Each ESP32-C3FH4 connects to one feed at a time through a SKY13418-485LF. A centered rear USB-C connector exits through a side recess. The proposed JLCPCB four-layer 1.6 mm stack uses L3 as the patch return and keeps L2 clear under the disks.
 
 | File | Purpose |
 |---|---|
 | [KiCad 10 board](cad/C3-active.kicad_pcb) and [project rules](cad/C3-active.kicad_pro) | Open together to inspect routing, planes, pads and constraints |
+| [Exposed copper board](cad/C3-exposed.kicad_pcb) · [Rules](cad/C3-exposed.kicad_pro) · [Render](cad/exposed.png) · [DRC](cad/exposed.txt) | Matched comparison with the masked board above |
 | [SolidCraft assembly](cad/RingLab.solidcraft) | Parametric board arrangement and rail geometry |
 | [Front](cad/front.png) · [Rear](cad/rear.png) · [Pin map](cad/connections.csv) | Review component placement and connectivity |
 | [DRC report](cad/refill.txt) | Geometric and connectivity checks on the assigned board nets |
@@ -63,6 +74,9 @@ python channels.py restore
 python checks.py
 python interferometry.py
 python report.py
+python screen.py
+python shortlist.py
+python cad/check.py
 python drawings.py
 ```
 

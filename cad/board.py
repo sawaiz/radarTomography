@@ -5,7 +5,9 @@ from pathlib import Path
 base=Path(__file__).parent
 cfg=json.loads((base/'parameters.json').read_text())
 diameter,feed,rev=cfg['disk_mm'],cfg['feed_mm'],cfg['revision']
-assert cfg['pitch_mm']==61.4 and 4.5<=feed<=7.2 and 30<=diameter<=34.5
+pitch=cfg['pitch_mm']
+inner,outer=pitch/2,1.5*pitch
+assert 50<=pitch and outer+diameter/2<=120 and 3.5<=feed<=8.5 and 30<=diameter<=34.5
 lib=Path('/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints')
 mm=k.FromMM
 def pt(x,y):return k.VECTOR2I(mm(100+x),mm(150+y))
@@ -57,7 +59,7 @@ def build(active):
     for i,(x,y) in enumerate([(x,y) for x in (-20,20) for y in (-119,119)]):
         pad(fp('H%d'%(i+1),x,y),'',None,x,y,3.2,3.2)
     for j in range(4):
-        y=(1.5-j)*61.4
+        y=(1.5-j)*pitch
         f=fp('AE%d'%(j+1),0,y)
         n=net('DISK%d'%(j+1))
         pad(f,'1',n,0,y,diameter,layer=k.F_Cu)
@@ -74,8 +76,8 @@ def build(active):
         z.Outline().NewOutline()
         for x,y in [(-25,-125),(25,-125),(25,125),(-25,125)]:z.Outline().Append(pt(x,y))
         b.Add(z)
-    label('RINGLAB     /     '+name+'     /     '+rev,0,-119)
-    label(f'{diameter:g} mm     +     61.4 mm     /     TRIAL',0,55)
+    label('RINGLAB     /     '+name+'     /     '+rev,0,-pitch)
+    label(f'{diameter:g} mm     +     {pitch:g} mm     /     TRIAL',0,pitch)
     if active:
         nets={'GND':gnd}
         for item in b.GetNetsByNetcode().values():
@@ -151,14 +153,14 @@ def build(active):
                 t=k.PCB_TRACK(b);t.SetLayer(k.B_Cu);t.SetNet(use(n));t.SetWidth(mm(width))
                 t.SetStart(pt(*start));t.SetEnd(pt(*end));b.Add(t)
         paths={
-            14:[(-.9525,-.4),(-1.6,-.4),(-1.6,-6),(-2,-6.4),(-2,-90.1+feed),(0,-92.1+feed)],
-            1:[(-.675,-.9525),(-.675,-2),(-1.1,-2.325),(-1.1,-89),(2.1,-92.1),(feed,-92.1)],
-            2:[(-.225,-.9525),(-.225,-2), (0,-2.225),(0,-30.7+feed)],
-            3:[(.225,-.9525),(.225,-1.6),(1,-2.375),(1,-31.7+feed),(feed,-30.7)],
-            12:[(-.9525,.4),(-1.7,.4),(-2,.7),(-2,90.1+feed),(0,92.1+feed)],
-            11:[(-.675,.9525),(-.675,1.9),(-1.1,2.225),(-1.1,91-feed),(feed,92.1)],
-            10:[(-.225,.9525),(-.225,2),(0,2.225),(0,30.7+feed)],
-            9:[(.225,.9525),(.225,1.6),(1,2.375),(1,31.7-feed),(feed,30.7)]}
+            14:[(-.9525,-.4),(-1.6,-.4),(-1.6,-6),(-2,-6.4),(-2,-(outer-2)+feed),(0,-outer+feed)],
+            1:[(-.675,-.9525),(-.675,-2),(-1.1,-2.325),(-1.1,-outer+3.1),(2.1,-outer),(feed,-outer)],
+            2:[(-.225,-.9525),(-.225,-2), (0,-2.225),(0,-inner+feed)],
+            3:[(.225,-.9525),(.225,-1.6),(1,-2.375),(1,-(inner+1)+feed),(feed,-inner)],
+            12:[(-.9525,.4),(-1.7,.4),(-2,.7),(-2,(outer-2)+feed),(0,outer+feed)],
+            11:[(-.675,.9525),(-.675,1.9),(-1.1,2.225),(-1.1,outer-1.1-feed),(feed,outer)],
+            10:[(-.225,.9525),(-.225,2),(0,2.225),(0,inner+feed)],
+            9:[(.225,.9525),(.225,1.6),(1,2.375),(1,(inner+1)-feed),(feed,inner)]}
         for i,path in paths.items():
             trace(pins[str(i)],path[:3],.16)
             trace(pins[str(i)],path[2:],.34)
@@ -201,10 +203,10 @@ def build(active):
                 for i in range(count+1):
                     w=.5 if isinstance(t,k.PCB_VIA) else t.GetWidth()/1e6
                     obs(t.GetNetname(),x+dx*i/count,y+dy*i/count,w,w,-1 if isinstance(t,k.PCB_VIA) else 0,2)
-            for y in (-30.7,30.7):
+            for y in (-inner,inner):
                 for x,v in [(feed,y),(0,y+feed)]:obs('',x,v,1.3,1.3,-1,2)
         with (base/'geometry.dat').open() as src:
-            routes=subprocess.check_output([str(base.resolve()/'routes'),str(diameter)],stdin=src,text=True)
+            routes=subprocess.check_output([str(base.resolve()/'routes'),str(diameter),str(pitch)],stdin=src,text=True)
         from collections import defaultdict
         used=defaultdict(set)
         for row in routes.splitlines():
@@ -255,3 +257,11 @@ if "active" in sys.argv:
     stack+=')'
     board=base/'C3-active.kicad_pcb'
     board.write_text(board.read_text().replace('(setup\n','(setup\n'+stack+'\n',1))
+
+    # Derive the exposed variant from exactly the same routing and pad IDs.
+    import re
+    copper=board.read_text()
+    exposed,count=re.subn(r'\(layers "F.Cu"\)', '(layers "F.Cu" "F.Mask")', copper)
+    assert count==4,count
+    (base/'C3-exposed.kicad_pcb').write_text(exposed)
+    (base/'C3-exposed.kicad_pro').write_text(pro.read_text().replace('C3-active','C3-exposed'))
