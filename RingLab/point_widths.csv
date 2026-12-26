@@ -1,0 +1,8 @@
+Selection,Axis,Ring positions,Tones,Power FWHM mm
+"1 TX, 31 RX",x,1,1,43.29
+992 transmissions,x,1,1,32.39
+32 reflections,x,1,81,22.03
+992 transmissions,x,1,81,32.41
+Full matrix,x,1,81,31.86
+Full matrix,x,31,81,36.18
+Full matrix,z,31,81,33.31
