@@ -1,0 +1,8 @@
+{
+  "centers_mm": [[45, -35, 12], [-45, 35, -12]],
+  "ideal_weights": [1.0, 0.65],
+  "radii_mm": [6.0, 5.2],
+  "relative_permittivity": [2.5, 2.5],
+  "loss_tangent": [0.01, 0.01],
+  "incident_power_W": 0.001
+}

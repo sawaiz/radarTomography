@@ -1,0 +1,25 @@
+{
+  "scene": "tile",
+  "output": "em/d33",
+  "tx": 1,
+  "thickness": 1.2,
+  "div": 3,
+  "layers": 3,
+  "box": 110.0,
+  "air": 5.0,
+  "feed": 5.4,
+  "diameter": 33.3,
+  "er": 4.3,
+  "loss": 0.018,
+  "end": 1e-06,
+  "steps": 50000,
+  "threads": 2,
+  "pattern": false,
+  "grid": [
+    63,
+    63,
+    58
+  ],
+  "host": "chimera",
+  "pitch_mm": 61.4
+}

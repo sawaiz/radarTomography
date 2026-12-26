@@ -1,0 +1,24 @@
+{
+  "scene": "empty",
+  "output": "em/empty1",
+  "tx": 1,
+  "div": 2,
+  "layers": 3,
+  "box": 110.0,
+  "air": 5.0,
+  "feed": 3.8,
+  "diameter": 33.3,
+  "er": 4.3,
+  "loss": 0.018,
+  "end": 1e-07,
+  "steps": 50000,
+  "threads": 2,
+  "pattern": false,
+  "grid": [
+    61,
+    61,
+    199
+  ],
+  "host": "chimera",
+  "diameter_ring_mm": 609.1902232565317
+}
