@@ -70,7 +70,9 @@ bool route(int id,set<int>&todo,set<int>&tree,bool ground){
  }
  return true;
 }
-int main(){
+int main(int argc, char **argv){
+ if(argc!=2)return 2;
+ const double exclusion=stod(argv[1])*.5+.55;
  int id,l,s;double x,y,w,h;string name;
  while(cin>>id>>name>>x>>y>>w>>h>>l>>s){
     ids[name]=id;
@@ -91,7 +93,7 @@ int main(){
      for(int l=0;l<3;l++)obs[p+l*A]=-1;
      via[p]=-1;
    }
-   if(hypot(x,abs(y)-30.7)<16.55){
+   if(hypot(x,abs(y)-30.7)<exclusion){
      obs[p+A]=obs[p+2*A]=-1;via[p]=-1;
    }
  }

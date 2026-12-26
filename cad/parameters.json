@@ -1,0 +1,10 @@
+{
+  "revision": "P0",
+  "disk_mm": 32.0,
+  "feed_mm": 5.4,
+  "pitch_mm": 61.4,
+  "board_mm": [50, 250, 1.6],
+  "probe_drill_mm": 0.65,
+  "ring_diameter_mm": 800,
+  "modules": 32
+}

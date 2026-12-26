@@ -1,7 +1,11 @@
 """Generate KiCad 10 antenna validation and active placement boards."""
 import pcbnew as k
+import json
 from pathlib import Path
 base=Path(__file__).parent
+cfg=json.loads((base/'parameters.json').read_text())
+diameter,feed,rev=cfg['disk_mm'],cfg['feed_mm'],cfg['revision']
+assert cfg['pitch_mm']==61.4 and 4.5<=feed<=7.2 and 30<=diameter<=34.5
 lib=Path('/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints')
 mm=k.FromMM
 def pt(x,y):return k.VECTOR2I(mm(100+x),mm(150+y))
@@ -56,9 +60,9 @@ def build(active):
         y=(1.5-j)*61.4
         f=fp('AE%d'%(j+1),0,y)
         n=net('DISK%d'%(j+1))
-        pad(f,'1',n,0,y,32,layer=k.F_Cu)
-        for t,(x,v) in enumerate([(5.4,y),(0,y+5.4)]):
-            pad(f,'1',n,x,v,1.3,.65)
+        pad(f,'1',n,0,y,diameter,layer=k.F_Cu)
+        for t,(x,v) in enumerate([(feed,y),(0,y+feed)]):
+            pad(f,'1',n,x,v,1.3,cfg["probe_drill_mm"])
             label(str(2*j+t+1),x-2.5,v,True)
             if not active:
                 xx=x+2.7*(1-t);yy=v+2.7*t
@@ -70,8 +74,8 @@ def build(active):
         z.Outline().NewOutline()
         for x,y in [(-25,-125),(25,-125),(25,125),(-25,125)]:z.Outline().Append(pt(x,y))
         b.Add(z)
-    label('RINGLAB     /     '+name+'     /     P0',0,-119)
-    label('32 mm     +     61.4 mm     /     TRIAL',0,55)
+    label('RINGLAB     /     '+name+'     /     '+rev,0,-119)
+    label(f'{diameter:g} mm     +     61.4 mm     /     TRIAL',0,55)
     if active:
         nets={'GND':gnd}
         for item in b.GetNetsByNetcode().values():
@@ -147,14 +151,14 @@ def build(active):
                 t=k.PCB_TRACK(b);t.SetLayer(k.B_Cu);t.SetNet(use(n));t.SetWidth(mm(width))
                 t.SetStart(pt(*start));t.SetEnd(pt(*end));b.Add(t)
         paths={
-            14:[(-.9525,-.4),(-1.6,-.4),(-1.6,-6),(-2,-6.4),(-2,-84.7),(0,-86.7)],
-            1:[(-.675,-.9525),(-.675,-2),(-1.1,-2.325),(-1.1,-89),(2.1,-92.1),(5.4,-92.1)],
-            2:[(-.225,-.9525),(-.225,-2), (0,-2.225),(0,-25.3)],
-            3:[(.225,-.9525),(.225,-1.6),(1,-2.375),(1,-26.3),(5.4,-30.7)],
-            12:[(-.9525,.4),(-1.7,.4),(-2,.7),(-2,95.5),(0,97.5)],
-            11:[(-.675,.9525),(-.675,1.9),(-1.1,2.225),(-1.1,85.7),(5.4,92.1)],
-            10:[(-.225,.9525),(-.225,2),(0,2.225),(0,36.1)],
-            9:[(.225,.9525),(.225,1.6),(1,2.375),(1,26.3),(5.4,30.7)]}
+            14:[(-.9525,-.4),(-1.6,-.4),(-1.6,-6),(-2,-6.4),(-2,-90.1+feed),(0,-92.1+feed)],
+            1:[(-.675,-.9525),(-.675,-2),(-1.1,-2.325),(-1.1,-89),(2.1,-92.1),(feed,-92.1)],
+            2:[(-.225,-.9525),(-.225,-2), (0,-2.225),(0,-30.7+feed)],
+            3:[(.225,-.9525),(.225,-1.6),(1,-2.375),(1,-31.7+feed),(feed,-30.7)],
+            12:[(-.9525,.4),(-1.7,.4),(-2,.7),(-2,90.1+feed),(0,92.1+feed)],
+            11:[(-.675,.9525),(-.675,1.9),(-1.1,2.225),(-1.1,91-feed),(feed,92.1)],
+            10:[(-.225,.9525),(-.225,2),(0,2.225),(0,30.7+feed)],
+            9:[(.225,.9525),(.225,1.6),(1,2.375),(1,31.7-feed),(feed,30.7)]}
         for i,path in paths.items():
             trace(pins[str(i)],path[:3],.16)
             trace(pins[str(i)],path[2:],.34)
@@ -165,7 +169,7 @@ def build(active):
         for x,y in [(-8,0),(-8,1),(-8,-1),(-.08,0)]:
             v=k.PCB_VIA(b);v.SetPosition(pt(x,y));v.SetNet(gnd)
             v.SetWidth(mm(.5));v.SetDrill(mm(.25));b.Add(v)
-        label('P0   /   ENGINEERING SAMPLE',-10,-55,True)
+        label(rev+'   /   ENGINEERING SAMPLE',-10,-55,True)
         for i,(signal,x,y) in enumerate([('RX',-16,-20),('TX',-12,-20),('VBUS',9,22),('3V3',13,22),('GND',17,22)]):
             ref='TP'+str(i+1)
             f=fp(ref,x,y);f.SetLayer(k.B_Cu);f.SetValue(signal);parts[ref]=f
@@ -198,9 +202,9 @@ def build(active):
                     w=.5 if isinstance(t,k.PCB_VIA) else t.GetWidth()/1e6
                     obs(t.GetNetname(),x+dx*i/count,y+dy*i/count,w,w,-1 if isinstance(t,k.PCB_VIA) else 0,2)
             for y in (-30.7,30.7):
-                for x,v in [(5.4,y),(0,y+5.4)]:obs('',x,v,1.3,1.3,-1,2)
+                for x,v in [(feed,y),(0,y+feed)]:obs('',x,v,1.3,1.3,-1,2)
         with (base/'geometry.dat').open() as src:
-            routes=subprocess.check_output([str(base.resolve()/'routes')],stdin=src,text=True)
+            routes=subprocess.check_output([str(base.resolve()/'routes'),str(diameter)],stdin=src,text=True)
         from collections import defaultdict
         used=defaultdict(set)
         for row in routes.splitlines():
