@@ -83,10 +83,27 @@ def main():
     curves = np.load("results/sawaiz_ideal_design/openems_curves.npz")
     for key in ("ring_t08_gap5_S11", "ring_t08_gap5_Z", "patch13_mesh05_S11"):
         assert key in curves and np.isfinite(curves[key]).all()
+    for key, lo, hi in (("ring_t08_gap5", 2.15e9, 2.75e9),
+                        ("ring_t16_gap5", 2.15e9, 2.75e9),
+                        ("patch13_mesh1", 5.0e9, 6.2e9),
+                        ("patch13_mesh05", 5.0e9, 6.2e9)):
+        assert key + "_f_Hz" in curves
+        assert abs(curves[key + "_f_Hz"][0] - lo) < 1 and abs(curves[key + "_f_Hz"][-1] - hi) < 1
+    assert "ring_grounded42_f_Hz" in curves  # exploratory record, not used as broadside evidence
+    assert oe["processed_curves"]["runs"][:4] == [
+        "ring_t16_gap5", "ring_t08_gap5", "patch13_mesh1", "patch13_mesh05"]
+    assert oe["figures"]["ring"]["file"] == "renders/openems_ring_validation.png"
+    assert oe["figures"]["patch"]["file"] == "renders/openems_patch_mesh.png"
+    assert (oe["patch_validation"]["meshes"]["1.0mm"]["R_resonance_ohm"]
+            < oe["patch_validation"]["meshes"]["0.5mm"]["R_resonance_ohm"])
 
     fig = Path(s["figure"])
     assert fig.exists() and fig.stat().st_size > 100000
+    for path in ("renders/openems_ring_validation.png", "renders/openems_patch_mesh.png"):
+        image = Path(path)
+        assert image.exists() and image.stat().st_size > 100000
     assert Path("docs/hex64/A16-ideal-c5-unit.md").exists()
+    assert Path("openems_validation_figures.py").exists()
     assert Path("em/hex60/antenna_sim.py").exists()
     print("Passed: C5-only A16 unit, n=1/n=2 feed rank, 5 mm air-ring validation, "
           "single/two-pole bandwidths, coil SNR/power/size trade, cost and figure.")

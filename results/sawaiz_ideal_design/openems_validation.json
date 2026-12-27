@@ -43,7 +43,8 @@
       "1.0mm": {
         "parallel_resonance_GHz": 5.137012,
         "Q_fit": 35.24,
-        "S11_2p44_dB": null
+        "S11_2p44_dB": null,
+        "R_resonance_ohm": 131.23
       },
       "0.5mm": {
         "parallel_resonance_GHz": 5.514374,
@@ -58,5 +59,30 @@
     "No 5 GHz patch, feed transition, coils, switches, C5, matching or housing in the ring run.",
     "OpenEMS port is 50 ohm and unmatched; the quoted Q and resonance are obtained from a parallel-RLC fit to the extracted input impedance.",
     "S11 minima in earlier exploratory runs are not used as resonance frequencies."
-  ]
+  ],
+  "processed_curves": {
+    "file": "results/sawaiz_ideal_design/openems_curves.npz",
+    "schema": "each run has its own <run>_f_Hz, <run>_S11 and <run>_Z arrays; ring runs also have <run>_S21_CROSS (H-probe excitation measured at the V probe)",
+    "runs": [
+      "ring_t16_gap5",
+      "ring_t08_gap5",
+      "patch13_mesh1",
+      "patch13_mesh05",
+      "ring_grounded42",
+      "ring_grounded46",
+      "ring_grounded52"
+    ],
+    "note": "The earlier grounded-ring runs are retained for traceability; their S11 minima are not broadside-mode evidence."
+  },
+  "figures": {
+    "ring": {
+      "file": "renders/openems_ring_validation.png",
+      "shows": "raw H-port S11, input R/X with parallel-RLC fits, and H-to-V probe coupling for the 1.6 mm calibration and 0.8 mm selected suspended ring"
+    },
+    "patch": {
+      "file": "renders/openems_patch_mesh.png",
+      "shows": "raw 13 mm patch S11, input R/X with fits, and mesh sensitivity for 1.0 and 0.5 mm in-plane meshes"
+    },
+    "generator": "openems_validation_figures.py"
+  }
 }

@@ -6,7 +6,7 @@
 
 ![Equation-first C5 unit: plan, exploded stack and ideal matched bandwidths](../../renders/sawaiz_A16_ideal_stack.png)
 
-Files: [design summary](../../results/sawaiz_ideal_design/summary.json) · [openEMS validation data](../../results/sawaiz_ideal_design/openems_validation.json) · [openEMS simulation script](../../em/hex60/antenna_sim.py) · [design script](../../sawaiz_ideal_design.py) · [source PDF](SAWAIZ_60mm.pdf).
+Files: [design summary](../../results/sawaiz_ideal_design/summary.json) · [openEMS validation data](../../results/sawaiz_ideal_design/openems_validation.json) · [raw processed openEMS curves](../../results/sawaiz_ideal_design/openems_curves.npz) · [openEMS simulation script](../../em/hex60/antenna_sim.py) · [figure generator](../../openems_validation_figures.py) · [design script](../../sawaiz_ideal_design.py) · [source PDF](SAWAIZ_60mm.pdf).
 
 ## 1. What the PDF got wrong and what it got right
 
@@ -92,6 +92,10 @@ The validation is strictly a ring check:
 
 Those limits matter, but they settle the question that blocked the PDF: a 42/22 hexagonal ring **can** be an n=1 dual-linear radiator in the 2.4 GHz band once it is air-suspended; it cannot be one on directly grounded FR4.
 
+![Raw openEMS suspended-ring S11, input resistance/reactance, fit and H-to-V coupling](../../renders/openems_ring_validation.png)
+
+*Raw openEMS ring validation.* The H-port is unmatched, so S11 is not expected to be below −10 dB. The n=1 evidence is the high-Z parallel pole in the extracted input impedance (2.461 GHz, Q≈32.2 for the selected 0.8 mm carrier; 2.309 GHz, Q≈33.7 for the 1.6 mm calibration carrier), not an S11 minimum. H-to-V coupling is −52.6 dB at 2.44 GHz. The plots use the PDF V probe at (0,18.5); the recommended symmetric V feed is (0,16).
+
 ### 3.3 Single ring and the optional 80 MHz stack
 
 With the fitted Q = 32.18, an ideally matched single element has a −10 dB band of **2.415–2.465 GHz (50 MHz)**. That is adequate for narrowband/one WiFi channel, not the full 80 MHz tomography band.
@@ -113,6 +117,10 @@ On the existing 1.2906 mm FR4 stack, the hex-patch model gives:
 **13 mm is the 5.8 GHz choice.** It sits inside the ring's 22 mm aperture with 4.5 mm clearance. A 14 mm patch would be a lower-5 GHz design, not a 5.8 GHz replacement. The C5's whole 5.18–5.885 GHz range cannot be covered by this one patch; the design keeps the A12 5.725–5.875 GHz 5.8 GHz plan.
 
 The openEMS 13 mm isolated-patch check had no ring, a full ground plane and a 50 Ω probe at `(3,0)`. Mesh refinement moved the apparent loaded parallel pole from **5.137 GHz at 1 mm** to **5.514 GHz at 0.5 mm**, and the fitted Q is about **27.6**. The vector is still moving toward the scalar 5.79 GHz; it is not mesh-converged and the 50 Ω probe is unmatched, so the scalar value is retained for sizing. With Q≈27.6 the ideally matched single patch covers about **5.731–5.870 GHz (139 MHz)**, nearly the 150 MHz 5.8 GHz band. For full coverage with margin, the two-pole estimate needs a second patch at **C_c = 0.438 pF**, an axial separation of **about 3.0 mm**, with worst S11 about **−12.3 dB**.
+
+![Raw openEMS 13 mm 5.8 GHz patch S11, impedance and mesh convergence](../../renders/openems_patch_mesh.png)
+
+*Raw openEMS 5.8 GHz patch check.* The 13 mm patch alone, full ground, 1.2906 mm FR4, 50 Ω probe at (3,0); no ring or matching. The apparent parallel pole moves from 5.137 GHz at a 1 mm in-plane mesh to 5.514 GHz at 0.5 mm. The 50 Ω probe loads the patch and the mesh is not converged; the 13 mm width is retained from the scalar model, so this is a feed/mesh check rather than a final 5.8 GHz validation. The S11 minima are not used as resonance.
 
 The two stack spacings are different: the 2.4 GHz parasitic ring wants about 8 mm, the 5.8 GHz parasitic patch about 3 mm. They cannot be assumed to share one planar spacer board. A stepped or separate carrier is a design task, and the 5.8 GHz parasitic patch would sit inside the ring hole. If the optional stack is omitted, use the single-ring/20 MHz-channel case for 2.4 GHz and accept the 5.8 GHz band-edge margin.
 
