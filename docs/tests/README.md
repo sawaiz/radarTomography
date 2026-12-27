@@ -12,12 +12,14 @@ Commands start at the repository root. The completed P0 studies used Python 3.13
 | `python sawaiz_analysis.py` | Recomputes the SAWAIZ one-ring geometry, 81-tone horizontal PSF, timing/data budgets and cost snapshot |
 | `python checks_sawaiz.py` | Checks the SAWAIZ summary, 64-node/1-ring geometry, $6.588/$421.632 cost arithmetic, CAD bodies and rendered artefacts |
 | `python sawaiz_c5_analysis.py` | Recomputes the C5 16-node desktop geometry, 2.4/5.8 GHz scalar PSFs, 5.8 GHz patch size, timing/data and cost |
-| `python checks_sawaiz_c5.py` | Checks the C5 desktop summary, ANT_2G/ANT_5G pin map, 5.8 GHz patch/CAD bodies, costs and renders |
+| `python checks_sawaiz_c5.py` | Checks the historical A12 56/60 compact summary, ANT_2G/ANT_5G pin map, 5.8 GHz patch/CAD bodies, costs and renders |
 | `python sawaiz_60mm_study.py` | Recomputes the 60 mm reference tile's ring modes, patch resonances, coil clearances/areas, board impact and cost range |
 | `python checks_sawaiz_60mm_study.py` | Checks the corrected 60 mm study: turn pitch, 0.64 mm TX/RX gap, ring n=2 caveat, annulus and cost planning |
 | `python sawaiz_ideal_design.py` | Recomputes A16's annular modes, suspended-stack permittivity, two-pole bandwidths, coil SNR/power FOMs, size trade and cost |
 | `python checks_sawaiz_ideal_design.py` | Checks A16's ring mode/feed rank, 5 mm air stack, openEMS pole, matched bandwidth, coils, size/trace trade, cost and figure |
 | `python openems_validation_figures.py` | Renders the raw openEMS ring S11/impedance/coupling and 5.8 GHz patch mesh-sensitivity figures used in the README and A16 |
+| `python cad/sawaiz_c5_60_desktop.py detail` / `ring` | Builds the selected A16 60/64 module and 16-node ring SolidCraft files |
+| `python checks_sawaiz_c5_60.py` | Checks the selected A16 CAD parameters, module bodies, ring pattern, carriers/coils, renders and geometry links |
 | `python interferometry.py` | Phase slope, simultaneous pilot cancellation and two-tone power mixing |
 | `python report.py` | Checks channel indices, complex subtraction, normalization, saved empty/loaded grids and pulse timestamps, then rebuilds figures |
 | `python drawings.py` | Recreates the dimensioned drawing from the saved geometry |

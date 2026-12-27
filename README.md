@@ -1,42 +1,64 @@
 # SAWAIZ · C5 16-node desktop tomography
 
-**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** SAWAIZ is a bench project for phase-coherent 2.4/5 GHz microwave tomography with low-cost ESP32 radios and a per-node magnetic front end. The selected prototype is now a **C5 16-node one-ring desktop**: 60 mm hexagonal modules at **307.55 mm** module-centre diameter. It retains the already-optimised two-feed 2.4 GHz hex patch stack and full magnetic front end, and adds a dedicated **two-polarisation 5.8 GHz patch** on the ESP32-C5's separate ANT_5G port.
+**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** SAWAIZ is a bench project for phase-coherent 2.4/5 GHz microwave tomography with low-cost ESP32 radios and a per-node magnetic front end. The selected prototype is now the **[A16](docs/hex64/A16-ideal-c5-unit.md) C5 16-node one-ring desktop**: 64 mm hexagonal modules at **328.05 mm** module-centre diameter. Each has a 60 mm active board, a 13 mm 5.8 GHz patch, a 42/22 mm 2.4 GHz ring on a required 0.8 mm carrier suspended 5 mm above ground, and 3-turn TX / 5-turn RX rim coils. The prior [A12](docs/hex64/A12-c5-desktop.md) 56/60 compact geometry is retained as the historical baseline.
 
 
-**Acquisition decision.** Use calibrated sequential transmission for the first prototype, with one transmitting node per slot and the other nodes receiving. Retain H/V/CAL switching, common-clock and capture-sync provisions, RF reference distribution and a same-burst TX monitor interface for later simultaneous coherent transmission. The reference hardware and connector routing remain to be designed.
+**Acquisition decision.** Use calibrated sequential transmission for the first prototype, with one transmitting node per slot and the other nodes receiving. Retain H/V/CAL switching, common-clock and capture-sync provisions, RF reference distribution and a same-burst TX monitor interface for later simultaneous coherent transmission. The selected A16 concept uses **two BGS12WN6 SPDT switches**, which have no CAL throw; a separate calibration provision is unresolved. The reference hardware and connector routing remain to be designed.
 
 [Calibration and bring-up plan](docs/hex64/A15-sequential-calibration.md) · [Acquisition design contract](cad/acquisition_design.json). Calibration covers receive-chain offsets, each transmit/feed state, frequency changes and empty/loaded scene alignment. A separate reference receiver must track burst phase while scene receivers capture. Start with two receivers and a controlled source before expanding to sixteen nodes.
 
-> **Status (27 December 2026):** C5 desktop SolidCraft, module SolidCraft, three Blender renders and analytical summary exist. **The magnetic hardware and the 5.8 GHz patch are concept envelopes, not laid-out circuits.** There is no C5 board/schematic/ERC, no dual-band/HEX full-wave solve, no 5 GHz feed design, no magnetic model or bench measurement, and no fabricated ring. The ring hub (power, data and shared phase reference) is not designed. No elevation resolution exists in a single ring; stacking is deferred.
+> **Status (27 December 2026):** the selected A16 60/64 SolidCraft ring and module, four Blender renders, equation-first summary and openEMS ring validation exist. **The magnetic hardware, switches, feeds and antennas are concept envelopes, not laid-out circuits.** There is no C5 board/schematic/ERC, no combined dual-band full-wave solve, no completed feed/match design, no magnetic simulation or bench measurement, and no fabricated ring. The ring hub (power, data and shared phase reference) is not designed. No elevation resolution exists in a single ring; aperture stacking for bandwidth is optional and not in the selected CAD.
 >
 > **Previous prototypes:** the C3 64-node one-ring SAWAIZ at 1.221 m remains the scale-up geometry; HEX-A1b (48 × 23 = 1,104 nodes at 915.4 mm) and its Born/imaging tests remain the last completed RF/array reference. Neither is the selected desktop build.
 >
-> **Next unit candidate (not adopted):** [A16](docs/hex64/A16-ideal-c5-unit.md) recommends a signal-first **60 mm board / 64 mm housing** C5 cell: a 42/22 mm 2.4 GHz ring on a **required 0.8 mm carrier suspended 5 mm above ground**, a 13 mm 5.8 GHz patch on the active board inside its aperture, and 3-turn/5-turn rim coils. A 56/60 compact fallback fits the same apertures. The [A13 reference study](docs/hex64/A13-60mm-concentric-tile-study.md) has been corrected: the 2.59 GHz ring pair is n=2 with a broadside null, and the PDF coils have a 0.64 mm gap rather than an overlap.
+> **Selected A16 geometry:** [A16](docs/hex64/A16-ideal-c5-unit.md) uses a **60 mm board / 64 mm housing** C5 cell: a 42/22 mm 2.4 GHz ring on a **required 0.8 mm carrier suspended 5 mm above ground**, a 13 mm 5.8 GHz patch on the active board inside its aperture, 3-turn/5-turn rim coils, and two BGS12WN6 SPDTs. The 56/60 A12 compact fallback fits the same RF apertures but needs a narrower RX trace. The [A13 reference study](docs/hex64/A13-60mm-concentric-tile-study.md) is corrected: the 2.59 GHz ring pair is n=2 with a broadside null; the PDF coils are a 0.72 mm overlap on L1/L4, with the across-flats pitch convention documented.
 
-[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [A10 SAWAIZ review](docs/hex64/A10-sawaiz-review.md) · [A11 C3 scale-up](docs/hex64/A11-sawaiz-prototype.md) · [A12 C5 desktop](docs/hex64/A12-c5-desktop.md) · [A13 60mm study](docs/hex64/A13-60mm-concentric-tile-study.md) · [A16 ideal C5 unit](docs/hex64/A16-ideal-c5-unit.md) · [C5 desktop](#c5-16-node-desktop-prototype) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Earlier renders](#earlier-a1b-renders) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
+[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [A10 SAWAIZ review](docs/hex64/A10-sawaiz-review.md) · [A11 C3 scale-up](docs/hex64/A11-sawaiz-prototype.md) · [A12 C5 compact](docs/hex64/A12-c5-desktop.md) · [A13 60mm study](docs/hex64/A13-60mm-concentric-tile-study.md) · [A16 ideal C5 unit](docs/hex64/A16-ideal-c5-unit.md) · [C5 A16 desktop](#selected-a16-6064-desktop) · [A12 compact](#a12-5660-compact-baseline) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Earlier renders](#earlier-a1b-renders) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
 
 ## Status at a glance
 
 | Area | Current SAWAIZ state |
 |---|---|
-| Prototype | **C5 16-node one-ring desktop**, 60 mm hexagonal module, 56 mm PCB, **307.55 mm** module-centre diameter |
-| Next unit candidate | [A16](docs/hex64/A16-ideal-c5-unit.md) (not in CAD): 60/64 signal-first or 56/60 compact; 42/22 ring on a required 0.8 mm carrier 5 mm above ground, 13 mm 5.8 GHz patch on the active board, 5-turn RX / 3-turn TX rim coils |
+| Prototype | **A16 C5 16-node one-ring desktop**, 64 mm housing, 60 mm active board, **328.05 mm** module-centre diameter |
+| Geometry decision | **60/64 selected**; A12 56/60 retained as compact historical baseline. The 60/64 cell fits the wide RX trace and has more magnetic margin; A12 remains the compact fallback and the previous 31.1 mm solid-stack study |
 | MCU / RF ports | **ESP32-C5HF4-V1.2**: 4 MB in-package flash, no PSRAM, LGA48, 22 usable GPIOs; ANT_2G pin 42, ANT_5G pin 48; separate antennas time-division multiplexed, not simultaneous |
-| 2.4 GHz RF | Retained two-feed 31.1 mm hex patch, 6 mm gap, BGS13SN8 SP3T with CAL |
-| 5.8 GHz antenna | **13 mm hex patch on the target-facing centre**, two orthogonal feeds through a second BGS13SN8 SP3T; polarities selected sequentially. Feed/return and 2.4 GHz coexistence unresolved |
-| Magnetic front end | **MMC5983MA** 3-axis every node; three-turn TX coil, one-/five-turn pickup loops and TC118S/DRV8837 H-bridge envelopes |
+| 2.4 GHz RF | **42/22 mm hex ring on the 0.8 mm carrier, 5 mm above the active-board target face**; 5 mm air gap is part of the mode. OPENEMS: 2.461 GHz n=1, Q≈32.2. Feed transition/matching open |
+| 5.8 GHz antenna | **13 mm hex patch on the active-board target face**, inside the carrier's 22 mm aperture. Two BGS12WN6 SPDTs select band polarisations; no CAL throw. Feed/return and coexistence unresolved |
+| Magnetic front end | **MMC5983MA** 3-axis every node; three-turn TX on the carrier front, five-turn RX on its rear, and TC118S/DRV8837 H-bridge envelopes |
 | Magnetic count | 16 magnetometers = **48 axes**, 16 H-bridges and 16 coil/pickup sets |
 | PSF | Scalar horizontal FWHM **33.1 mm at 2.4 GHz / 13.9 mm at 5.8 GHz**; vertical resolution undefined for one ring |
-| CAD/renders | C5 desktop SolidCraft, C5 module SolidCraft, full-ring/rear/front renders; 24 envelope bodies per module |
+| CAD/renders | A16 60/64 desktop and module SolidCraft, four Blender renders, 24 envelope bodies per module; A12 56/60 files retained |
 | Active PCB | **No C5 board yet.** The historical A1b board is a draft with 19 DRC violations / 19 unconnected pads and is not orderable |
-| Cost planning | Supplied C3 BOM $6.588/node; C5 ring ≈**$130.6–136.0** for 16 nodes including a second SP3T, before 5 GHz feed/matching and hubs; source excludes hubs/cables/shipping/taxes/labour/amps |
+| Cost planning | A16 60/64 planning range **$130.58–144.65** for 16 nodes with two BGS12WN6 SPDTs and the required carrier; A12 compact range $127.07–141.13. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/labour/assembly |
 | Timing/data | 16-node one pol: 0.032–0.16 s per channel; four pol: 0.128–0.64 s; 4 × HT20 with four pol: 0.512–2.56 s. 1.2288 Mbit/s/node at 64 bins, 4 B, 10 scans/s |
 | Hub/power | Not designed. 16 nodes at 100 mA coil current would draw 1.6 A / 8 W at 5 V before electronics and losses |
 | Earlier tests | A5–A9 used the 48-node A1b layer/1,104-node ring models; the C3 64-node ring is the scale-up geometry. Neither is the C5 desktop |
 
-## C5 16-node desktop prototype
+## Selected A16 60/64 desktop
 
-The selected desktop prototype is **one ring of 16 C5 modules** with the full magnetic front end. The C5's separate RF ports let the 2.4 GHz path stay on `ANT_2G` (pin 42, BGS13SN8 two-feed + CAL) while a dedicated 5.8 GHz patch is added on `ANT_5G` (pin 48) through a **second BGS13SN8 SP3T** (0.1–6 GHz): two orthogonal 5 GHz feeds plus CAL. The two bands are **time-division multiplexed**, not simultaneous, and the C5's single 1T1R chain also means the two polarities of a band are selected sequentially. A duplexer plus one dual-band antenna was not used.
+The **60 mm board / 64 mm housing** envelope is selected. It gives a closer-to-ideal 0.8 mm RX trace, a 1.73 mm ring-to-RX carrier strip and the 13 mm 5.8 GHz patch inside the 22 mm carrier aperture. The concept uses an ESP32-C5HF4, two identical BGS12WN6 SPDTs (no CAL throw), MMC5983MA, H-bridge and the 3-turn TX / 5-turn RX pair. It is a **concept CAD**: no routed RF feeds, matching, via transitions, calibration provision or full-wave dual-band solve exists.
+
+![SAWAIZ C5 60/64 16-node desktop ring](renders/sawaiz_c5_60_desktop_ring.png)
+
+The 16-node ring is **328.05 mm** across module centres. The two-piece PETG housing is 64 mm AF; the A16 carrier is 0.8 mm thick and suspended above a solid active-board ground. The [A16 study](docs/hex64/A16-ideal-c5-unit.md) gives the mode, stack, bandwidth and coil calculations.
+
+**Target-facing carrier (front housing removed)** — 42/22 mm 2.4 GHz ring and 3-turn TX on any carrier front face; the 13 mm 5.8 GHz patch is seen through the central aperture. The RX turns are on the rear:
+
+![C5 A16 module target-facing carrier](renders/sawaiz_c5_60_module_front.png)
+
+**Carrier rear, looking from the active-board side** — the 5-turn 0.8 mm RX coil, 22 mm aperture and two ring feed posts:
+
+![C5 A16 carrier rear with five-turn RX](renders/sawaiz_c5_60_carrier_rear.png)
+
+**Module radio/outward face** — C5, two SPDTs, MMC5983MA, H-bridge, USB-C and housing:
+
+![C5 A16 module rear](renders/sawaiz_c5_60_module_rear.png)
+
+Files: [A16 design](docs/hex64/A16-ideal-c5-unit.md) · [60/64 module SolidCraft](cad/SAWAIZ-C5-60-module.solidcraft) · [16-node ring SolidCraft](cad/SAWAIZ-C5-60-desktop.solidcraft) · [CAD generator](cad/sawaiz_c5_60_desktop.py) · [render script](blender/sawaiz_c5_60_renders.py) · [summary](results/sawaiz_ideal_design/summary.json) · [openEMS ring validation](results/sawaiz_ideal_design/openems_validation.json).
+
+## A12 56/60 compact baseline
+
+The previous A12 desktop used **one ring of 16 C5 modules** with the full magnetic front end and a 56 mm PCB / 60 mm housing. Its 31.1 mm solid two-feed patch stack and A12 passive board are retained as the compact comparison, not the selected new geometry. The A12 band split used `ANT_2G` (pin 42) and `ANT_5G` (pin 48) with **two BGS13SN8 SP3Ts** (two feed throws plus CAL each). The two bands are **time-division multiplexed**, not simultaneous, and the C5's single 1T1R chain selects the two polarities sequentially. A duplexer plus one dual-band antenna was not used.
 
 ![SAWAIZ C5 16-node desktop ring](renders/sawaiz_c5_desktop_ring.png)
 
@@ -50,7 +72,7 @@ The selected desktop prototype is **one ring of 16 C5 modules** with the full ma
 
 The 5.8 GHz patch is sized first-order at **13.0 mm across flats** for the 5.8 GHz band using the existing 1.2906 mm FR4 model. The radial order in projection is **5 GHz inside (13 mm), 2.4 GHz larger around/behind it (31.1 mm), then the pickup/TX loops out to the 56 mm PCB edge**. The 2.4 GHz patch is directly behind the 5 GHz patch, not a single-plane annulus; the loops start at 42.4 mm across flats and the 2.4 GHz patch ends at 31.1 mm, so the order fits without moving the C3 2.4 GHz design. **This placement is a concept**: the 5 GHz feed has to cross the passive-board stack, and the 2.4 GHz patch/ground interaction is not yet modelled. The C5 board is not laid out; the existing C3 board cannot be reused.
 
-Scalar horizontal PSF for the 16-node ring: **33.1 mm at 2.4 GHz** (80 MHz) and **13.9 mm at 5.8 GHz** (5.725–5.875 GHz; essentially the same at 20/40 MHz channel bandwidths in this model). A single ring has no vertical resolution. The 5 GHz result is a scalar model, not a full-wave or two-target measurement; 60 mm module pitch is ~1.1λ at 5.8 GHz and the actual array-pattern/grating-lobe behaviour needs checking.
+Scalar horizontal PSF for both the A16 64 mm-pitch ring and the A12 60 mm compact ring: **33.1 mm at 2.4 GHz** (80 MHz) and **13.9 mm at 5.8 GHz** (5.725–5.875 GHz; essentially the same at 20/40 MHz channel bandwidths in this model). A single ring has no vertical resolution. The 5 GHz result is a scalar model, not a full-wave or two-target measurement; 64 mm module pitch is ~1.2λ at 5.8 GHz and the actual array-pattern/grating-lobe behaviour needs checking.
 
 C5 facts used here: 5.180–5.885 GHz coverage, 802.11n 20/40 MHz (802.11ax 20 MHz only), separate ANT_2G/ANT_5G ports, 29 GPIOs and six 12-bit ADC1 channels in the series, 6 × 6 mm package, USB Serial/JTAG. The selected C5HF4 is LGA48 with 4 MB in-package flash and no PSRAM; with the flash bus committed it exposes 22 usable GPIOs. C5HR8 is the **8 MB PSRAM, flashless** variant and needs an external QIO flash; it exposes 21 usable GPIOs. The only listed part with both memories in-package is C5NF8R2LA (8 MB flash, 2 MB PSRAM, 85 °C ambient, not yet mass production in datasheet v1.5). The HF4 choice is unchanged; details are in [A12](docs/hex64/A12-c5-desktop.md#esp32-c5-memory-variants). LCSC labels its HF4 listing C54951939. See the [ESP32-C5 datasheet](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf), [C5 hardware design guidelines](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c5/esp-hardware-design-guidelines-en-master-esp32c5.pdf) and [ESP-SDR chip table](https://github.com/ESPARGOS/esp-sdr).
 
@@ -70,22 +92,22 @@ blender -b -P blender/sawaiz_c5_renders.py -- renders front
 blender -b -P blender/sawaiz_c5_renders.py -- renders ring
 ```
 
-## Reference 60 mm concentric tile — study, not adopted
+## Reference 60 mm concentric tile — basis for A16
 
 The supplied [SAWAIZ_60mm.pdf](docs/hex64/SAWAIZ_60mm.pdf) is an antenna/coil study for a **60 mm-across-flats tile**: a 14 mm central 5 GHz patch, a 42/22 mm 2.4 GHz ring, a 3-turn TX coil at 58 mm outer-trace centreline, a 5-turn RX coil at 56 mm, and trial H/V feeds. It omits feeds, matching, components and mounting. The detailed check is in [A13](docs/hex64/A13-60mm-concentric-tile-study.md), with results in [summary.json](results/sawaiz_60mm_study/summary.json).
 
 | Check | Result |
 |---|---|
-| Coil clearances | TX 3-turn outer edge 58.19 mm (0.905 mm to board edge); RX 5-turn outer edge 56.09 mm (1.955 mm) |
-| TX/RX separation | **0.64 mm gap**, not overlap. The PDF still puts TX on L1 and RX on L4 for routing/ground. |
+| Coil clearances | TX 3-turn outer edge 58.38 mm (0.81 mm to board edge); RX 5-turn outer edge 56.18 mm (1.91 mm) |
+| TX/RX overlap | **0.72 mm** across flats in projection; the PDF's L1/L4 split is needed. |
 | 2.4 GHz ring modes | n=1 pair **1.31 GHz**; next pair n=2 at **2.59 GHz**, which has a **broadside null** and is not a target-facing 2.4 GHz solution. [A16](docs/hex64/A16-ideal-c5-unit.md) moves n=1 into band by air-suspending the ring. |
 | 5 GHz patch | 14 mm gives ≈5.39 GHz on the current 1.2906 mm FR4 stack; 13 mm gives ≈5.79 GHz. Choose 5.4 vs 5.8 GHz before freezing it |
-| Aperture | 2.4 ring copper area +32.3 % vs the 31.1 mm solid patch; 5 GHz patch area +16.0 %; RX five-turn area +49.8 % vs the old five-turn (or +21.0 % vs the old five-turn plus one-turn), TX +20.2 % |
-| Component/mechanical | 60 mm board does not fit the current 60 mm housing (56 mm PCB opening); a 2 mm wall gives 64 mm module and **≈328 mm** 16-node ring diameter. Annulus inside the corrected RX inner edge ≈1,057 mm², but the PDF omits C5/switches/mounting placement |
+| Aperture | 2.4 ring copper area +32.3 % vs the 31.1 mm solid patch; 5 GHz patch area +16.0 %; RX five-turn area +46 % vs the old five-turn (or +21 % vs the old five-turn plus one-turn), TX +18 % |
+| Component/mechanical | 60 mm board does not fit the current 60 mm housing (56 mm PCB opening); a 2 mm wall gives 64 mm module and **≈328 mm** 16-node ring diameter. Annulus inside the RX inner edge ≈929 mm², but the PDF omits C5/switches/mounting placement |
 | Switches | two identical **BGS12WN6** 0.05–9 GHz SPDT switches are active parts; SPDT has no CAL throw, so a separate calibration provision is required |
-| Cost planning | current 16-node C5 ring $130.59–$136.01; 60 mm study ≈**$130.10–$135.53** before SPDT price differences, or ≈**$126.58–$140.65** across the BGS12WN6 price range. Excludes optional passive board, separate active board, hubs, cables, taxes and assembly |
+| Cost planning | selected A16 60/64 with required carrier and two BGS12WN6: **$130.58–$144.65** for 16 nodes; A12 compact $127.07–$141.13. The A13 60 mm study (dropping the passive board) was $130.10–$135.53 before SPDT price differences. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/assembly |
 
-**Assessment:** the PDF is not a drop-in module. Its 2.4 ring must be air-suspended to use n=1, and the 14 mm patch is a lower-5 GHz element. [A16](docs/hex64/A16-ideal-c5-unit.md) is the physically consistent next study: 60/64 signal-first or 56/60 compact, a required 0.8 mm suspended ring carrier, a 13 mm 5.8 GHz patch on the active board, and 0.8 mm RX traces rather than the PDF's high-resistance 0.18 mm RX. It is **not yet adopted in CAD**; the selected baseline remains [A12](docs/hex64/A12-c5-desktop.md).
+**Assessment:** the PDF is not a drop-in module. Its 2.4 ring must be air-suspended to use n=1, and the 14 mm patch is a lower-5 GHz element. [A16](docs/hex64/A16-ideal-c5-unit.md) is now the selected 60/64 geometry: a required 0.8 mm suspended ring carrier, a 13 mm 5.8 GHz patch on the active board, and a 0.8 mm RX baseline (with 0.4 mm as the raw-signal/coil-noise compromise). The A12 56/60 design remains the compact historical baseline. A16 is in concept CAD, not a fabrication release.
 
 ## OpenEMS validation renders
 
@@ -133,7 +155,7 @@ blender -b -P blender/sawaiz_renders.py -- renders ring
 
 ## Earlier HEX-A1b physical baseline (48-node reference)
 
-**Historical note:** A1b was the physical baseline through A9. On 27 December 2026 the selected prototype moved to the SAWAIZ C3 64-node one-ring geometry and then to the **C5 16-node desktop** above. The A1b CAD, active-board draft and 48-node/1,104-node models are retained as the last completed reference, not the selected build. See [A12](docs/hex64/A12-c5-desktop.md) and [A11](docs/hex64/A11-sawaiz-prototype.md).
+**Historical note:** A1b was the physical baseline through A9. On 27 December 2026 the selected prototype moved to the SAWAIZ C3 64-node one-ring geometry and then to the **C5 16-node desktop**; A16 60/64 is now the selected geometry. The A1b CAD, active-board draft and 48-node/1,104-node models are retained as the last completed reference, not the selected build. See [A16](docs/hex64/A16-ideal-c5-unit.md), [A12](docs/hex64/A12-c5-desktop.md) and [A11](docs/hex64/A11-sawaiz-prototype.md).
 
 A1b replaces the earlier 52 mm housing / 48 mm PCB A1 target for the physical build. The existing Mag60D radio placement (ESP32-C3, crystal/clock, switch, passives, USB-C) needs the original 60 mm housing / 56 mm PCB to fit; the 52/48 variant is retained as a cost comparison. A1b therefore costs about one-third more PCB and housing area than A1: PCB area rises from 1,995 to 2,715 mm² (+36%) and housing area from 2,342 to 3,118 mm² (+33%).
 
@@ -223,11 +245,17 @@ Other Blender entries: [script](blender/hex_a1b_renders.py) · [full ring render
 
 | File | Purpose / state |
 |---|---|
-| [SAWAIZ-C5-desktop.solidcraft](cad/SAWAIZ-C5-desktop.solidcraft) | **Selected prototype:** one 16-node C5 desktop ring, 24 envelope bodies/module; dual-pol 5.8 GHz patch and magnetic hardware are concept geometry only |
-| [SAWAIZ-C5-module.solidcraft](cad/SAWAIZ-C5-module.solidcraft) | C5 desktop module plus USB-C cable (5.8 GHz patch and magnetic envelopes included) |
-| [sawaiz_c5_desktop.py](cad/sawaiz_c5_desktop.py) | C5 desktop/module SolidCraft generator; `detail` and `ring` modes |
+| [SAWAIZ-C5-60-desktop.solidcraft](cad/SAWAIZ-C5-60-desktop.solidcraft) | **Selected prototype:** one 16-node C5 desktop ring, 60/64 geometry, 24 envelope bodies/module; ring/carrier, patch, switches, feeds and coils are concept geometry |
+| [SAWAIZ-C5-60-module.solidcraft](cad/SAWAIZ-C5-60-module.solidcraft) | Selected 60/64 module plus USB-C cable |
+| [sawaiz_c5_60_desktop.py](cad/sawaiz_c5_60_desktop.py) | Selected 60/64 SolidCraft generator; `detail` and `ring` modes |
+| [sawaiz_ideal_design.py](sawaiz_ideal_design.py) / [summary.json](results/sawaiz_ideal_design/summary.json) | A16 modes, suspended-stack/quasi-static fits, openEMS fits, band estimates, coil FOMs and cost |
+| [openems_validation_figures.py](openems_validation_figures.py) / [openEMS curves](results/sawaiz_ideal_design/openems_curves.npz) | A16 openEMS S11/impedance/coupling and patch mesh-sensitivity figures |
+| [SAWAIZ-C5-desktop.solidcraft](cad/SAWAIZ-C5-desktop.solidcraft) | Historical A12 56/60 compact ring, 24 envelope bodies/module |
+| [SAWAIZ-C5-module.solidcraft](cad/SAWAIZ-C5-module.solidcraft) | Historical A12 compact module plus USB-C cable |
+| [sawaiz_c5_desktop.py](cad/sawaiz_c5_desktop.py) | Historical A12 generator; `detail` and `ring` modes |
 | [sawaiz_c5_analysis.py](sawaiz_c5_analysis.py) / [summary.json](results/sawaiz_c5/summary.json) | C5 16-node desktop geometry, 2.4/5.8 GHz PSFs, patch size, timing/data and cost model |
-| [sawaiz_c5_renders.py](blender/sawaiz_c5_renders.py) | C5 desktop rear/front/module and full-ring Blender renders |
+| [sawaiz_c5_60_renders.py](blender/sawaiz_c5_60_renders.py) | Selected A16 rear/front/carrier-rear and full-ring Blender renders |
+| [sawaiz_c5_renders.py](blender/sawaiz_c5_renders.py) | Historical A12 rear/front/module and full-ring Blender renders |
 | [SAWAIZ-ring.solidcraft](cad/SAWAIZ-ring.solidcraft) | Previous C3 64-node one-ring scale-up, 20 envelope bodies/module |
 | [SAWAIZ-module.solidcraft](cad/SAWAIZ-module.solidcraft) | Previous C3 module plus USB-C cable (magnetic envelopes) |
 | [sawaiz_ring.py](cad/sawaiz_ring.py) | Previous C3 one-ring/module SolidCraft generator |
@@ -266,11 +294,11 @@ KiCad DRC currently reports **19 violations and 19 unconnected pads**:
 
 The A1b board still lacked its USB/CC/VBUS/GND interface routing, right-edge passive moves and dangling-item cleanup. There is **no independent schematic or ERC** for the active board. It is retained only as a reference for the SAWAIZ 56 mm PCB layout, which must add the magnetometer/bridge/coil hardware and resolve the ADC1/pin and current-limit issues.
 
-The two A0 antenna coupons remain DRC clean and are the first boards to order for bench coupons. The selected C5 desktop CAD still needs a real PCB, the hub/backplane, harness/pogo connections and the reference distribution; none of those is in the current assembly.
+The two A0 antenna coupons remain DRC clean and are the first boards to order for bench coupons. The selected A16 60/64 CAD still needs a real PCB, the hub/backplane, harness/pogo connections, feed transitions, matching and reference distribution; none of those is in the current assembly.
 
 ## Model results
 
-All HEX results below are **first-order analytical/scalar models**, not measured hardware and not full-wave FDTD. They rank ideas and set bench targets. The P0 validation is an archived solver cross-check; P2 is the only full-wave antenna validation. The synthetic tomography test then uses its own Born forward data; it is not a cross-check against measurement. The **C5 16 × 1** row is the selected desktop prototype; the C3 64 × 1 row is the retained scale-up, and the A0/A1/A1b rows are historical comparisons.
+All HEX results below are **first-order analytical/scalar models**, not measured hardware and not full-wave FDTD. They rank ideas and set bench targets. The P0 validation is an archived solver cross-check; P2 is the only full-wave antenna validation. The synthetic tomography test then uses its own Born forward data; it is not a cross-check against measurement. The **A16 C5 16 × 1** row is the selected desktop geometry; the A12 16 × 1 row is the compact comparison, C3 64 × 1 is the retained scale-up, and A0/A1/A1b are historical comparisons.
 
 ### Array and point-spread function
 
@@ -278,7 +306,8 @@ Scalar phase-only model with all ordered TX/RX pairs, rows as listed. The 2.4 GH
 
 | Array | Horizontal FWHM | Vertical FWHM | Array size | Ring diameter | Equal two-target split (V / H) |
 |---|---:|---:|---:|---:|---:|
-| **SAWAIZ C5 desktop, 16 × 1** | **33.1 mm (2.4 GHz); 13.9 mm (5.8 GHz)** | **—** | **16** | **307.55 mm** | **— / 56 mm (2.4); — / 24 mm (5.8)** |
+| **SAWAIZ C5 A16, 16 × 1** | **33.1 mm (2.4 GHz); 13.9 mm (5.8 GHz)** | **—** | **16** | **328.05 mm** | **— / 56 mm (2.4); — / 24 mm (5.8)** |
+| SAWAIZ C5 A12 compact, 16 × 1 | 33.1 mm (2.4 GHz); 13.9 mm (5.8 GHz) | — | 16 | 307.55 mm | — / 56 mm (2.4); — / 24 mm (5.8) |
 | SAWAIZ C3 scale-up, 64 × 1 | 32.1 mm (2.4 GHz) | — | 64 | 1,221.3 mm | — / 54 mm |
 | P0 fixed ring, 32 boards, 4 rows | 32.9 mm | 136.4 mm | 128 patches / 256 ports | 800 mm | — |
 | P0 translated ring, 31 poses | 35.4 mm | 40.3 mm | 128 patches / 256 ports | 800 mm | 72 / 60 mm |
@@ -286,7 +315,7 @@ Scalar phase-only model with all ordered TX/RX pairs, rows as listed. The 2.4 GH
 | A1 HEX, 52 mm, 48 × 25 | 38.9 mm | 39.5 mm | 1,200 | 793.4 mm | — |
 | **A1b HEX, 60 mm, 48 × 23** | **38.1 mm** | **41.3 mm** | **1,104** | **915.4 mm** | **68 / 64 mm** |
 
-A single ring has **no elevation resolution**. The selected C5 desktop is a 16-node, 307.55 mm-diameter single ring; the 2.4 GHz and 5.8 GHz scalar horizontal PSFs are 33.1 mm and 13.9 mm. The 5.8 GHz figure is a band-limited scalar model, not a two-target or full-wave result. For the previous 64-node, 1.22 m diameter C3 ring, 23 rings would give 49.4 mm vertical FWHM; 33 rings (2,112 nodes) is the first scalar option that brings both axes under 40 mm. That stack is deferred. A1b's 23 rows gave a vertical PSF close to the 51.96 mm row pitch; the P0 translated ring still wins vertically because it mechanically translates through sub-row positions. A1b's vertical split of 68 mm met the ~72 mm P0 two-target benchmark; the horizontal split was 64 mm vs 60 mm.
+A single ring has **no elevation resolution**. The selected A16 C5 desktop is a 16-node, 328.05 mm-diameter single ring; the A12 56/60 compact ring is 307.55 mm. The 2.4 GHz and 5.8 GHz scalar horizontal PSFs are 33.1 mm and 13.9 mm for both. The 5.8 GHz figure is a band-limited scalar model, not a two-target or full-wave result. For the previous 64-node, 1.22 m diameter C3 ring, 23 rings would give 49.4 mm vertical FWHM; 33 rings (2,112 nodes) is the first scalar option that brings both axes under 40 mm. That stack is deferred. A1b's 23 rows gave a vertical PSF close to the 51.96 mm row pitch; the P0 translated ring still wins vertically because it mechanically translates through sub-row positions. A1b's vertical split of 68 mm met the ~72 mm P0 two-target benchmark; the horizontal split was 64 mm vs 60 mm.
 
 Simultaneous coherent control gives transmit/receive array gain, multiple beams and motion robustness, but it does **not** improve these diffraction-limited FWHMs. The table is the ideal coherent limit. The [full trade table](results/hex/trade.csv) and [A1 note](docs/hex64/A1.md) show the cost/size trade-off; [A1b's PSF is in summary.json](results/hex/summary.json). In the CSV, `array_height_mm` is rows × row pitch; the physical housing envelope is larger.
 
@@ -322,7 +351,7 @@ For **normal USB-C** operation, D+/D− carry this digital data and control. For
 
 ### Power, battery option and sensors
 
-- **SAWAIZ magnetic load (concept):** every node has an MMC5983MA, a three-turn TX coil and one-/five-turn pickup loops plus an H-bridge. At 100 mA per coil, the 16-node C5 desktop would draw **1.6 A / 8 W at 5 V**; the C3 64-node scale-up would draw 6.4 A / 32 W and a full 1,472-node stack 147 A / 736 W, if driven continuously. Staged/grouped excitation is mandatory in any larger build. The 100 mA level is an example, not a designed current limit.
+- **SAWAIZ magnetic load (concept):** every A16 node has an MMC5983MA, a three-turn TX coil and a five-turn RX loop plus an H-bridge; the old A12 also had a one-turn loop. At 100 mA per coil, the 16-node C5 desktop would draw **1.6 A / 8 W at 5 V**; the C3 64-node scale-up would draw 6.4 A / 32 W and a full 1,472-node stack 147 A / 736 W, if driven continuously. Staged/grouped excitation is mandatory in any larger build. The 100 mA level is an example, not a designed current limit.
 - **Pin/ADC gate:** the current A1b draft uses GPIO0/1 for the RF-switch control and GPIO2 for strapping. Only GPIO3/4 (ADC1 channels 3/4) are free ADC1 channels; GPIO5/ADC2 is not reliable with Wi-Fi. The magnetometer needs I²C, the bridge needs control pins, and pickup loops plus a TX-current shunt need ADC1. A new pin map and current-limit/shunt/gain design are required. See [A11](docs/hex64/A11-sawaiz-prototype.md).
 - ESP32-C3 TX peak is about **335 mA at 3.3 V (~1.1 W)**, RX about **80 mA (~0.26 W)**. The historical 48-node A1b ring is roughly **12.7 W all RX**, **13.5 W with one TX and 47 RX**, and **53 W peak all TX**, before converter losses. A 48-node 1S2P 18650 pack (~22 Wh) would run ~1.5 h at 13 W or ~25 min at 53 W ideally; 25 rings at full TX would be tens of kW. Use USB/AC or staged operation for full coherent TX and short bursts for battery work.
 - **Base recommendation: USB/backplane power at the ring hub, no battery per node.** A per-node pouch/JST/charger/protection adds dollars and many failure modes; an 18650 holder does not fit a 52 mm module and is better on the hub. Optional hub battery: **JST PH 2-pin** (C295747) + a 1S LiPo pouch + **TP4056** 1S charger (C382139) + a properly sized 5 V regulator. The **MT3608 (C84817) is only ~2 A** and is not sufficient for a 48-node ring at peak. The phase reference/clock must still be distributed.
@@ -338,8 +367,8 @@ Approximate prices and stock at the time of research; verify before ordering. Fu
 |---|---|---:|---|
 | MCU | ESP32-C3FH4 / C2858491 | $1.38–1.71 | ~22k stock; native USB FS |
 | MCU for C5 desktop | ESP32-C5HF4-V1.2 / C54951939 | $3.02–3.36 | LGA48 (datasheet; LCSC labels QFN-48); separate ANT_2G/ANT_5G; 5 GHz |
-| RF switch | BGS13SN8E6327 / C3312946 | ~$0.26–0.36 | **Stock only ~731 JLC / ~395 LCSC**; order reel or qualify a second source |
-| 5 GHz RF switch | BGS13SN8E6327 (second) | ~$0.26–0.36 | 0.1–6 GHz SP3T; second unit for two 5 GHz feeds + CAL |
+| RF switch (A16 selected) | BGS12WN6 (two per node) | ~$0.19–0.46 each | 0.05–9 GHz SPDT, H/V only, **no CAL throw**; external calibration provision unresolved |
+| Historical A12 RF switch | BGS13SN8E6327 / C3312946 | ~$0.26–0.36 | 0.1–6 GHz SP3T with CAL; stock was low; not in the selected A16 CAD |
 | Magnetometer | MMC5983MA (LCSC C404329) | $1.56 in the SAWAIZ snapshot | New concept: 3-axis, ±8 gauss, I²C/SPI, 3 × 3 mm; not yet in a board |
 | H-bridge candidate | TC118S | $0.058 in the SAWAIZ snapshot | 1.8 A continuous / 2.5 A peak, 1.6 Ω, SOP-8; external current limit needed |
 | H-bridge alternative | DRV8837CDSGR / C191000 | ~$0.13–0.20 at small quantities | 1.8 A, 280 mΩ, 2 × 2 mm WSON, OCP/UVLO/TSD; costs more |
@@ -513,7 +542,7 @@ Complex multi-TX patterns are therefore useful for shaped illumination, coding a
 
 ## Capture timing, motion and superresolution
 
-> **Geometry note:** the tables below are the historical **48-node A1b layer / 1,104-node ring** budgets. The selected C5 desktop timing (0.032–0.16 s single-channel one-polarisation; four polarisations 0.128–0.64 s) is in [A12](docs/hex64/A12-c5-desktop.md); the C3 64-node scale-up timing is in [A11](docs/hex64/A11-sawaiz-prototype.md). The motion physics is unchanged.
+> **Geometry note:** the tables below are the historical **48-node A1b layer / 1,104-node ring** budgets. The selected A16 C5 timing is the same 16-node C5 budget (0.032–0.16 s single-channel one-polarisation; four polarisations 0.128–0.64 s), derived in [A12](docs/hex64/A12-c5-desktop.md); the C3 64-node scale-up timing is in [A11](docs/hex64/A11-sawaiz-prototype.md). The motion physics is unchanged.
 
 The current architecture is half-duplex per node, so a full channel matrix is a **rolling sequence of TX slots**: one node transmits while all other nodes receive the same packet and its 20/40 MHz OFDM tones simultaneously. That one-TX/all-RX packet is the only true global snapshot. A 48-node layer needs 48 such slots; the 1,104-node ring needs 1,104. A 1,104-node all-TX global shutter is not a current A1b capability. A separate bistatic TX/RX aperture could capture cross-links synchronously, but that is a different architecture and does not produce the within-TX/within-RX pairs.
 
@@ -617,18 +646,26 @@ Rebuild the historical A1b 3D files with the project venv:
 .venv/bin/python cad/hex_a1b_solidcraft.py 12 11
 ```
 
-Build the selected C5 desktop CAD, analytical summary and checks:
+Build the selected A16 60/64 CAD and checks:
+
+```sh
+.venv/bin/python cad/sawaiz_c5_60_desktop.py detail
+.venv/bin/python cad/sawaiz_c5_60_desktop.py ring
+.venv/bin/python sawaiz_ideal_design.py
+.venv/bin/python checks_sawaiz_ideal_design.py
+.venv/bin/python checks_sawaiz_c5_60.py
+.venv/bin/python sawaiz_60mm_study.py
+.venv/bin/python checks_sawaiz_60mm_study.py
+.venv/bin/python openems_validation_figures.py
+```
+
+Build the historical A12 56/60 compact CAD/analytical checks:
 
 ```sh
 .venv/bin/python cad/sawaiz_c5_desktop.py detail
 .venv/bin/python cad/sawaiz_c5_desktop.py ring
 .venv/bin/python sawaiz_c5_analysis.py
 .venv/bin/python checks_sawaiz_c5.py
-.venv/bin/python sawaiz_60mm_study.py
-.venv/bin/python checks_sawaiz_60mm_study.py
-.venv/bin/python sawaiz_ideal_design.py
-.venv/bin/python checks_sawaiz_ideal_design.py
-.venv/bin/python openems_validation_figures.py
 ```
 
 Build the previous C3 64-node scale-up CAD, analytical summary and checks:
@@ -641,13 +678,16 @@ Build the previous C3 64-node scale-up CAD, analytical summary and checks:
 .venv/bin/python checks.py
 ```
 
-Render the C5 desktop views with Blender 5.x (about 20 s each on the local Apple M3 Metal GPU; Chimera is optional):
+Render the selected A16 60/64 views with Blender 5.x (about 25 s each on the local Apple M3 Metal GPU; Chimera is optional):
 
 ```sh
-blender -b -P blender/sawaiz_c5_renders.py -- renders rear
-blender -b -P blender/sawaiz_c5_renders.py -- renders front
-blender -b -P blender/sawaiz_c5_renders.py -- renders ring
+blender -b -P blender/sawaiz_c5_60_renders.py -- renders rear
+blender -b -P blender/sawaiz_c5_60_renders.py -- renders front
+blender -b -P blender/sawaiz_c5_60_renders.py -- renders carrier
+blender -b -P blender/sawaiz_c5_60_renders.py -- renders ring
 ```
+
+The historic A12 views are rebuilt with `blender/sawaiz_c5_renders.py` and `renders` modes `rear`, `front`, `ring`.
 
 Render the previous C3 scale-up views:
 
@@ -688,8 +728,8 @@ Regenerate and validate the Born channelized frequency-plan and coherent multi-T
 
 ## What to build and validate next
 
-1. **Design the C5 desktop active board.** Re-lay the 56 mm board for the 6 × 6 mm ESP32-C5HF4, its two ANT_2G/ANT_5G matching networks, the BGS13SN8 2.4 GHz path, MMC5983MA/I²C, H-bridge control, pickup-loop ADC1 inputs, current limit/shunt/gain and coil return. Confirm the HF4 exposed GPIOs and produce a real schematic/ERC/DRC. Do not order the historical C3 board.
-2. **Design and validate the 5.8 GHz patch/feed.** Model and measure the 13 mm 5.8 GHz patch with the 2.4 GHz stack and magnetic copper present; solve the feed across the passive-board/gap and the 2.4 GHz ground/reflector coexistence. If the stacked patch fails, fall back to a 5 GHz-only tile or a separate edge antenna. Use 5.8 GHz 20/40 MHz WiFi channels; covering the full 5.18–5.885 GHz range needs a broadband element.
+1. **Design the A16 C5 active board.** Re-lay the 60 mm board for the 6 × 6 mm ESP32-C5HF4, its two ANT_2G/ANT_5G matching networks, two BGS12WN6 SPDTs, MMC5983MA/I²C, H-bridge control, pickup-loop ADC1 inputs, current limit/shunt/gain and coil return. Add the required **separate calibration provision** (the SPDTs have no CAL throw) and the 0.8 mm suspended 42/22 ring carrier with its feed transitions. Confirm the HF4 exposed GPIOs and produce a real schematic/ERC/DRC. Do not order the historical C3 board.
+2. **Design and validate the 5.8 GHz patch/feed.** Model and measure the 13 mm 5.8 GHz patch on the active target face with the A16 ring carrier, 22 mm aperture and rim coils present; solve the feed through the active stack and the 2.4 GHz coexistence. The openEMS patch check is mesh-limited and probe-loaded, not a final match. Use 5.8 GHz 20/40 MHz WiFi channels; covering the full 5.18–5.885 GHz range needs a broadband element.
 3. **Prove coherent C5 operation.** ESP-SDR's open C5 path is 5 GHz receive; there is no open multi-node coherent C5 transmit/phase-reference stack. Establish the shared reference, calibration and a permitted 5 GHz TX method before claiming imaging.
 4. **Bring up one node magnetically and electrically.** Measure sensor offset/noise with USB, Wi-Fi and bridge on; measure coil current, decay, heating and ground eddy-current pickup; compare direct field and target-induced change above drift; decide whether the amplifier is needed. The 0.56 nT vs 40 nT sensitivity case remains the go/no-go.
 5. **Design the 16-node desktop hub.** It must supply the 5 V coil pulses (1.6 A / 8 W at 100 mA continuous), data, shared reference/clock and calibration, and decide whether USB-C stays on every module.

@@ -3,13 +3,15 @@
 Current acquisition decision is calibrated sequential TX. Preserve clock, synchronization and RF calibration interfaces for future simultaneous TX. [A15](A15-sequential-calibration.md) defines the current plan and supersedes simultaneous-TX-first recommendations below.
 
 
-**Decision (27 December 2026):** switch the desktop build to **ESP32-C5** and add a dedicated **two-polarisation 5.8 GHz antenna**; make the selected prototype a **16-node, one-ring desktop array**. The same 60 mm SAWAIZ module, its already-optimised two-feed 2.4 GHz patch stack, and its full magnetic front end are retained. The 64-node C3 one-ring in [A11](A11-sawaiz-prototype.md) becomes the larger scale-up concept.
+**Decision (27 December 2026):** switch the desktop build to **ESP32-C5** and add a dedicated **two-polarisation 5.8 GHz antenna**; make the prototype a **16-node, one-ring desktop array**. The same 60 mm SAWAIZ module, its already-optimised two-feed 2.4 GHz patch stack, and its full magnetic front end were retained in this A12 step. The 64-node C3 one-ring in [A11](A11-sawaiz-prototype.md) is the larger scale-up concept.
+
+> **Superseded by the selected [A16](A16-ideal-c5-unit.md) 60/64 geometry (27 December 2026).** The user accepted the A16 60 mm board / 64 mm housing cell with the 0.8 mm, 5 mm-air-spaced 2.4 GHz ring carrier, 13 mm 5.8 GHz patch on the active board, and revised rim coils. A16 now has concept SolidCraft CAD and renders. A12 is retained as the **56/60 compact historical baseline** and the previous 31.1 mm solid-stack 5.8 GHz study; it is no longer the selected physical geometry.
 
 **Status:** concept CAD, renders and analytical planning only. There is no C5 board, schematic/ERC, dual-band full-wave model, 5 GHz feed design, magnetic calibration or bench data. The 5 GHz patch placement below is a concept; its feed/return and its interaction with the 2.4 GHz aperture are **not** validated.
 
-> **Reference tile under review:** the supplied [SAWAIZ_60mm.pdf](SAWAIZ_60mm.pdf) (60 mm board, 42/22 2.4 GHz ring, 14 mm 5 GHz patch, rim coils) is assessed in [A13](A13-60mm-concentric-tile-study.md). It is not adopted; the A12 geometry remains the selected C5 desktop baseline.
+> **Reference tile:** the supplied [SAWAIZ_60mm.pdf](SAWAIZ_60mm.pdf) (60 mm board, 42/22 2.4 GHz ring, 14 mm 5 GHz patch, rim coils) is assessed in [A13](A13-60mm-concentric-tile-study.md). It was not adopted as drawn.
 
-> **Next unit candidate:** [A16](A16-ideal-c5-unit.md) recommends a 60 mm board / 64 mm housing (56/60 compact fallback) with a **required 0.8 mm 2.4 GHz ring carrier suspended 5 mm above ground**, a 13 mm 5.8 GHz patch on the active board inside its aperture, and optimized 0.38/0.8 mm TX/RX traces. It is equation-first and validated only for the suspended ring; it is not yet in CAD. The A12 geometry remains the selected baseline until that revision.
+> **Selected successor:** [A16](A16-ideal-c5-unit.md) uses 60 mm board / 64 mm housing (56/60 compact fallback) with a **required 0.8 mm 2.4 GHz ring carrier suspended 5 mm above ground**, a 13 mm 5.8 GHz patch on the active board inside its aperture, and 0.38/0.8 mm TX/RX traces. Its air-ring mode is validated in openEMS; the concept CAD and renders do not establish gain, pattern, matching or dual-band coexistence.
 
 ## 1. What the C5 changes
 

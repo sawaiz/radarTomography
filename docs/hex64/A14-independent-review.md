@@ -1,6 +1,6 @@
 # Independent review of current SAWAIZ progress
 
-> **Follow-up:** the annular-mode question in item 6 has been checked further. [A16](A16-ideal-c5-unit.md) identifies the 2.59 GHz pair as n=2 with a broadside null and moves the n=1 pair into band with a suspended carrier. This review remains the record of the 08cb3e6 state; A16 is the current candidate study.
+> **Follow-up:** the annular-mode question in item 6 has been checked further. [A16](A16-ideal-c5-unit.md) identifies the 2.59 GHz pair as n=2 with a broadside null and moves the n=1 pair into band with a suspended carrier. The user selected 60/64 and A16 now has concept CAD/renders. This review remains the record of the 08cb3e6 state.
 
 Reviewed repository through 08cb3e6. Attribution to DeepSeek is inferred from the user's request, not established by file metadata. This reviews the recorded proposals and code. C5 geometry/planning checks pass, but these tests do not establish RF or magnetic performance. Untracked em/hex60 was inspected without modification.
 

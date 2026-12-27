@@ -3,17 +3,18 @@
 This study resolves the supplied 60 mm PDF into a physically consistent
 concentric tile:
 
-* 60 mm board / 64 mm housing is the signal-first choice; 56 mm board /
-  60 mm housing is the compact fallback.
+* 60 mm board / 64 mm housing is the **selected** A16 geometry; 56 mm board /
+  60 mm housing is the retained compact fallback.
 * the 5.8 GHz patch is driven on the active board, inside the ring hole;
 * the 2.4 GHz 42/22 ring is on a 0.8 mm FR4 carrier held 5 mm above the
   active-board ground.  The air gap is part of the antenna: it lowers the
   effective permittivity enough for the ring's fundamental n=1 broadside mode;
 * a second, correctly coupled ring is optional and is what widens the band to
   80 MHz at -10 dB;
-* the 3-turn TX and 5-turn RX use the measured layer offsets and a robust
-  0.8 mm RX trace.  The PDF's 0.18 mm RX trace maximises area but its higher
-  resistance hurts coil-noise-limited sensitivity.
+* the 3-turn TX and 5-turn RX use the measured layer offsets.  The 60 mm rim
+  fits a 0.8 mm RX trace, selected for the coil-noise-limited case.  The PDF's
+  0.18 mm RX trace maximises raw area but has the worst coil-noise FOM; the
+  trace width remains conditional on the measured receive preamplifier noise.
 
 Only the ring carrier geometry, scalar/quasi-static fits and openEMS ring
 checks are first-principles/numerical results.  Gain, pattern, dual-band
@@ -226,7 +227,8 @@ def make_figure(summary):
                 fontsize=8, color=orange, arrowprops=dict(arrowstyle="->", color=orange, lw=.7))
     ax.annotate("5.8 GHz patch\n13 mm AF", (4, 4), (39, 4),
                 fontsize=8, color=teal, arrowprops=dict(arrowstyle="->", color=teal, lw=.7))
-    ax.annotate("ring–RX gap\n9.92 mm AF", (26, 0), (39, -14),
+    ax.annotate(f"ring–RX gap\n{d['ring_to_rx_annulus_AF_mm']:.2f} mm AF",
+                (26, 0), (39, -14),
                 fontsize=7.5, color=ink, arrowprops=dict(arrowstyle="->", color=ink, lw=.7))
     ax.text(35, -30, "board 60 / housing 64 mm\nair gap 5 mm / carrier 0.8 mm",
             fontsize=7.5, color=ink, ha="left", va="top")
@@ -383,11 +385,21 @@ def hex_loop_B_on_axis(af_mm, z_mm):
             (a2 * math.sqrt(a2 + half_side * half_side)))
 
 
-def coil_geometry(board_af, wtx, gtx, wrx, grx, edge_clear=0.81, edge_gap=0.2):
-    tx = [board_af - 2 * edge_clear - wtx / 2 - i * (wtx + gtx) for i in range(3)]
-    tx_inner = tx[-1] - wtx / 2
-    rx = [tx_inner - edge_gap - wrx / 2 - i * (wrx + grx) for i in range(5)]
-    return tx, tx_inner, rx, rx[-1] - wrx / 2
+def coil_geometry(board_af, wtx, gtx, wrx, grx, edge_clear=0.81,
+                  edge_gap_af=0.4):
+    """Across-flats centrelines and edges for a radial copper trace.
+
+    A radial trace width w spans +/-w in across-flats units; adjacent turn
+    centrelines differ by 2*(w+gap) in those units.  edge_gap_af is the
+    projected gap between TX and RX copper; 0.4 mm across flats is 0.2 mm
+    radial.
+    """
+    tx0 = board_af - 2 * edge_clear - wtx
+    tx = [tx0 - 2 * i * (wtx + gtx) for i in range(3)]
+    tx_inner = tx[-1] - wtx
+    rx0 = tx_inner - edge_gap_af - wrx
+    rx = [rx0 - 2 * i * (wrx + grx) for i in range(5)]
+    return tx, tx_inner, rx, rx[-1] - wrx
 
 
 def coil_metrics(board_af, housing_af, trace_tx, trace_rx,
@@ -510,9 +522,10 @@ def main():
         math.sqrt(baseline["tx_R_ohm"]) * baseline["rx_turn_area_m2"] /
         math.sqrt(baseline["rx_R_ohm"]))
     designs = {}
-    for name, board, housing in (("compact_56_60", 56.0, 60.0),
-                                 ("signal_60_64", 60.0, 64.0)):
-        m = coil_metrics(board, housing, .38, .8)
+    for name, board, housing, rx_width in (
+            ("compact_56_60", 56.0, 60.0, .4),
+            ("signal_60_64", 60.0, 64.0, .8)):
+        m = coil_metrics(board, housing, .38, rx_width)
         m["fom_ratio_vs_current"] = m["snr_fom_current_A_to_Vm2_per_sqrtOhm"] / \
             baseline["snr_fom_current"]
         m["power_fom_ratio_vs_current"] = m["snr_fom_power_A_to_Vm2_per_sqrtOhm"] / \
@@ -554,9 +567,21 @@ def main():
     }
 
     summary = {
-        "status": "equation-first concept study; openEMS validates the suspended ring mode only; not adopted in CAD and not a dual-band full-wave result",
+        "status": "selected 60/64 geometry with concept CAD and renders; 56/60 is the retained compact fallback; openEMS validates the suspended ring mode only and this is not a dual-band full-wave result",
         "source_pdf": "docs/hex64/SAWAIZ_60mm.pdf",
+        "selected_cad": {
+            "module": "cad/SAWAIZ-C5-60-module.solidcraft",
+            "ring": "cad/SAWAIZ-C5-60-desktop.solidcraft",
+            "generator": "cad/sawaiz_c5_60_desktop.py",
+            "renders": [
+                "renders/sawaiz_c5_60_desktop_ring.png",
+                "renders/sawaiz_c5_60_module_rear.png",
+                "renders/sawaiz_c5_60_module_front.png",
+                "renders/sawaiz_c5_60_carrier_rear.png",
+            ],
+        },
         "recommendation": {
+            "selection_status": "60 mm board / 64 mm housing accepted as the selected A16 geometry",
             "selected_for_signal": "60 mm board / 64 mm housing",
             "compact_fallback": "56 mm board / 60 mm housing",
             "c5_only": True, "nodes": N, "required_layers_active": 4,
@@ -617,8 +642,8 @@ def main():
             "baseline": baseline,
             "designs": designs,
             "rx_trace_trade_at_60_64": trace_trade,
-            "note": "The PDF's 0.18 mm RX gives the largest turn area but the highest resistance. 0.8 mm RX is the robust coil-noise compromise; 0.38 mm TX is kept narrow for target field at the planned current-limited drive. The current A12 copper is 0.4 mm wide, not 0.8 mm.",
-            "measurement_gate": "measure the low-frequency receive preamplifier input noise before freezing RX trace width; with a dominant voltage-noise preamplifier the 0.18 mm max-area variant can regain a few percent of signal but loses coil-noise sensitivity",
+            "note": "Across-flats is twice the radial coordinate: turn pitch is 2*(trace+gap) AF and copper boundaries are centreline +/- trace AF. The PDF's 0.18 mm RX gives the largest turn area but the highest resistance. 0.8 mm RX is the coil-noise choice; 0.4 mm is the raw-signal/coil-noise compromise. 0.38 mm TX is kept narrow for target field at the planned current-limited drive. The current A12 copper is 0.4 mm wide.",
+            "measurement_gate": "measure the low-frequency receive preamplifier input noise before freezing RX trace width; 0.4 mm is the compromise, while 0.18-0.3 mm is preferable only if amplifier voltage noise clearly dominates coil thermal noise",
         },
         "cost_planning": cost,
         "checks_and_limits": {

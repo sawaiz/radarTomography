@@ -2,6 +2,8 @@
 
 The user selected sequential transmission with a retained reference interface. This supersedes simultaneous multi-TX as the first hardware milestone. The selected geometry remains the 16-node C5 desktop. One array node transmits per measurement slot. Other nodes receive the same burst, with bands and polarizations scheduled separately. Simultaneous coherent TX remains a future mode.
 
+> **Switch-architecture conflict (A16, 27 December 2026).** The selected A16 60/64 concept implements the user's architecture of **two identical BGS12WN6 SPDTs**, one per band. Those switches have only H and V throws and **no CAL throw**, so they cannot meet the H/V/CAL requirement below by themselves. A separate calibration injector/coupler or a third switch is unresolved and is now a mandatory design gate. Do not release a board or treat the A15 calibration sequence as hardware-ready until that provision and its transfer function are defined. The sequential-TX calibration principles below remain the plan.
+
 ## Reference interface retained in the design
 
 Keep both BGS13SN8 SP3T switches, with H, V and CAL paths per band. Do not replace them with two-throw switches without an equivalent calibration path. CAL injection must have known transfer functions, attenuation and isolation. Specify safe RF levels from actual chip and switch limits before schematic release.

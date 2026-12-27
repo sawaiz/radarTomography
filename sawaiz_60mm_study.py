@@ -66,15 +66,16 @@ def target_outer_for_inner(inner, target_k, hg=0.15):
 
 
 def coil_geometry(outer_centreline_af, turns, trace, gap, board_af=60.0):
-    # The trace and gap are full radial dimensions, not half-widths.  Adjacent
-    # turn centrelines therefore differ by trace+gap, and a turn's copper
-    # extends trace/2 to either side of its centreline.  This matches the
-    # vector geometry in the supplied PDF (0.54 mm TX and 0.32 mm RX pitch).
-    spacing_radial = trace + gap
+    # Hex across-flats dimensions are twice the radial coordinate.  A radial
+    # centreline pitch of trace+gap is therefore 2*(trace+gap) in across-flats
+    # units.  A radial copper band of width trace spans centreline +/- trace
+    # in across-flats units.  This matches the vector PDF (0.54 mm TX and
+    # 0.32 mm RX radial pitch, i.e. 1.08/0.64 mm across flats).
+    spacing_af = 2 * (trace + gap)
     rows = []
     for i in range(turns):
-        cl = outer_centreline_af - i * spacing_radial
-        rows.append((cl, cl + trace / 2, cl - trace / 2))
+        cl = outer_centreline_af - i * spacing_af
+        rows.append((cl, cl + trace, cl - trace))
     return {
         "outer_centreline_af_mm": outer_centreline_af,
         "turns": turns,
@@ -83,7 +84,7 @@ def coil_geometry(outer_centreline_af, turns, trace, gap, board_af=60.0):
         "turn_centrelines_af_mm": [round(r[0], 3) for r in rows],
         "outer_edges_af_mm": [round(r[1], 3) for r in rows],
         "inner_edges_af_mm": [round(r[2], 3) for r in rows],
-        "outer_clearance_to_board_mm": round((board_af - (outer_centreline_af + trace / 2)) / 2, 3),
+        "outer_clearance_to_board_mm": round((board_af - (outer_centreline_af + trace)) / 2, 3),
         "inner_radius_mm": round(rows[-1][2] / 2, 3),
         "mean_area_mm2": float(np.mean([hex_area(r[0]) for r in rows])),
     }
@@ -147,9 +148,8 @@ def main():
         "coil_geometry": {
             "tx": tx_ref,
             "rx": rx_ref,
-            "radial_gap_af_mm": round(tx_ref["inner_edges_af_mm"][-1] - rx_ref["outer_edges_af_mm"][0], 3),
-            "radial_overlap_af_mm": 0.0,
-            "note": "No projected overlap: TX inner edge 56.73 mm, RX outer edge 56.09 mm AF, 0.64 mm gap. The PDF still places TX on L1 and RX on L4 for routing, ground and independent coil drive; that is a choice, not an overlap requirement.",
+            "radial_overlap_af_mm": round(rx_ref["outer_edges_af_mm"][0] - tx_ref["inner_edges_af_mm"][-1], 3),
+            "note": "The reference TX and RX envelopes overlap by 0.72 mm across flats in projection; they must be on opposite outer layers, as the PDF's L1/L4 allocation provides.",
             "tx_mean_area_gain_vs_current": tx_moment_ratio,
             "rx_mean_area_gain_vs_current": rx_moment_ratio,
         },

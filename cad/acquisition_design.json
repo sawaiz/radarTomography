@@ -18,5 +18,15 @@
     "physical_implementation": "reserved requirement; connector, levels and routing not designed"
   },
   "future_mode": "simultaneous coherent TX after separate validation",
-  "calibration_plan": "docs/hex64/A15-sequential-calibration.md"
+  "calibration_plan": "docs/hex64/A15-sequential-calibration.md",
+  "selected_a16_hardware": {
+    "switch": "two BGS12WN6 SPDT switches, one per band",
+    "switch_throws": [
+      "H",
+      "V"
+    ],
+    "cal_throw": false,
+    "calibration_provision": "unresolved: requires a separate injector/coupler or third switch with characterised transfer function",
+    "status": "The A16 concept CAD has H/V only. The H/V/CAL requirement above is not met by the two-SPDT hardware."
+  }
 }

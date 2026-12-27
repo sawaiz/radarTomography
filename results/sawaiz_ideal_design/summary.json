@@ -1,7 +1,19 @@
 {
-  "status": "equation-first concept study; openEMS validates the suspended ring mode only; not adopted in CAD and not a dual-band full-wave result",
+  "status": "selected 60/64 geometry with concept CAD and renders; 56/60 is the retained compact fallback; openEMS validates the suspended ring mode only and this is not a dual-band full-wave result",
   "source_pdf": "docs/hex64/SAWAIZ_60mm.pdf",
+  "selected_cad": {
+    "module": "cad/SAWAIZ-C5-60-module.solidcraft",
+    "ring": "cad/SAWAIZ-C5-60-desktop.solidcraft",
+    "generator": "cad/sawaiz_c5_60_desktop.py",
+    "renders": [
+      "renders/sawaiz_c5_60_desktop_ring.png",
+      "renders/sawaiz_c5_60_module_rear.png",
+      "renders/sawaiz_c5_60_module_front.png",
+      "renders/sawaiz_c5_60_carrier_rear.png"
+    ]
+  },
   "recommendation": {
+    "selection_status": "60 mm board / 64 mm housing accepted as the selected A16 geometry",
     "selected_for_signal": "60 mm board / 64 mm housing",
     "compact_fallback": "56 mm board / 60 mm housing",
     "c5_only": true,
@@ -25,7 +37,7 @@
     "ring_copper_area_mm2": 1108.5125168440813,
     "five_g_patch_AF_mm": 13.0,
     "patch_to_ring_flat_gap_mm": 4.5,
-    "ring_to_rx_coil_gap_AF_mm": 9.920000000000009,
+    "ring_to_rx_coil_gap_AF_mm": 3.460000000000008,
     "ring_16_diameter_mm": 328.0531773109128,
     "active_patch_height_to_ground_mm": 1.2906,
     "B_Cu_ground": "solid ground on the active target face outside a clearance around the 5.8 GHz patch; this is the 2.4 GHz air-ring image plane",
@@ -250,104 +262,104 @@
         "housing_AF_mm": 60.0,
         "ring_radius_mm": 153.7749268644904,
         "tx_centrelines_AF_mm": [
-          54.190000000000005,
-          53.650000000000006,
-          53.11000000000001
+          54.0,
+          52.92,
+          51.84
         ],
-        "tx_inner_edge_AF_mm": 52.92000000000001,
+        "tx_inner_edge_AF_mm": 51.46,
         "rx_centrelines_AF_mm": [
-          52.32000000000001,
-          51.32000000000001,
-          50.32000000000001,
-          49.32000000000001,
-          48.32000000000001
+          50.660000000000004,
+          49.46,
+          48.260000000000005,
+          47.06,
+          45.86
         ],
-        "rx_inner_edge_AF_mm": 47.92000000000001,
-        "ring_to_rx_annulus_AF_mm": 5.920000000000009,
+        "rx_inner_edge_AF_mm": 45.46,
+        "ring_to_rx_annulus_AF_mm": 3.460000000000001,
         "tx_trace_mm": 0.38,
-        "rx_trace_mm": 0.8,
+        "rx_trace_mm": 0.4,
         "tx_trace_gap_mm": 0.16,
         "rx_trace_gap_mm": 0.2,
         "tx_copper_to_board_mm": 0.81,
-        "tx_R_ohm": 0.7210384259586805,
-        "rx_R_ohm": 0.5353917507693191,
-        "tx_B_per_A_at_target_T": 4.3744558114929207e-10,
-        "rx_turn_area_m2": 0.010972985270955578,
-        "snr_fom_current_A_to_Vm2_per_sqrtOhm": 6.560138258024662e-12,
-        "snr_fom_power_A_to_Vm2_per_sqrtOhm": 7.725627911542604e-12,
+        "tx_R_ohm": 0.711227465083567,
+        "rx_R_ohm": 1.0269477699573664,
+        "tx_B_per_A_at_target_T": 4.26297885616182e-10,
+        "rx_turn_area_m2": 0.010097456104390007,
+        "snr_fom_current_A_to_Vm2_per_sqrtOhm": 4.247672007098642e-12,
+        "snr_fom_power_A_to_Vm2_per_sqrtOhm": 5.036707317757213e-12,
         "assumptions": "1 oz copper; exact hex axial field; target on each module axis; coils at 5.8 mm (TX) and 5.0 mm (RX) in front of the active-board target face",
-        "fom_ratio_vs_current": 1.491017571384789,
-        "power_fom_ratio_vs_current": 1.4362344662216253,
-        "preamp_limited_tx_rx_product_ratio_vs_current": 1.007722868359516
+        "fom_ratio_vs_current": 0.9654298965903837,
+        "power_fom_ratio_vs_current": 0.9363501231046433,
+        "preamp_limited_tx_rx_product_ratio_vs_current": 0.9036857551735413
       },
       "signal_60_64": {
         "board_AF_mm": 60.0,
         "housing_AF_mm": 64.0,
         "ring_radius_mm": 164.0265886554564,
         "tx_centrelines_AF_mm": [
-          58.190000000000005,
-          57.650000000000006,
-          57.11000000000001
+          58.0,
+          56.92,
+          55.84
         ],
-        "tx_inner_edge_AF_mm": 56.92000000000001,
+        "tx_inner_edge_AF_mm": 55.46,
         "rx_centrelines_AF_mm": [
-          56.32000000000001,
-          55.32000000000001,
-          54.32000000000001,
-          53.32000000000001,
-          52.32000000000001
+          54.260000000000005,
+          52.260000000000005,
+          50.260000000000005,
+          48.260000000000005,
+          46.260000000000005
         ],
-        "rx_inner_edge_AF_mm": 51.92000000000001,
-        "ring_to_rx_annulus_AF_mm": 9.920000000000009,
+        "rx_inner_edge_AF_mm": 45.46000000000001,
+        "ring_to_rx_annulus_AF_mm": 3.460000000000008,
         "tx_trace_mm": 0.38,
         "rx_trace_mm": 0.8,
         "tx_trace_gap_mm": 0.16,
         "rx_trace_gap_mm": 0.2,
         "tx_copper_to_board_mm": 0.81,
-        "tx_R_ohm": 0.7747971156853295,
-        "rx_R_ohm": 0.5779507134695829,
-        "tx_B_per_A_at_target_T": 4.1293274578793815e-10,
-        "rx_turn_area_m2": 0.01278540323599565,
-        "snr_fom_current_A_to_Vm2_per_sqrtOhm": 6.944617839541149e-12,
-        "snr_fom_power_A_to_Vm2_per_sqrtOhm": 7.88958853292641e-12,
+        "tx_R_ohm": 0.764986154810216,
+        "rx_R_ohm": 0.5347533663288152,
+        "tx_B_per_A_at_target_T": 4.0313690609034433e-10,
+        "rx_turn_area_m2": 0.010972834582535318,
+        "snr_fom_current_A_to_Vm2_per_sqrtOhm": 6.049153806148533e-12,
+        "snr_fom_power_A_to_Vm2_per_sqrtOhm": 6.916204713105773e-12,
         "assumptions": "1 oz copper; exact hex axial field; target on each module axis; coils at 5.8 mm (TX) and 5.0 mm (RX) in front of the active-board target face",
-        "fom_ratio_vs_current": 1.5784038107187708,
-        "power_fom_ratio_vs_current": 1.4667155996946346,
-        "preamp_limited_tx_rx_product_ratio_vs_current": 1.1083732551004843
+        "fom_ratio_vs_current": 1.3748787391704287,
+        "power_fom_ratio_vs_current": 1.2857584779052014,
+        "preamp_limited_tx_rx_product_ratio_vs_current": 0.928674829397793
       }
     },
     "rx_trace_trade_at_60_64": [
       {
         "rx_trace_mm": 0.18,
-        "rx_R_ohm": 2.6419658289597123,
-        "rx_moment_m2": 0.013517555401774175,
-        "coil_noise_fom_ratio_vs_current": 0.7805193123941359,
-        "preamp_limited_signal_ratio_vs_current": 1.1718439070802469
+        "rx_R_ohm": 2.52327361076231,
+        "rx_moment_m2": 0.012334127790388422,
+        "coil_noise_fom_ratio_vs_current": 0.7114569045048308,
+        "preamp_limited_signal_ratio_vs_current": 1.0438865122181549
       },
       {
         "rx_trace_mm": 0.3,
-        "rx_R_ohm": 1.5766677048357747,
-        "rx_moment_m2": 0.013373705118103969,
-        "coil_noise_fom_ratio_vs_current": 0.9996103638938583,
-        "preamp_limited_signal_ratio_vs_current": 1.1593734511849028
+        "rx_R_ohm": 1.4969405813772805,
+        "rx_moment_m2": 0.012062078034145197,
+        "coil_noise_fom_ratio_vs_current": 0.9033211532532304,
+        "preamp_limited_signal_ratio_vs_current": 1.0208618544538788
       },
       {
         "rx_trace_mm": 0.4,
-        "rx_R_ohm": 1.177180908289298,
-        "rx_moment_m2": 0.013254615799766058,
-        "coil_noise_fom_ratio_vs_current": 1.1465543117282946,
-        "preamp_limited_signal_ratio_vs_current": 1.1490495362502318
+        "rx_R_ohm": 1.1120656953578942,
+        "rx_moment_m2": 0.011838513576158241,
+        "coil_noise_fom_ratio_vs_current": 1.0286183843189145,
+        "preamp_limited_signal_ratio_vs_current": 1.0019407011895347
       },
       {
         "rx_trace_mm": 0.8,
-        "rx_R_ohm": 0.5779507134695829,
-        "rx_moment_m2": 0.01278540323599565,
-        "coil_noise_fom_ratio_vs_current": 1.5784038107187708,
-        "preamp_limited_signal_ratio_vs_current": 1.1083732551004843
+        "rx_R_ohm": 0.5347533663288152,
+        "rx_moment_m2": 0.010972834582535318,
+        "coil_noise_fom_ratio_vs_current": 1.3748787391704287,
+        "preamp_limited_signal_ratio_vs_current": 0.928674829397793
       }
     ],
-    "note": "The PDF's 0.18 mm RX gives the largest turn area but the highest resistance. 0.8 mm RX is the robust coil-noise compromise; 0.38 mm TX is kept narrow for target field at the planned current-limited drive. The current A12 copper is 0.4 mm wide, not 0.8 mm.",
-    "measurement_gate": "measure the low-frequency receive preamplifier input noise before freezing RX trace width; with a dominant voltage-noise preamplifier the 0.18 mm max-area variant can regain a few percent of signal but loses coil-noise sensitivity"
+    "note": "Across-flats is twice the radial coordinate: turn pitch is 2*(trace+gap) AF and copper boundaries are centreline +/- trace AF. The PDF's 0.18 mm RX gives the largest turn area but the highest resistance. 0.8 mm RX is the coil-noise choice; 0.4 mm is the raw-signal/coil-noise compromise. 0.38 mm TX is kept narrow for target field at the planned current-limited drive. The current A12 copper is 0.4 mm wide.",
+    "measurement_gate": "measure the low-frequency receive preamplifier input noise before freezing RX trace width; 0.4 mm is the compromise, while 0.18-0.3 mm is preferable only if amplifier voltage noise clearly dominates coil thermal noise"
   },
   "cost_planning": {
     "current_selected_usd": {

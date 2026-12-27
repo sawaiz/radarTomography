@@ -8,6 +8,13 @@ import numpy as np
 def main():
     s = json.loads(Path("results/sawaiz_ideal_design/summary.json").read_text())
     oe = json.loads(Path("results/sawaiz_ideal_design/openems_validation.json").read_text())
+    assert s["status"].startswith("selected 60/64")
+    for p in s["selected_cad"].values():
+        if isinstance(p, str):
+            assert Path(p).exists(), p
+        else:
+            for q in p:
+                assert Path(q).exists(), q
     rec = s["recommendation"]
     assert rec["c5_only"] and rec["nodes"] == 16 and rec["required_layers_active"] == 4
     assert rec["selected_for_signal"] == "60 mm board / 64 mm housing"
@@ -56,17 +63,21 @@ def main():
     d60 = mag["designs"]["signal_60_64"]
     d56 = mag["designs"]["compact_56_60"]
     assert d60["tx_trace_mm"] == .38 and d60["rx_trace_mm"] == .8
-    assert 1.55 < d60["fom_ratio_vs_current"] < 1.61
-    assert 1.44 < d60["power_fom_ratio_vs_current"] < 1.50
-    assert 1.09 < d60["preamp_limited_tx_rx_product_ratio_vs_current"] < 1.12
-    assert 1.47 < d56["fom_ratio_vs_current"] < 1.52
-    assert .95 < d60["tx_B_per_A_at_target_T"] / cur["tx_B_per_A_at_target_T"] < .97
-    assert 1.15 < d60["rx_turn_area_m2"] / cur["rx_turn_area_m2"] < 1.18
-    assert abs(d60["ring_to_rx_annulus_AF_mm"] - 9.92) < 1e-6
+    assert d56["tx_trace_mm"] == .38 and d56["rx_trace_mm"] == .4
+    assert 1.34 < d60["fom_ratio_vs_current"] < 1.41
+    assert 1.25 < d60["power_fom_ratio_vs_current"] < 1.32
+    assert .90 < d60["preamp_limited_tx_rx_product_ratio_vs_current"] < .95
+    assert .93 < d56["fom_ratio_vs_current"] < 1.00
+    assert .90 < d60["tx_B_per_A_at_target_T"] / cur["tx_B_per_A_at_target_T"] < .96
+    assert .98 < d60["rx_turn_area_m2"] / cur["rx_turn_area_m2"] < 1.02
+    assert abs(d60["ring_to_rx_annulus_AF_mm"] - 3.46) < 1e-6
+    assert d60["tx_centrelines_AF_mm"] == [58.0, 56.92, 55.84]
+    assert abs(d60["rx_centrelines_AF_mm"][0] - 54.26) < 1e-9
+    assert abs(d60["rx_centrelines_AF_mm"][-1] - 46.26) < 1e-9
     trade = {r["rx_trace_mm"]: r for r in mag["rx_trace_trade_at_60_64"]}
     assert trade[.18]["rx_R_ohm"] > 4 * trade[.8]["rx_R_ohm"]
     assert trade[.18]["coil_noise_fom_ratio_vs_current"] < 0.8
-    assert trade[.8]["coil_noise_fom_ratio_vs_current"] > 1.55
+    assert trade[.8]["coil_noise_fom_ratio_vs_current"] > 1.32
     assert trade[.18]["preamp_limited_signal_ratio_vs_current"] > trade[.8]["preamp_limited_signal_ratio_vs_current"]
 
     cost = s["cost_planning"]

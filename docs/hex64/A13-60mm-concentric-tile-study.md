@@ -1,8 +1,8 @@
 # A13 — Reference 60 mm concentric dual-band tile: calculations and feasibility
 
-**Source:** [SAWAIZ_60mm.pdf](SAWAIZ_60mm.pdf) (supplied 27 December 2026). The PDF is an **antenna/coil study only**: it explicitly omits feed routing, matching, ground clearances, components and mounting. This note is a first-order calculation check, not a full-wave result and not an adopted design. The current selected C5 desktop baseline remains [A12](A12-c5-desktop.md).
+**Source:** [SAWAIZ_60mm.pdf](SAWAIZ_60mm.pdf) (supplied 27 December 2026). The PDF is an **antenna/coil study only**: it explicitly omits feed routing, matching, ground clearances, components and mounting. This note is a first-order calculation check, not a full-wave result. The selected successor is [A16](A16-ideal-c5-unit.md); [A12](A12-c5-desktop.md) is the retained 56/60 compact baseline.
 
-> **Corrected by [A16](A16-ideal-c5-unit.md).** This note originally (i) treated the 2.59 GHz ring pair as a broadside candidate and (ii) used the full trace width as a half-width, which doubled the turn pitch. The vector PDF has TX/RX pitches of 0.54/0.32 mm. The corrected coil geometry has a 0.64 mm **gap**, not an overlap; its area gains and clearances are updated below. The 2.59 GHz pair is azimuthally n=2 and has a **broadside null**; the ring's usable dual-polarised broadside mode is n=1 and needs A16's air-suspended stack.
+> **Follow-up:** the 2.59 GHz ring pair is azimuthally n=2 and has a **broadside null**. The usable dual-polarised broadside pair is n=1 and needs [A16](A16-ideal-c5-unit.md)'s air-suspended stack. The coil geometry uses the across-flats convention: a radial pitch of `trace + gap` is `2 × (trace + gap)` in across-flats units, and a radial copper width `trace` spans `±trace` around the turn centreline.
 
 The PDF proposes a 60 mm-across-flats tile with:
 
@@ -21,10 +21,10 @@ The PDF's own clearances check out:
 
 | Coil | Turns | Trace / gap (mm) | Outer edge AF (mm) | Board clearance (mm) | Inner edge AF (mm) |
 |---|---:|---:|---:|---:|---:|
-| TX | 3 | 0.38 / 0.16 | 58.19 | **0.905** | 56.73 |
-| RX | 5 | 0.18 / 0.14 | 56.09 | **1.955** | 54.63 |
+| TX | 3 | 0.38 / 0.16 | 58.38 | **0.81** | 55.46 |
+| RX | 5 | 0.18 / 0.14 | 56.18 | **1.91** | 53.26 |
 
-The full trace width extends `trace/2` either side of a turn centreline, and adjacent centrelines differ by `trace + gap`. The corrected geometry therefore leaves **0.64 mm between the TX inner edge and the RX outer edge**—they do **not** overlap. The PDF still places TX on L1 and RX on L4; that now serves coil routing, ground and independent drive rather than a geometric clearance requirement. The 1.6 mm board separation still matters for mutual coupling.
+In across-flats units a radial copper width `trace` extends `±trace` around a turn centreline, and adjacent centrelines differ by `2 × (trace + gap)`. The TX and RX envelopes therefore **overlap in projection by 0.72 mm across flats**; they need the PDF's TX L1 / RX L4 split. The two coils are separated by the 1.6 mm board, so direct mutual coupling still has to be characterised.
 
 The 5 GHz patch is 14 mm; the 2.4 ring inner edge is 22 mm, leaving `(22−14)/2 = 4 mm` radial gap as stated.
 
@@ -73,15 +73,15 @@ Copper area is not gain or bandwidth. The larger 2.4 ring has more copper, but o
 
 Using the same turn counts and comparing mean hexagonal turn areas:
 
-- TX loop area/moment: **+20.2 %** versus the current C5 3-turn set.
-- RX loop area/moment: **+49.8 %** versus the current C5 five-turn set, or **+21.0 %** against the current five-turn **plus** one-turn combination (the PDF drops the 1-turn loop).
-- Both coils are pushed to the rim (TX outer edge 58.19 mm, RX outer edge 56.09 mm on a 60 mm board), with 0.905 / 1.955 mm clearances.
+- TX loop area/moment: **+18 %** versus the current C5 3-turn set.
+- RX loop area/moment: **+46 %** versus the current C5 five-turn set; the PDF drops the 1-turn loop, so against the current five-turn **plus** one-turn combination the gain is about **+21 %**.
+- Both coils are pushed to the rim (TX outer edge 58.38 mm, RX outer edge 56.18 mm on a 60 mm board), with 0.81 / 1.91 mm clearances.
 
-Those are geometric sensitivity indicators (`N` and loop area), not measured nT or µV. The larger coils and the close TX/RX spacing will change direct coupling, self-field subtraction, eddy-current loss and noise; only bench/EM work can establish net benefit. A16 also shows why trace width matters: the 0.18 mm RX has 2.46 Ω DC resistance against 0.54 Ω for a 0.8 mm RX in the same area. Area alone is not SNR. The optional passive stacked antenna PCB does not affect these coil numbers.
+Those are geometric sensitivity indicators (`N` and loop area), not measured nT or µV. The larger coils and the projected TX/RX overlap will change direct coupling, self-field subtraction, eddy-current loss and noise; only bench/EM work can establish net benefit. Area alone is not SNR; [A16](A16-ideal-c5-unit.md) quantifies the trace-width resistance trade. The optional passive stacked antenna PCB does not affect these coil numbers.
 
 ### 4.3 Component space
 
-The PDF omits components, feeds, matching and mounting. The annulus between the 42 mm ring and the corrected RX inner edge is about **1,057 mm²**; the corresponding current 31.1-patch-to-loop annulus is about **719 mm²**. So the larger board/ring does not obviously eliminate component space, but C5, switches, USB-C, magnetometer, H-bridge, feeds and matching still need a real placement/keepout study. The PDF's L1 RF+TX and L4 RX allocation also has to be reconciled with component placement.
+The PDF omits components, feeds, matching and mounting. The annulus between the 42 mm ring and the RX inner edge is about **929 mm²**; the corresponding current 31.1-patch-to-loop annulus is about **719 mm²**. So the larger board/ring does not obviously eliminate component space, but C5, switches, USB-C, magnetometer, H-bridge, feeds and matching still need a real placement/keepout study. The PDF's L1 RF+TX and L4 RX allocation also has to be reconciled with component placement.
 
 ## 5. Two identical broadband SPDT switches
 
@@ -124,6 +124,6 @@ Do not adopt the 42/22 ring on a directly grounded FR4 board. The usable n=1 mod
 4. For 80 MHz at 2.4 GHz, add the second, correctly coupled ring about 8.1 mm in front. For the single-ring base, matched −10 dB bandwidth is only about 50 MHz.
 5. Use the **BGS12WN6 SPDT pair** deliberately: two feed throws, no CAL throw; add a separate calibration provision.
 
-The geometry retains the PDF's real benefits—the 42/22 aperture, central 5 GHz patch and larger coils—but the ring's mode and the TX/RX trace widths both required correction. The full geometry, openEMS validation, coil SNR comparison and cost are in [A16](A16-ideal-c5-unit.md).
+The geometry retains the PDF's real benefits—the 42/22 aperture, central 5 GHz patch and larger coils—but the ring's mode required correction. The full geometry, openEMS validation, coil SNR comparison and cost are in [A16](A16-ideal-c5-unit.md).
 
 Files: [study summary](../../results/sawaiz_60mm_study/summary.json) · [calculation script](../../sawaiz_60mm_study.py) · [source PDF](SAWAIZ_60mm.pdf).

@@ -50,22 +50,22 @@
       "gap_mm": 0.16,
       "turn_centrelines_af_mm": [
         58.0,
-        57.46,
-        56.92
+        56.92,
+        55.84
       ],
       "outer_edges_af_mm": [
-        58.19,
-        57.65,
-        57.11
+        58.38,
+        57.3,
+        56.22
       ],
       "inner_edges_af_mm": [
-        57.81,
-        57.27,
-        56.73
+        57.62,
+        56.54,
+        55.46
       ],
-      "outer_clearance_to_board_mm": 0.905,
-      "inner_radius_mm": 28.365,
-      "mean_area_mm2": 2859.482515384034
+      "outer_clearance_to_board_mm": 0.81,
+      "inner_radius_mm": 27.73,
+      "mean_area_mm2": 2806.4973491296937
     },
     "rx": {
       "outer_centreline_af_mm": 56.0,
@@ -74,34 +74,33 @@
       "gap_mm": 0.14,
       "turn_centrelines_af_mm": [
         56.0,
-        55.68,
         55.36,
-        55.04,
-        54.72
+        54.72,
+        54.08,
+        53.44
       ],
       "outer_edges_af_mm": [
-        56.09,
-        55.77,
-        55.45,
-        55.13,
-        54.81
+        56.18,
+        55.54,
+        54.9,
+        54.26,
+        53.62
       ],
       "inner_edges_af_mm": [
-        55.91,
-        55.59,
-        55.27,
-        54.95,
-        54.63
+        55.82,
+        55.18,
+        54.54,
+        53.9,
+        53.26
       ],
-      "outer_clearance_to_board_mm": 1.955,
-      "inner_radius_mm": 27.315,
-      "mean_area_mm2": 2654.311051332816
+      "outer_clearance_to_board_mm": 1.91,
+      "inner_radius_mm": 26.63,
+      "mean_area_mm2": 2593.830608413803
     },
-    "radial_gap_af_mm": 0.64,
-    "radial_overlap_af_mm": 0.0,
-    "note": "No projected overlap: TX inner edge 56.73 mm, RX outer edge 56.09 mm AF, 0.64 mm gap. The PDF still places TX on L1 and RX on L4 for routing, ground and independent coil drive; that is a choice, not an overlap requirement.",
-    "tx_mean_area_gain_vs_current": 1.202105056212501,
-    "rx_mean_area_gain_vs_current": 1.4980714788457028
+    "radial_overlap_af_mm": 0.72,
+    "note": "The reference TX and RX envelopes overlap by 0.72 mm across flats in projection; they must be on opposite outer layers, as the PDF's L1/L4 allocation provides.",
+    "tx_mean_area_gain_vs_current": 1.1798304887283741,
+    "rx_mean_area_gain_vs_current": 1.4639368108234927
   },
   "aperture_area": {
     "current_2g4_solid_copper_mm2": 837.6284307943469,
@@ -152,7 +151,7 @@
     "current_16_ring_diameter_mm": 307.55,
     "reference_16_ring_diameter_if_64_housing_mm": 328.05,
     "current_component_annulus_between_patch31p1_and_loop42p4_mm2": 719.2773991131654,
-    "component_annulus_between_ring42_and_rx_inner_mm2": 1056.929359115929,
+    "component_annulus_between_ring42_and_rx_inner_mm2": 928.9227504003334,
     "note": "A 60 mm board does not fit the current 60 mm housing whose PCB opening is 56 mm. The PDF omits components, feeds, matching, ground clearances and mounting."
   },
   "cost_planning": {

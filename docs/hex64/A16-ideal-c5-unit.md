@@ -1,19 +1,21 @@
 # A16 — Ideal C5 unit cell: air-suspended 2.4 GHz ring, concentric 5.8 GHz patch and rim coils
 
-**Decision:** the signal-first geometry is **60 mm across-flats board / 64 mm housing**, **16 nodes**, ESP32-C5 only, with the 2.4 GHz ring on a **required 0.8 mm suspended passive carrier** and the 5.8 GHz patch driven on the active board inside the ring aperture. The compact fallback is **56 mm board / 60 mm housing**; it fits the same apertures but gives less magnetic signal. Both use the current housing rule of a 2 mm radial wall.
+**Decision:** **60 mm across-flats board / 64 mm housing is selected** as the A16 geometry, **16 nodes**, ESP32-C5 only, with the 2.4 GHz ring on a **required 0.8 mm suspended passive carrier** and the 5.8 GHz patch driven on the active board inside the ring aperture. The retained compact fallback is **56 mm board / 60 mm housing**; it fits the same RF apertures but must use a narrower RX trace for the magnetic coil, so it gives less magnetic signal. Both use the current housing rule of a 2 mm radial wall.
 
-**Status:** equation-first design study with **one openEMS validation of the suspended ring**. There is no combined dual-band full-wave model, gain/pattern result, feed matching/transition design, TX/RX mutual-coupling solve or bench data. This note recommends the geometry for the next CAD revision; the selected CAD and README baseline remain [A12](A12-c5-desktop.md) until that revision is made. The supplied [60 mm PDF](SAWAIZ_60mm.pdf) is **not** adoptable as drawn.
+**Status:** selected 60/64 geometry with a **concept SolidCraft CAD and renders** at the A16 values. The air-suspended ring has one openEMS validation; there is no combined dual-band full-wave model, gain/pattern result, feed matching/transition design, TX/RX mutual-coupling solve or bench data. The supplied [60 mm PDF](SAWAIZ_60mm.pdf) is **not** adoptable as drawn. The previous 56/60 A12 design is retained as the compact historical baseline.
 
 ![Equation-first C5 unit: plan, exploded stack and ideal matched bandwidths](../../renders/sawaiz_A16_ideal_stack.png)
 
 Files: [design summary](../../results/sawaiz_ideal_design/summary.json) · [openEMS validation data](../../results/sawaiz_ideal_design/openems_validation.json) · [raw processed openEMS curves](../../results/sawaiz_ideal_design/openems_curves.npz) · [openEMS simulation script](../../em/hex60/antenna_sim.py) · [figure generator](../../openems_validation_figures.py) · [design script](../../sawaiz_ideal_design.py) · [source PDF](SAWAIZ_60mm.pdf).
+
+Selected CAD: [60/64 module](../../cad/SAWAIZ-C5-60-module.solidcraft) · [16-node ring](../../cad/SAWAIZ-C5-60-desktop.solidcraft) · [generator](../../cad/sawaiz_c5_60_desktop.py). Renders: [ring](../../renders/sawaiz_c5_60_desktop_ring.png) · [target-facing module](../../renders/sawaiz_c5_60_module_front.png) · [rear radio face](../../renders/sawaiz_c5_60_module_rear.png) · [suspended carrier RX face](../../renders/sawaiz_c5_60_carrier_rear.png). Blender script: [sawaiz_c5_60_renders.py](../../blender/sawaiz_c5_60_renders.py).
 
 ## 1. What the PDF got wrong and what it got right
 
 The reference PDF is a useful antenna/coil cartoon, but three things do not survive a modal/vector check:
 
 1. **The 42/22 ring on grounded FR4 is not a 2.4 GHz broadside antenna.** Its lowest pair is n=1 at **1.31/1.32 GHz**; the intended 2.59/2.60 GHz pair is **n=2**, whose on-axis radiation integral vanishes. The n=2 pair is not made broadside by feeding it. At 90° H/V feeds it is also effectively rank one. Do not scale the outer diameter to 46 mm and call that a 2.44 GHz broadside solution.
-2. **The PDF's turn pitch is trace+gap, not twice trace+gap.** The vector PDF has TX/RX pitches 0.54/0.32 mm. The TX and RX therefore have a **0.64 mm radial gap**, not an overlap. The earlier A13 convention doubled the pitches and halved the copper width; A13 has been corrected.
+2. **Across-flats is twice the radial coordinate.** A radial TX/RX pitch of 0.54/0.32 mm is 1.08/0.64 mm in across-flats units; a radial copper width `trace` spans `±trace` in those units. With that convention the PDF's TX/RX envelopes have a **0.72 mm across-flats overlap**, requiring L1/L4, and its area gains are TX +18 % / RX +46 %. A correction that treated the pitch as `trace+gap` across flats was wrong and has been reverted.
 3. **The 14 mm 5 GHz patch is a 5.39 GHz-class element on the 1.2906 mm FR4 stack**, not a 5.8 GHz patch. This design uses **13 mm at 5.79 GHz** and retains the A12 5.8 GHz band plan.
 
 What the PDF got right: the **42/22 aperture** is useful, the central patch can sit in its 22 mm hole with 4.5 mm clearance to the 13 mm patch, and the rim is the right place for a larger TX/RX coil set. The ring's mode is fixed by **suspending it above the ground plane**, not by shrinking or enlarging it on grounded FR4.
@@ -56,6 +58,24 @@ B.Cu    5.8 GHz driven patch in the central region; solid ground outside its cle
 The 5.8 GHz patch is **1.2906 mm above In1**, as in A12. Its feed and coplanar clearance are not designed here. `B.Cu` must be ground outside the patch clearance so the air ring sees its image plane at the active target face; that ground should be cleared under the rim coils to avoid avoidable eddy-current loading. This is a recommendation, not a solved ground layout.
 
 The **0.8 mm carrier is not optional** for this specification: without it there is no broadside 2.4 GHz ring at this aperture. The user's "optional passive stacked antenna PCB" can be the **second** parasitic ring (and/or a small 5.8 GHz parasitic patch) described in §4.
+
+### Selected CAD renders
+
+These are concept-envelope renders of the selected 60/64 files, not fabrication drawings and not EM results.
+
+![Selected A16 16-node 60/64 desktop ring](../../renders/sawaiz_c5_60_desktop_ring.png)
+
+![Selected A16 target-facing carrier](../../renders/sawaiz_c5_60_module_front.png)
+
+The target-facing carrier view has the front housing removed. The 42/22 mm ring and 3-turn TX are on the carrier front; the 13 mm 5.8 GHz patch is seen through the 22 mm aperture.
+
+![Selected A16 carrier rear with five-turn RX](../../renders/sawaiz_c5_60_carrier_rear.png)
+
+Carrier rear from the active-board side: five-turn 0.8 mm RX, 22 mm aperture and two ring feed posts.
+
+![Selected A16 radio/outward face](../../renders/sawaiz_c5_60_module_rear.png)
+
+Outward face: C5HF4, two BGS12WN6 SPDTs, MMC5983MA, H-bridge, USB-C and PETG housing.
 
 ## 3. 2.4 GHz ring: mode, suspension and validation
 
@@ -126,39 +146,43 @@ The two stack spacings are different: the 2.4 GHz parasitic ring wants about 8 m
 
 ## 5. Magnetic coil design
 
-### 5.1 Correct baseline and the 60 mm choice
+### 5.1 Across-flats convention and corrected layout
 
-The A12 CAD coil bands are **0.4 mm** wide, not 0.8 mm. The PDF's thin RX (0.18 mm) maximises turn area, but its DC resistance is much higher. Using 1 oz copper, exact hexagonal-loop axial fields and the actual carrier offsets:
+An across-flats (AF) dimension is **twice** the radial coordinate. For a copper trace of radial width `w`, the centreline pitch for a `w` trace and edge gap `g` is `w + g` radially, hence `2 × (w + g)` in AF units. The copper boundaries are `centreline ± w` AF. This is the convention used by the PDF vector and by the corrected A13 and A16 calculations.
 
-- A12 baseline: TX 3 turns at 53.6/52.4/51.2 mm centerline; RX five turns at 47.6/46.4/45.2/44.0/42.8 mm plus a 49.4 mm one-turn; **0.4 mm traces**; coil plane about 7.67 mm in front of the active target face.
-- Signal-first design: TX 3 turns at **58.19/57.65/57.11 mm AF**, 0.38 mm trace / 0.16 mm gap; RX five turns at **56.32/55.32/54.32/53.32/52.32 mm AF**, **0.8 mm trace** / 0.2 mm gap; TX at 5.8 mm and RX at 5.0 mm in front of the active target face; ring-to-RX gap **9.92 mm AF**.
+- A12 baseline: TX 3 turns at 53.6/52.4/51.2 mm AF; RX five turns at 47.6/46.4/45.2/44.0/42.8 mm plus a 49.4 mm one-turn; **0.4 mm radial traces**, 0.2 mm gaps; coils about 7.67 mm in front of the target face.
+- Selected A16: TX 3 turns at **58.0/56.92/55.84 mm AF**, 0.38 mm trace / 0.16 mm gap; outer copper edge 58.38 mm (0.81 mm to the 60 mm board edge), inner edge **55.46 mm**. RX five turns at **54.26/52.26/50.26/48.26/46.26 mm AF**, **0.8 mm trace** / 0.2 mm gap; outer edge 55.06 mm and inner edge **45.46 mm**.
+- TX and RX have a projected **0.4 mm AF (0.2 mm radial) gap**, so they no longer overlap in projection. The ring-to-RX gap is **3.46 mm AF (1.73 mm radial)**, leaving a 1.73 mm annular strip on the carrier.
+- TX sits on the target-facing face at 5.8 mm from the active target face; RX is on the rear face at 5.0 mm, across the 0.8 mm carrier.
 
-| Metric | A12 baseline | 60/64 design | Change |
+| Metric | A12 (5+1) | A16 60/64 (5-turn, 0.8 mm) | Change |
 |---|---:|---:|---:|
-| TX field at target per amp | 4.341×10⁻¹⁰ T/A | 4.129×10⁻¹⁰ T/A | −4.9 % |
-| RX five-turn area sum | 0.0109725 m² | **0.0127854 m²** | **+16.5 %** |
-| TX DC resistance | 0.669 Ω | 0.775 Ω | +16 % |
-| RX DC resistance | 1.172 Ω | **0.578 Ω** | **−51 %** |
-| Coil-noise FOM, B_TX·M_RX/√R_RX | 4.400×10⁻¹² | **6.945×10⁻¹²** | **+57.8 %** |
-| Power-limited round-trip FOM | 5.379×10⁻¹² | **7.890×10⁻¹²** | **+46.7 %** |
-| Preamp-noise-limited B_TX·M_RX | 1.000 | **1.108** | **+10.8 %** |
+| TX field at target per amp | 4.341×10⁻¹⁰ T/A | 4.031×10⁻¹⁰ T/A | −7.1 % |
+| RX five-turn area sum | 0.0109725 m² | 0.0109728 m² | **+0.003 %** |
+| TX DC resistance | 0.669 Ω | 0.765 Ω | +14.3 % |
+| RX DC resistance | 1.172 Ω | **0.535 Ω** | **−54.4 %** |
+| Coil-noise FOM, B_TX·M_RX/√R_RX | 4.400×10⁻¹² | **6.049×10⁻¹²** | **+37.5 %** |
+| Power-limited round-trip FOM | 5.379×10⁻¹² | **6.916×10⁻¹²** | **+28.6 %** |
+| Preamp-noise-limited B_TX·M_RX | 1.000 | 0.929 | **−7.1 %** |
 
-The 60 mm unit wins even though each module is farther from the centre: the larger RX aperture more than compensates. The 56 mm compact design gives **+49.1 % coil-noise FOM** and **+43.6 % power FOM**, with the preamp-limited product essentially unchanged (+0.8 %). It is the right choice only if the 60 mm housing cannot be accommodated. The scalar 16-node PSF is essentially unchanged: **33.1 mm at 2.4 GHz and 13.9 mm at 5.8 GHz** for both 60 and 64 mm pitches. A larger module/housing keeps improving the magnetic product in this model; there is no finite physics-only optimum. The 60 mm version is the signal-first engineering choice, not a claim that 64/68 mm would be worse magnetically.
+The 60 mm unit is the useful choice because it is the one that fits the **0.8 mm** wide RX while retaining the non-overlapping five-turn TX/RX layout and ring clearance. At 56 mm, the same 0.8 mm RX would put its inner edge at 41.66 mm AF, inside the 42 mm ring; it does not fit. The compact 56/60 fallback therefore uses a **0.4 mm RX**: FOM 0.965×, power FOM 0.936× and raw product 0.904× the A12 baseline. The 60/64 option is better than that compact option in every magnetic figure (+42 % FOM, +2.7 % raw product). The scalar PSF stays **33.1 mm at 2.4 GHz and 13.9 mm at 5.8 GHz**.
 
-### 5.2 Why the PDF's 0.18 mm RX is not adopted
+The A16 five-turn-only receiver matches the old five-plus-one area sum at 60/64; against the old five-turn loop alone it is **+23.8 %**. The raw-product 7 % loss versus the A12 total comes from removing the old one-turn and from the larger ring radius. If measured preamplifier noise dominates, the 0.8 mm choice is not the raw-signal maximum; use a narrower RX (below). The 0.8 mm choice is the coil-noise-limited SNR case.
 
-At the 60/64 size, the RX trace-width trade is:
+### 5.2 RX trace-width trade
 
-| RX trace | RX moment | RX R (DC) | Coil-noise FOM vs A12 | Preamp-limited signal vs A12 |
+The same 60/64 TX and turn count, changing only RX trace width:
+
+| RX trace | RX moment | RX R (DC) | Coil-noise FOM vs A12 | Raw B_TX·M_RX vs A12 |
 |---:|---:|---:|---:|---:|
-| 0.18 mm (PDF) | 0.013518 m² | **2.642 Ω** | **0.78×** | 1.17× |
-| 0.30 mm | 0.013374 m² | 1.577 Ω | 1.00× | 1.16× |
-| 0.40 mm (A12) | 0.013255 m² | 1.177 Ω | 1.15× | 1.15× |
-| **0.80 mm (selected)** | 0.012785 m² | **0.578 Ω** | **1.58×** | **1.11×** |
+| 0.18 mm (PDF) | 0.012334 m² | **2.523 Ω** | **0.711×** | 1.044× |
+| 0.30 mm | 0.012062 m² | 1.497 Ω | 0.903× | 1.021× |
+| 0.40 mm | 0.011839 m² | 1.112 Ω | 1.029× | 1.002× |
+| **0.80 mm (selected)** | 0.010973 m² | **0.535 Ω** | **1.375×** | 0.929× |
 
-The PDF's 0.18 mm RX gains about 6 % more induced signal than 0.8 mm but has 4.6× the resistance; if the coil's thermal noise matters, its SNR FOM is about half. The 0.8 mm trace keeps within about 4 % of the turn area while nearly halving the A12 resistance. If a low-noise preamp dominates the receive noise, the 0.18 mm maximum-area variant can recover a few percent of signal; that needs the preamp's voltage-noise measurement before freezing the width. TX is kept at 0.38 mm for target field under the planned current-limited drive; its DC resistance is still under 0.8 Ω.
+The PDF's 0.18 mm RX has 12.4 % more turn area than 0.8 mm and 4.7× its resistance. Its coil-noise FOM is the worst of the four, but its raw induced signal is the highest. With a typical 1 nV/√Hz preamplifier, the coil's thermal noise is only about 0.2 nV/√Hz, so the 0.18 mm option is slightly better in total signal; with a low-noise preamp below roughly 0.2 nV/√Hz, the 0.8 mm trace wins on SNR. The 0.4 mm row is the robust compromise: raw signal essentially equal to A12 with slightly better coil-noise FOM. **The trace width cannot be frozen until the receive preamplifier noise is measured.** The CAD concept shows the 0.8 mm variant because it is the stated coil-noise objective and it is the layout that needs the 60 mm rim.
 
-The RX is five turns only; the old one-turn loop is removed. At 60/64 the five-turn area exceeds the old five-plus-one sum by **16.5 %**; at 56/60 it matches it. The net signal figures above include that removal. Direct TX/RX mutual coupling, the carrier's 0.8 mm separation and ground-plane eddy currents are **not** calculated; they are now the main magnetic gates.
+TX is kept at 0.38 mm for target field under the planned current-limited drive; its DC resistance is under 0.8 Ω. Direct TX/RX mutual coupling, the 0.8 mm carrier separation and ground-plane eddy currents are **not** calculated; they are now the main magnetic gates.
 
 ## 6. Feed, matching and calibration
 
@@ -173,9 +197,9 @@ Keeping the **required** separate antenna/coil carrier (the A13 table dropped it
 
 | Option | 16-node ring planning range |
 |---|---:|
-| Current A12, 56/60 | $130.59–$136.01 |
+| Previous A12, 56/60, two SP3T | $130.59–$136.01 |
 | Compact A16, 56/60, two SPDT | **$127.07–$141.13** |
-| Signal-first A16, 60/64, two SPDT | **$130.58–$144.65** |
+| Selected A16, 60/64, two SPDT | **$130.58–$144.65** |
 
 Assumptions: existing A12 BOM, C5 price tiers, 1.30 $/board area, 0.20 $/housing area, BGS12WN6 $0.19–$0.46 each, 0.8 mm annular carrier treated as cost-neutral against the old passive board. Excluded: optional second ring/parasitic patch, separate calibration provision, feed/matching parts, hubs, cables, shipping, taxes, labour, assembly. It is planning arithmetic, not a JLC quote.
 
@@ -188,8 +212,8 @@ Assumptions: existing A12 BOM, C5 price tiers, 1.30 $/board area, 0.20 $/housing
 - The symmetric H/V feed pair gives two orthogonal n=1 states; the validation H probe sees −52.6 dB to the V probe at 2.44 GHz.
 - The single ring is about a 50 MHz matched band; a correctly coupled second ring reaches the 80 MHz band in the ideal model.
 - The 5.8 GHz 13 mm patch is the 5.8 GHz choice; 14 mm is the lower-5 GHz design.
-- With equal wide RX traces, the 60 mm module has a modest magnetic advantage over 56 mm despite the larger ring radius.
-- The PDF's 0.18 mm RX trace is not an SNR-optimal choice once coil resistance is included.
+- The 60/64 cell is the one that fits the 0.8 mm RX; the 56/60 cell can only use a narrower RX. The 60/64 cell is better than that compact option in coil-noise FOM and raw magnetic product.
+- The PDF's 0.18 mm RX has the highest raw induced signal but the worst coil-noise FOM. The trace-width choice cannot be frozen until the receive preamp noise is measured.
 
 **Not established**
 
@@ -202,11 +226,11 @@ Assumptions: existing A12 BOM, C5 price tiers, 1.30 $/board area, 0.20 $/housing
 
 ## 9. Next gates
 
-1. **Freeze the stack choice.** If the 60 mm module is acceptable, adopt 60/64; otherwise use 56/60. Both need the 0.8 mm suspended 42/22 ring carrier.
-2. **Choose single-ring or 80 MHz stacked.** The required carrier gets the correct mode; the optional ~8.1 mm second ring is what covers 2.4 GHz 2.400–2.480 GHz at −10 dB. Decide before CAD because the housing depth changes.
-3. **Measure the receive preamp noise** and choose the RX trace width. The 0.8 mm design is the robust starting point; 0.18–0.3 mm is only preferable if amplifier noise clearly dominates coil thermal noise.
+1. **60/64 is selected.** The concept CAD and renders now use that envelope; 56/60 remains the compact historical fallback. Both need the 0.8 mm suspended 42/22 ring carrier.
+2. **Choose single-ring or 80 MHz stacked.** The required carrier gets the correct mode; the optional ~8.1 mm second ring is what covers 2.4 GHz 2.400–2.480 GHz at −10 dB. Decide before the next mechanical revision because housing depth changes.
+3. **Measure the receive preamp noise** and choose the RX trace width. The 0.8 mm design is the coil-noise-limited case; 0.4 mm is the raw-signal/coil-noise compromise, and 0.18–0.3 mm is preferable only if amplifier noise clearly dominates coil thermal noise.
 4. **Design the two ring feed transitions** across the 5 mm air gap and the 5.8 GHz feed through the active stack, then extract the de-embedded impedances. Match the symmetric H/V pair; do not tune to the raw openEMS S11 minima.
 5. **Validate the combined tile** with the 5.8 GHz patch, 22 mm carrier aperture, both rings, coils terminated and switches/C5 representative. Measure pattern, efficiency, H/V isolation, TX/RX coupling and magnetometer self-field.
 6. **Resolve calibration without a switch CAL throw**, and confirm the C5 SPDT timing/port-isolation plan.
 
-The current selected CAD remains A12 until gates 1–4 are accepted; this note is the analytical basis for that next revision, not a fabrication release.
+The selected 60/64 CAD is a concept envelope, not a fabrication release. A12 is retained as the 56/60 historical baseline. The unresolved gates above must close before layout or a build.
