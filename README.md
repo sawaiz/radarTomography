@@ -5,8 +5,10 @@
 > **Status (27 December 2026):** C5 desktop SolidCraft, module SolidCraft, three Blender renders and analytical summary exist. **The magnetic hardware and the 5.8 GHz patch are concept envelopes, not laid-out circuits.** There is no C5 board/schematic/ERC, no dual-band/HEX full-wave solve, no 5 GHz feed design, no magnetic model or bench measurement, and no fabricated ring. The ring hub (power, data and shared phase reference) is not designed. No elevation resolution exists in a single ring; stacking is deferred.
 >
 > **Previous prototypes:** the C3 64-node one-ring SAWAIZ at 1.221 m remains the scale-up geometry; HEX-A1b (48 × 23 = 1,104 nodes at 915.4 mm) and its Born/imaging tests remain the last completed RF/array reference. Neither is the selected desktop build.
+>
+> **Reference under review:** [SAWAIZ_60mm.pdf](docs/hex64/SAWAIZ_60mm.pdf) proposes a larger 60 mm concentric tile with a 42/22 mm 2.4 GHz ring and rim coils. The [A13 calculations](docs/hex64/A13-60mm-concentric-tile-study.md) found useful aperture and coil gains but a higher-order ring mode, a 64 mm housing requirement and unresolved component placement; it is **not adopted**.
 
-[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [A10 SAWAIZ review](docs/hex64/A10-sawaiz-review.md) · [A11 C3 scale-up](docs/hex64/A11-sawaiz-prototype.md) · [A12 C5 desktop](docs/hex64/A12-c5-desktop.md) · [C5 desktop](#c5-16-node-desktop-prototype) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Earlier renders](#earlier-a1b-renders) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
+[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [A10 SAWAIZ review](docs/hex64/A10-sawaiz-review.md) · [A11 C3 scale-up](docs/hex64/A11-sawaiz-prototype.md) · [A12 C5 desktop](docs/hex64/A12-c5-desktop.md) · [A13 60mm study](docs/hex64/A13-60mm-concentric-tile-study.md) · [C5 desktop](#c5-16-node-desktop-prototype) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Earlier renders](#earlier-a1b-renders) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
 
 ## Status at a glance
 
@@ -61,6 +63,23 @@ blender -b -P blender/sawaiz_c5_renders.py -- renders rear
 blender -b -P blender/sawaiz_c5_renders.py -- renders front
 blender -b -P blender/sawaiz_c5_renders.py -- renders ring
 ```
+
+## Reference 60 mm concentric tile — study, not adopted
+
+The supplied [SAWAIZ_60mm.pdf](docs/hex64/SAWAIZ_60mm.pdf) is an antenna/coil study for a **60 mm-across-flats tile**: a 14 mm central 5 GHz patch, a 42/22 mm 2.4 GHz ring, a 3-turn TX coil at 58 mm outer-trace centreline, a 5-turn RX coil at 56 mm, and trial H/V feeds. It omits feeds, matching, components and mounting. The detailed check is in [A13](docs/hex64/A13-60mm-concentric-tile-study.md), with results in [summary.json](results/sawaiz_60mm_study/summary.json).
+
+| Check | Result |
+|---|---|
+| Coil clearances | TX 3-turn outer edge 58.38 mm (0.81 mm to board edge); RX 5-turn outer edge 56.18 mm (1.91 mm) |
+| TX/RX overlap | 0.72 mm across flats in projection; possible only because TX is L1 and RX is L4 |
+| 2.4 GHz ring modes | lowest pair ≈1.31 GHz; intended next pair ≈2.59–2.60 GHz. A 42/22 ring is a **higher-order** 2.4 GHz candidate, not a fundamental patch; tuning to 2.44 GHz needs ≈46 mm outer with 22 mm inner in the scalar model |
+| 5 GHz patch | 14 mm gives ≈5.39 GHz on the current 1.2906 mm FR4 stack; 13 mm gives ≈5.79 GHz. Choose 5.4 vs 5.8 GHz before freezing it |
+| Aperture | 2.4 ring copper area +32.3 % vs the 31.1 mm solid patch; 5 GHz patch area +16.0 %; RX loop area +46 %, TX +18 % |
+| Component/mechanical | 60 mm board does not fit the current 60 mm housing (56 mm PCB opening); a 2 mm wall gives 64 mm module and **≈328 mm** 16-node ring diameter. Component annulus ≈929 mm², but the PDF omits C5/switches/mounting placement |
+| Switches | two identical **BGS12WN6** 0.05–9 GHz SPDT switches are active parts; SPDT has no CAL throw, so a separate calibration provision is required |
+| Cost planning | current 16-node C5 ring $130.59–$136.01; 60 mm study ≈**$130.10–$135.53** before SPDT price differences, or ≈**$126.58–$140.65** across the BGS12WN6 price range. Excludes optional passive board, separate active board, hubs, cables, taxes and assembly |
+
+**Assessment:** the larger 2.4 aperture and bigger TX/RX loops are genuine potential gains, but the 42/22 ring's mode behaviour, the 64 mm housing, the component/layer placement and the absent calibration throw mean this is **not a drop-in replacement**. Do not adopt it without a full-wave ring/coil/pattern study and a decision on the 5.4 vs 5.8 GHz target. The current selected baseline remains the C5 desktop in [A12](docs/hex64/A12-c5-desktop.md).
 
 ## Previous SAWAIZ C3 64-node one-ring scale-up
 
@@ -585,6 +604,8 @@ Build the selected C5 desktop CAD, analytical summary and checks:
 .venv/bin/python cad/sawaiz_c5_desktop.py ring
 .venv/bin/python sawaiz_c5_analysis.py
 .venv/bin/python checks_sawaiz_c5.py
+.venv/bin/python sawaiz_60mm_study.py
+.venv/bin/python checks_sawaiz_60mm_study.py
 ```
 
 Build the previous C3 64-node scale-up CAD, analytical summary and checks:

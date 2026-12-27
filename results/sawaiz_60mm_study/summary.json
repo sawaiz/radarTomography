@@ -1,0 +1,184 @@
+{
+  "status": "study of the supplied SAWAIZ_60mm.pdf tile; not adopted and not full-wave",
+  "source_pdf": "docs/hex64/SAWAIZ_60mm.pdf",
+  "reference_geometry": {
+    "board_across_flats_mm": 60.0,
+    "board_corner_span_mm": 69.28,
+    "g5_patch_af_mm": 14.0,
+    "ring24_outer_inner_af_mm": [
+      42.0,
+      22.0
+    ],
+    "ring24_width_mm": 10.0,
+    "patch_to_ring_flat_gap_mm": 4.0,
+    "tx_turns_trace_gap_mm": [
+      3,
+      0.38,
+      0.16
+    ],
+    "rx_turns_trace_gap_mm": [
+      5,
+      0.18,
+      0.14
+    ],
+    "g5_feeds_xy_mm": {
+      "H": [
+        3.0,
+        0.0
+      ],
+      "V": [
+        0.0,
+        3.0
+      ]
+    },
+    "ring24_feeds_xy_mm": {
+      "H": [
+        16.0,
+        0.0
+      ],
+      "V": [
+        0.0,
+        18.5
+      ]
+    }
+  },
+  "coil_geometry": {
+    "tx": {
+      "outer_centreline_af_mm": 58.0,
+      "turns": 3,
+      "trace_mm": 0.38,
+      "gap_mm": 0.16,
+      "turn_centrelines_af_mm": [
+        58.0,
+        56.92,
+        55.84
+      ],
+      "outer_edges_af_mm": [
+        58.38,
+        57.3,
+        56.22
+      ],
+      "inner_edges_af_mm": [
+        57.62,
+        56.54,
+        55.46
+      ],
+      "outer_clearance_to_board_mm": 0.81,
+      "inner_radius_mm": 27.73,
+      "mean_area_mm2": 2806.4973491296937
+    },
+    "rx": {
+      "outer_centreline_af_mm": 56.0,
+      "turns": 5,
+      "trace_mm": 0.18,
+      "gap_mm": 0.14,
+      "turn_centrelines_af_mm": [
+        56.0,
+        55.36,
+        54.72,
+        54.08,
+        53.44
+      ],
+      "outer_edges_af_mm": [
+        56.18,
+        55.54,
+        54.9,
+        54.26,
+        53.62
+      ],
+      "inner_edges_af_mm": [
+        55.82,
+        55.18,
+        54.54,
+        53.9,
+        53.26
+      ],
+      "outer_clearance_to_board_mm": 1.91,
+      "inner_radius_mm": 26.63,
+      "mean_area_mm2": 2593.830608413803
+    },
+    "radial_overlap_af_mm": 0.72,
+    "note": "TX and RX overlap in projection; the PDF places TX on L1 and RX on L4, so they must be on opposite outer layers.",
+    "tx_mean_area_gain_vs_current": 1.1798304887283741,
+    "rx_mean_area_gain_vs_current": 1.4639368108234927
+  },
+  "aperture_area": {
+    "current_2g4_solid_copper_mm2": 837.6284307943469,
+    "reference_2g4_ring_copper_mm2": 1108.5125168440813,
+    "change_pct": 32.33940922860597,
+    "current_5g_patch_copper_mm2": 146.35829323957012,
+    "reference_5g_patch_copper_mm2": 169.74097914174996,
+    "five_g_change_pct": 15.976331360946737,
+    "note": "Copper area is not gain; the larger 2.4 ring is a higher-order-mode candidate, not a drop-in larger fundamental patch."
+  },
+  "ring_mode_check": {
+    "method": "same scalar cavity solver/calibration as the 31.1 mm solid patch; first-order only",
+    "solid_31p1_k_per_mm": 0.11151929743241848,
+    "ring42_22_k_per_mm": [
+      0.0589088797767001,
+      0.05921828267110328,
+      0.11659338574728241,
+      0.11696447537204128,
+      0.16394634394367422,
+      0.18290572744716585
+    ],
+    "ring42_22_mode_centre_frequencies_ghz": [
+      1.31,
+      1.317,
+      2.592,
+      2.601,
+      3.645,
+      4.067
+    ],
+    "note": "The 42/22 ring's lowest pair is ~1.31 GHz; the next pair is ~2.59 GHz. It is a higher-order 2.4 GHz broadside candidate, not a fundamental mode. Both feed points can couple to lower modes in this scalar model.",
+    "tuned_outer_for_inner22_at_2p44GHz_mm": 46.07
+  },
+  "five_g_patch_resonance_on_current_stack_ghz": {
+    "13.0": 5787.700274652411,
+    "13.7": 5502.335320237359,
+    "14.0": 5388.52922272927,
+    "14.58": 5181.423216032113
+  },
+  "five_g_note": "14 mm is near the 5.39 GHz range, not the 5.8 GHz band on the current 1.2906 mm FR4 stack; 13 mm is the current 5.8 GHz estimate. The PDF's layer/stack and target 5 GHz channel are not specified.",
+  "board_and_housing": {
+    "current_board_af_mm": 56.0,
+    "current_housing_af_mm": 60.0,
+    "reference_board_af_mm": 60.0,
+    "required_housing_if_2mm_wall_mm": 64.0,
+    "board_area_increase_pct": 14.795918367346928,
+    "housing_area_increase_if_64_pct": 13.777777777777779,
+    "current_16_ring_diameter_mm": 307.55,
+    "reference_16_ring_diameter_if_64_housing_mm": 328.05,
+    "current_component_annulus_between_patch31p1_and_loop42p4_mm2": 719.2773991131654,
+    "component_annulus_between_ring42_and_rx_inner_mm2": 928.9227504003334,
+    "note": "A 60 mm board does not fit the current 60 mm housing whose PCB opening is 56 mm. The PDF omits components, feeds, matching, ground clearances and mounting."
+  },
+  "cost_planning": {
+    "current_selected_ring16_c5_usd": {
+      "ten_plus": 136.01440000000002,
+      "thirty_plus": 130.5856
+    },
+    "assumptions": "current 16-node C5 ring; drop the 56 mm passive patch PCB; grow main board 56->60 AF and housing 60->64 AF; use two BGS12WN6 SPDT instead of two $0.30 switches",
+    "passive_pcb_saving_usd": 4.0,
+    "main_pcb_area_increment_usd": 3.077551020408161,
+    "housing_area_increment_usd": 0.4408888888888889,
+    "bgs12wn6_price_range_usd": [
+      0.19,
+      0.46
+    ],
+    "switch_cost_delta_usd": [
+      -3.5199999999999996,
+      5.120000000000001
+    ],
+    "ring16_without_switch_price_delta_usd": [
+      130.1,
+      135.53
+    ],
+    "reference_ring16_usd": [
+      126.58,
+      140.65
+    ],
+    "excluded": "optional passive stacked antenna PCB, any separate active board/connectors, hubs, cables, shipping, taxes, labour, assembly, feed/matching parts",
+    "note": "Area-scaled PCB/housing costs are planning estimates, not JLC quotes. Price/stock must be rechecked."
+  }
+}

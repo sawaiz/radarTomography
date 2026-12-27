@@ -4,6 +4,8 @@
 
 **Status:** concept CAD, renders and analytical planning only. There is no C5 board, schematic/ERC, dual-band full-wave model, 5 GHz feed design, magnetic calibration or bench data. The 5 GHz patch placement below is a concept; its feed/return and its interaction with the 2.4 GHz aperture are **not** validated.
 
+> **Reference tile under review:** the supplied [SAWAIZ_60mm.pdf](SAWAIZ_60mm.pdf) (60 mm board, 42/22 2.4 GHz ring, 14 mm 5 GHz patch, rim coils) is assessed in [A13](A13-60mm-concentric-tile-study.md). It is not adopted; the A12 geometry remains the selected C5 desktop baseline.
+
 ## 1. What the C5 changes
 
 The ESP32-C5 series is a dual-band 2.4/5 GHz Wi-Fi 6 SoC with Bluetooth LE 5 and 802.15.4/Thread. The relevant differences from the C3 are:
