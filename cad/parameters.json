@@ -1,5 +1,5 @@
 {
-  "revision": "P2",
+  "revision": "P3",
   "disk_mm": 33.3,
   "feed_mm": 7.6,
   "pitch_mm": 68.8,
@@ -12,5 +12,7 @@
   "ring_diameter_mm": 800,
   "modules": 32,
   "shape": "square",
-  "side_mm": 28.7
+  "side_mm": 28.7,
+  "via_drill_mm": 0.3,
+  "via_pad_mm": 0.5
 }

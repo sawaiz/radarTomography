@@ -16,7 +16,7 @@ def size(x,y):return k.VECTOR2I(mm(x),mm(y))
 def build(active):
     b=k.BOARD()
     b.SetCopperLayerCount(4)
-    b.GetDesignSettings().m_MinHoleClearance=mm(.18)
+    b.GetDesignSettings().m_MinHoleClearance=mm(.2)
     name='C3-active' if active else 'Antenna8'
     def net(s):
         n=k.NETINFO_ITEM(b,s)
@@ -173,7 +173,7 @@ def build(active):
         trace("ANT",[(-2.6,-2.82),(-2.6,-1.75)],.2)
         for x,y in [(-8,0),(-8,1),(-8,-1),(-.08,0)]:
             v=k.PCB_VIA(b);v.SetPosition(pt(x,y));v.SetNet(gnd)
-            v.SetWidth(mm(.5));v.SetDrill(mm(.25));b.Add(v)
+            v.SetWidth(mm(cfg["via_pad_mm"]));v.SetDrill(mm(cfg["via_drill_mm"]));b.Add(v)
         label(rev+'   /   ENGINEERING SAMPLE',-10,-55,True)
         for i,(signal,x,y) in enumerate([('RX',-16,-20),('TX',-12,-20),('VBUS',9,22),('3V3',13,22),('GND',17,22)]):
             ref='TP'+str(i+1)
@@ -204,7 +204,7 @@ def build(active):
                 dx,dy=(t.GetEnd().x-t.GetStart().x)/1e6,(t.GetEnd().y-t.GetStart().y)/1e6
                 count=int(max(abs(dx),abs(dy))*15)+1
                 for i in range(count+1):
-                    w=.5 if isinstance(t,k.PCB_VIA) else t.GetWidth()/1e6
+                    w=cfg["via_pad_mm"] if isinstance(t,k.PCB_VIA) else t.GetWidth()/1e6
                     obs(t.GetNetname(),x+dx*i/count,y+dy*i/count,w,w,-1 if isinstance(t,k.PCB_VIA) else 0,2)
             for y in (-inner,inner):
                 for x,v in [(feed,y),(0,y+feed)]:obs('',x,v,1.3,1.3,-1,2)
@@ -221,7 +221,7 @@ def build(active):
             n=use(keys[int(num)-1])
             if layer<0:
                 if keys[int(num)-1]!='GND' and len(used[num,x,y])<2:continue
-                t=k.PCB_VIA(b);t.SetPosition(pt(x,y));t.SetWidth(mm(.5));t.SetDrill(mm(.25))
+                t=k.PCB_VIA(b);t.SetPosition(pt(x,y));t.SetWidth(mm(cfg["via_pad_mm"]));t.SetDrill(mm(cfg["via_drill_mm"]))
             else:
                 t=k.PCB_TRACK(b);t.SetLayer([k.B_Cu,k.In1_Cu,k.F_Cu][int(layer)])
                 t.SetStart(pt(x,y));t.SetEnd(pt(u,v));t.SetWidth(mm(.15))
@@ -240,8 +240,8 @@ if "active" in sys.argv:
     import json
     pro=base/'C3-active.kicad_pro'
     data=json.loads(pro.read_text())
-    data['board']['design_settings']['rules'].update(min_hole_clearance=.18,min_track_width=.15,min_through_hole_diameter=.25)
-    data['net_settings']['classes'][0]['clearance']=.15
+    data['board']['design_settings']['rules'].update(min_hole_clearance=.2,min_track_width=.15,min_through_hole_diameter=.3,min_via_annular_width=.1,min_via_diameter=.5)
+    data['net_settings']['classes'][0].update(clearance=.15,via_diameter=.5,via_drill=.3)
     pro.write_text(json.dumps(data,indent=2))
     # JLC04161H-7628 example nominal 1.6 mm. Thickness values are in mm.
     layers = [
