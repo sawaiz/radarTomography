@@ -10,7 +10,7 @@
 
 [Equation screening and bench procedure](docs/screening.md) · [Disk ranking](results/design/candidates.csv) · [Square ranking](results/design/square.csv) · [Pitch sweep](results/design/pitch.csv)
 
-The circular prototype uses **33.3 mm disks with 7.5 mm orthogonal feed offsets**. The calibrated circuit predicts a worst reflection of −7.48 dB across 81 tones. The earlier 32 mm disk was tuned too high. A 29.8 mm square with 7.7 mm offsets is the alternate candidate. Both estimates require full-wave and bench checks.
+The circular prototype uses **33.3 mm disks with 7.5 mm orthogonal feed offsets**. The calibrated circuit predicts a worst reflection of −7.48 dB across 81 tones. The earlier 32 mm disk was tuned too high. A 29.8 mm square with 7.7 mm offsets is the alternate candidate. Independent disk field tests give −7.63 and −6.25 dB worst S11 on two grids. The square requires recalibration to 28.7 mm with 7.6 mm offsets. Numerical convergence and bench checks remain pending. See the [validation results](results/design/validation.csv).
 
 ![Disk screen and band edges](results/design/screen.png)
 

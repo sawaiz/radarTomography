@@ -53,3 +53,15 @@ Order matched masked and exposed prototypes together if the design passes electr
 4. For IQ, subtract DC, estimate frequency offset, reference each burst to a pilot and track phase scatter through retunes and resets. Test a known displacement. If phase is unstable, retain the power comparison only.
 
 These are end-to-end link measurements. A power dip can arise from either antenna, switch loss, gain drift or a room null. They cannot isolate S11 or certify return loss. Stable channel errors can be calibrated. A lost signal-to-noise margin cannot be restored by calibration.
+
+## Independent field results
+
+![Full-wave validation](../results/design/validation.png)
+
+The [completed tests](../results/design/validation.csv) confirm improved in-band reflection for the 33.3 mm disk and 7.5 mm feed. Worst S11 is −7.63 dB at 0.625 mm lateral spacing and −6.25 dB at 0.5 mm. The minima occur at 2.438 and 2.452 GHz. The 14 MHz shift requires further refinement. P1 remains a candidate prototype.
+
+The original 29.8 mm square resonates at 2.349 GHz and gives −1.79 dB worst in-band S11. Refit its own complex port response with the square frequency and sine overlap equations. This selects 28.7 mm with 7.6 mm offsets and predicts −7.75 dB. Run `python compare.py` to reproduce this recalibration and `python finalists.py` on a solver host to test it alongside a 0.375 mm disk grid. Both jobs use two threads.
+
+The first square run had zero energy because floating-point grid coordinates missed the exact excitation location. It was stopped and excluded. The corrected solver rounds grid and port coordinates consistently. The completed sq12 run has nonzero excitation and reached the −60 dB decay criterion. All archived shortlisted results completed before the step limit.
+
+The full eight-port P1 board matrix, mask loading and assembled ring remain unverified. Their geometry should use the eventual validated dimensions and 68.8 mm pitch. No AI solver output has been used.

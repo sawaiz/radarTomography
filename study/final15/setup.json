@@ -1,0 +1,26 @@
+{
+  "scene": "tile",
+  "output": "study/final15",
+  "tx": 1,
+  "thickness": 1.2906,
+  "div": 15,
+  "raster": null,
+  "layers": 4,
+  "box": 110.0,
+  "air": 5.0,
+  "feed": 7.5,
+  "diameter": 33.3,
+  "er": 4.3,
+  "loss": 0.018,
+  "end": 1e-06,
+  "steps": 50000,
+  "threads": 2,
+  "pattern": false,
+  "grid": [
+    117,
+    117,
+    61
+  ],
+  "host": "chimera",
+  "pitch_mm": 61.4
+}

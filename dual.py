@@ -46,8 +46,9 @@ def run(a):
         edge=a.square/2
         assert a.feed<edge and edge<half*step
         local=np.sort(np.r_[local[abs(abs(local)-edge)>.4*step],-edge,edge])
+    local=np.round(local,9)
     mesh.AddLine('x',local)
-    for y in centers: mesh.AddLine('y',local+y)
+    for y in centers: mesh.AddLine('y',np.round(local+y,9))
     mesh.AddLine('z', [-a.box,a.box])
     phi = np.arange(128)*2*np.pi/128
     disk = .5*a.diameter*np.array([np.cos(phi), np.sin(phi)])
@@ -61,7 +62,7 @@ def run(a):
             pec.AddBox(start=[-edge,y-edge,0],stop=[edge,y+edge,0],priority=4)
         else:
             pec.AddPolygon((disk+[[0],[y]]).tolist(),'z',0,priority=4)
-        for xy in ([a.feed,y],[0,y-a.feed]):
+        for xy in ([a.feed,round(float(y),9)],[0,round(float(y-a.feed),9)]):
             i=len(ports)+1
             ports.append(sim.AddLumpedPort(i,50,xy+[rear],xy+[0.],'z',float(i==a.tx),priority=5))
     mesh.SmoothMeshLines('all', a.air, 1.4)

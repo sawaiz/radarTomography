@@ -1,0 +1,26 @@
+{
+  "scene": "tile",
+  "output": "study\\d33_r6.3",
+  "tx": 1,
+  "thickness": 1.2906,
+  "div": 9,
+  "raster": 0.6,
+  "layers": 4,
+  "box": 110.0,
+  "air": 5.0,
+  "feed": 6.3,
+  "diameter": 33.0,
+  "er": 4.3,
+  "loss": 0.018,
+  "end": 1e-06,
+  "steps": 50000,
+  "threads": 2,
+  "pattern": false,
+  "grid": [
+    109,
+    109,
+    61
+  ],
+  "host": "chimera",
+  "pitch_mm": 61.4
+}
