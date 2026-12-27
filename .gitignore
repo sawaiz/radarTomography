@@ -11,6 +11,8 @@ cad/work/
 cad/geometry.dat
 cad/routes
 cad/routes.exe
+cad/routes_hex
+cad/hex_geometry.dat
 /logs/dependencies.log
 /logs/install.log
 /logs/*.zip

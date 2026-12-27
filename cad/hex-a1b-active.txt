@@ -1,0 +1,166 @@
+** Drc report for HEX-A1b-active.kicad_pcb **
+** Created on 2026-12-27T12:28:11 **
+** Report includes: Errors, Warnings **
+
+** Found 19 DRC violations **
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.2100 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 105.4000 mm): Track [GND] on F.Cu, length 0.6000 mm
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.2100 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 101.4000 mm): Track [GND] on F.Cu, length 0.6000 mm
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0700 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 101.4000 mm): Via [GND] on F.Cu - B.Cu
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0700 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 105.4000 mm): Via [GND] on F.Cu - B.Cu
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0000 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(128.3200 mm, 103.8000 mm): Track [3V3] on F.Cu, length 0.6200 mm
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.2100 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 103.8000 mm): Track [3V3] on F.Cu, length 1.0920 mm
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0900 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(128.3200 mm, 103.8000 mm): Via [3V3] on F.Cu - B.Cu
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.2100 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(126.6500 mm, 103.0000 mm): Track [VSP] on F.Cu, length 1.0500 mm
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0000 mm)
+    Rule: board setup constraints edge; error
+    @(100.0000 mm, 67.6684 mm): Segment on Edge.Cuts
+    @(120.9500 mm, 78.4000 mm): Track [VBUS] on B.Cu, length 4.8000 mm
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0300 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 103.0000 mm): Pad 1 [VSP] of C8 on F.Cu
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0300 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 102.0000 mm): Pad 2 [GND] of C8 on F.Cu
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0300 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 103.8000 mm): Pad 1 [3V3] of C9 on F.Cu
+[copper_edge_clearance]: Board edge clearance violation (board setup constraints edge clearance 0.2900 mm; actual 0.0300 mm)
+    Rule: board setup constraints edge; error
+    @(128.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(127.7000 mm, 104.8000 mm): Pad 2 [GND] of C9 on F.Cu
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(124.2500 mm, 95.4000 mm): Track [GND] on F.Cu, length 0.6500 mm
+[via_dangling]: Via is not connected or connected on only one layer
+    Local override; warning
+    @(128.3200 mm, 103.8000 mm): Via [3V3] on F.Cu - B.Cu
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(120.9500 mm, 78.4000 mm): Track [VBUS] on B.Cu, length 4.8000 mm
+[track_dangling]: Track has unconnected end
+    Local override; warning
+    @(77.5800 mm, 102.3200 mm): Track [PORT] on F.Cu, length 1.9800 mm
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(72.0000 mm, 83.8342 mm): Segment on Edge.Cuts
+    @(87.0000 mm, 75.0000 mm): PCB text 'LOCKED' on f.silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(100.0000 mm, 80.0000 mm): PCB text 'MAG60 D    /    UP' on b.silkscreen
+    @(102.8400 mm, 80.4900 mm): PTH pad SH [GND] of J1
+
+** Found 19 unconnected pads **
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(94.9800 mm, 76.7500 mm): Pad A5 [CCA] of J1 on F.Cu
+    @(97.4900 mm, 82.0000 mm): Pad 1 [CCA] of R5 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(94.9800 mm, 78.7500 mm): Pad A1 [GND] of J1 on F.Cu
+    @(96.6800 mm, 79.0000 mm): Pad B12 [GND] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(96.6800 mm, 73.5000 mm): Pad B1 [GND] of J1 on F.Cu
+    @(94.9800 mm, 73.2500 mm): Pad A12 [GND] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(96.6800 mm, 79.0000 mm): Pad B12 [GND] of J1 on F.Cu
+    @(96.8900 mm, 80.1300 mm): PTH pad SH [GND] of J1
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(96.8900 mm, 71.8700 mm): PTH pad SH [GND] of J1
+    @(96.6800 mm, 73.5000 mm): Pad B1 [GND] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(96.8900 mm, 80.1300 mm): PTH pad SH [GND] of J1
+    @(98.5100 mm, 82.0000 mm): Pad 2 [GND] of R5 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(102.8400 mm, 80.4900 mm): PTH pad SH [GND] of J1
+    @(102.5100 mm, 82.0000 mm): Pad 2 [GND] of R6 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(115.7400 mm, 83.6500 mm): Via [GND] on F.Cu - B.Cu
+    @(119.4800 mm, 84.3000 mm): Pad 2 [GND] of C17 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(118.5200 mm, 84.3000 mm): Pad 1 [3V3] of C17 on F.Cu
+    @(117.5500 mm, 82.0500 mm): Via [3V3] on F.Cu - B.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(125.6500 mm, 107.0000 mm): Track [3V3] on F.Cu, length 0.5800 mm
+    @(127.7000 mm, 103.8000 mm): Track [3V3] on F.Cu, length 1.0920 mm
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(94.9800 mm, 74.7500 mm): Pad A9 [VBUS] of J1 on F.Cu
+    @(94.9800 mm, 77.2500 mm): Pad A4 [VBUS] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(94.9800 mm, 77.2500 mm): Pad A4 [VBUS] of J1 on F.Cu
+    @(96.6800 mm, 77.5000 mm): Pad B9 [VBUS] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(96.6800 mm, 75.0000 mm): Pad B4 [VBUS] of J1 on F.Cu
+    @(94.9800 mm, 74.7500 mm): Pad A9 [VBUS] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(110.6400 mm, 82.0500 mm): Track [VBUS] on F.Cu, length 0.6600 mm
+    @(96.6800 mm, 77.5000 mm): Pad B9 [VBUS] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(96.6800 mm, 76.0000 mm): Pad B6 [D+] of J1 on F.Cu
+    @(94.9800 mm, 76.2500 mm): Pad A6 [D+] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(126.5000 mm, 96.8600 mm): Pad 1 [D+] of R8 on F.Cu
+    @(96.6800 mm, 76.0000 mm): Pad B6 [D+] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(96.6800 mm, 76.5000 mm): Pad B7 [D-] of J1 on F.Cu
+    @(94.9800 mm, 75.7500 mm): Pad A7 [D-] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(127.1800 mm, 96.8600 mm): Pad 1 [D-] of R7 on F.Cu
+    @(96.6800 mm, 76.5000 mm): Pad B7 [D-] of J1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(96.6800 mm, 75.5000 mm): Pad B5 [CCB] of J1 on F.Cu
+    @(101.4900 mm, 82.0000 mm): Pad 1 [CCB] of R6 on F.Cu
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **
