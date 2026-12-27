@@ -6,7 +6,7 @@ cfg=json.loads((p/'parameters.json').read_text())
 with zipfile.ZipFile(p/'RingLab.solidcraft') as z:
     model=json.loads(z.read('document.json'))
 params={x['name']:float(x['expr'].split()[0]) for x in model['params']}
-for key,name in [('Disk','disk_mm'),('Pitch','pitch_mm'),('Feed','feed_mm'),('Probe','probe_drill_mm')]:
+for key,name in [('Side','side_mm'),('Pitch','pitch_mm'),('Feed','feed_mm'),('Probe','probe_drill_mm')]:
     assert params[key]==cfg[name]
 assert params['Radius']*2==cfg['ring_diameter_mm']
 assert int(model['features'][-1]['pattern']['count'])==cfg['modules']
@@ -23,8 +23,8 @@ for j in range(4):
     x,y=re.search(r'\(at ([\d.]+) ([\d.]+)\)',block).groups()
     near(x,100)
     near(y,150+(1.5-j)*params['Pitch'])
-    disk,=re.findall(r'smd circle\s+\(at 0 0\)\s+\(size ([\d.]+) ',block)
-    near(disk,params['Disk'])
+    disk,=re.findall(r'smd rect\s+\(at 0 0\)\s+\(size ([\d.]+) ',block)
+    near(disk,params['Side'])
     probes=re.findall(r'thru_hole circle\s+\(at ([\d.]+) ([\d.]+)\)\s+\(size [^)]+\)\s+\(drill ([\d.]+)\)',block)
     assert len(probes)==2,probes
     for i,(x,y,drill) in enumerate(sorted(probes,reverse=True)):

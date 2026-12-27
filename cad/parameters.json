@@ -1,10 +1,16 @@
 {
-  "revision": "P1",
+  "revision": "P2",
   "disk_mm": 33.3,
-  "feed_mm": 7.5,
+  "feed_mm": 7.6,
   "pitch_mm": 68.8,
-  "board_mm": [50, 250, 1.6],
+  "board_mm": [
+    50,
+    250,
+    1.6
+  ],
   "probe_drill_mm": 0.65,
   "ring_diameter_mm": 800,
-  "modules": 32
+  "modules": 32,
+  "shape": "square",
+  "side_mm": 28.7
 }

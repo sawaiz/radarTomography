@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 base=Path(__file__).parent
 cfg=json.loads((base/'parameters.json').read_text())
-diameter,feed,rev=cfg['disk_mm'],cfg['feed_mm'],cfg['revision']
+diameter,feed,rev=cfg.get('side_mm',cfg['disk_mm']),cfg['feed_mm'],cfg['revision']
 pitch=cfg['pitch_mm']
 inner,outer=pitch/2,1.5*pitch
-assert 50<=pitch and outer+diameter/2<=120 and 3.5<=feed<=8.5 and 30<=diameter<=34.5
+assert 50<=pitch and outer+diameter/2<=120 and 3.5<=feed<=8.5 and 27<=diameter<=34.5
 lib=Path('/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints')
 mm=k.FromMM
 def pt(x,y):return k.VECTOR2I(mm(100+x),mm(150+y))
@@ -43,7 +43,7 @@ def build(active):
         f.Reference().SetVisible(False);f.Value().SetVisible(False)
         b.Add(f);return f
     def pad(f,num,n,x,y,d,drill=0,layer=None):
-        p=k.PAD(f);p.SetShape(k.PAD_SHAPE_CIRCLE)
+        p=k.PAD(f);p.SetShape(k.PAD_SHAPE_RECT if layer==k.F_Cu and cfg.get("shape")=="square" else k.PAD_SHAPE_CIRCLE)
         p.SetPosition(pt(x,y));p.SetSize(size(d,d))
         if drill:
             p.SetAttribute(k.PAD_ATTRIB_PTH if n else k.PAD_ATTRIB_NPTH)
@@ -206,7 +206,7 @@ def build(active):
             for y in (-inner,inner):
                 for x,v in [(feed,y),(0,y+feed)]:obs('',x,v,1.3,1.3,-1,2)
         with (base/'geometry.dat').open() as src:
-            routes=subprocess.check_output([str(base.resolve()/'routes'),str(diameter),str(pitch)],stdin=src,text=True)
+            routes=subprocess.check_output([str(base.resolve()/'routes'),str(diameter*2**.5 if cfg.get("shape")=="square" else diameter),str(pitch)],stdin=src,text=True)
         from collections import defaultdict
         used=defaultdict(set)
         for row in routes.splitlines():

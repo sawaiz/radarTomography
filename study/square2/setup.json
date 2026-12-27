@@ -1,0 +1,28 @@
+{
+  "scene": "tile",
+  "output": "study\\square2",
+  "tx": 1,
+  "thickness": 1.2906,
+  "div": 16,
+  "raster": null,
+  "layers": 4,
+  "box": 110.0,
+  "air": 5.0,
+  "feed": 7.6,
+  "pitch": 61.4,
+  "square": 28.7,
+  "diameter": 32.0,
+  "er": 4.3,
+  "loss": 0.018,
+  "end": 1e-06,
+  "steps": 50000,
+  "threads": 2,
+  "pattern": false,
+  "grid": [
+    121,
+    121,
+    61
+  ],
+  "host": "chimera",
+  "pitch_mm": 61.4
+}

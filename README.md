@@ -6,15 +6,15 @@
 
 ![RingLab with inward-facing patches, two rails and rear electronics](cad/RingLab.png)
 
-## P1 antenna prototype
+## P2 square antenna prototype
 
-[Equation screening and bench procedure](docs/screening.md) · [Disk ranking](results/design/candidates.csv) · [Square ranking](results/design/square.csv) · [Pitch sweep](results/design/pitch.csv)
+The selected prototype has **28.7 mm square patches, 7.6 mm orthogonal feed offsets and 68.8 mm pitch**. Both Chimera finalist runs finished. Across 2.400–2.480 GHz, the square achieved −7.01 dB worst S11 and −11.17 dB mean reflected power. The 33.3 mm disk on its finest grid achieved −4.99 dB worst S11 and −9.46 dB mean reflected power. Selection follows the requested worst-band objective.
 
-The circular prototype uses **33.3 mm disks with 7.5 mm orthogonal feed offsets**. The calibrated circuit predicts a worst reflection of −7.48 dB across 81 tones. The earlier 32 mm disk was tuned too high. A 29.8 mm square with 7.7 mm offsets is the alternate candidate. Independent disk field tests give −7.63 and −6.25 dB worst S11 on two grids. The square requires recalibration to 28.7 mm with 7.6 mm offsets. Numerical convergence and bench checks remain pending. See the [validation results](results/design/validation.csv).
+![Completed finalist comparison](results/design/validation.png)
 
-![Disk screen and band edges](results/design/screen.png)
+[Equation screening and bench procedure](docs/screening.md) · [Full comparison](results/design/validation.csv) · [Raw square result](study/square2/setup.json)
 
-The 68.8 mm pitch gives a predicted 122.1 mm vertical point width at the center when stationary and 40.3 mm with 600 mm of travel. The earlier P0 studies below retain their original 61.4 mm pitch. Their channel files are historical baselines.
+This selects the best tested candidate. The disk still shifts with mesh refinement, and the final square has one grid. A second square grid, full eight-port board, mask loading and bench validation remain pending. The 68.8 mm pitch and 50 mm width are retained. The historical P0 imaging studies below use 61.4 mm pitch.
 
 ## What the P0 simulations say
 
@@ -33,7 +33,7 @@ The last row requires a 3 dB valley below the weaker peak with both peak positio
 
 ## Hardware
 
-The ring holds 32 tangent boards at an 800 mm face diameter. Four circular patches on each 50 × 250 mm PCB provide eight feeds at 68.8 mm vertical pitch. Each ESP32-C3FH4 connects to one feed at a time through a SKY13418-485LF. A centered rear USB-C connector exits through a side recess. The proposed JLCPCB four-layer 1.6 mm stack uses L3 as the patch return and keeps L2 clear under the disks.
+The ring holds 32 tangent boards at an 800 mm face diameter. Four square patches on each 50 × 250 mm PCB provide eight feeds at 68.8 mm vertical pitch. Each ESP32-C3FH4 connects to one feed at a time through a SKY13418-485LF. A centered rear USB-C connector exits through a side recess. The proposed JLCPCB four-layer 1.6 mm stack uses L3 as the patch return and keeps L2 clear under the patches.
 
 | File | Purpose |
 |---|---|

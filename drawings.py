@@ -4,11 +4,11 @@ from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import Circle,Polygon
+from matplotlib.patches import Circle,Polygon,Rectangle
 import numpy as np
 from matplotlib.transforms import Affine2D
 cfg=json.loads(Path('cad/parameters.json').read_text())
-d=cfg['disk_mm'];r=cfg['feed_mm'];pitch=cfg['pitch_mm'];n=cfg['modules']
+d=cfg.get('side_mm',cfg['disk_mm']);r=cfg['feed_mm'];pitch=cfg['pitch_mm'];n=cfg['modules']
 drill=cfg['probe_drill_mm'];R=cfg['ring_diameter_mm']/2
 ink='#16334b';teal='#00786e';copper='#b56a24';light='#edf7f4';dim='#48627a'
 plt.rcParams.update({'text.color':ink,'font.family':'DejaVu Sans','svg.fonttype':'none','svg.hashsalt':'ringlab'})
@@ -35,7 +35,7 @@ for x in [-20,20]:
     for y in [-119,119]:circle(a,x,y,1.6,'white')
 for j in range(4):
     y=(1.5-j)*pitch
-    circle(a,0,y,d/2,'#fae3c9',copper)
+    a.add_patch(Rectangle((-d/2,y-d/2),d,d,fc='#fae3c9',ec=copper))
     circle(a,r,y,.6,ink);circle(a,0,y-r,.6,ink)
     line(a,[-21,41],[y,y],':')
 line(a,[0,0],[-123,123],':')
@@ -48,7 +48,7 @@ a.text(29,0,'USB-C\n12 × 14',fontsize=9,va='center')
 a.text(0,-138,'4 × Ø3.2 at (±20, ±119)',ha='center',fontsize=9)
 fig.text(.34,.815,'B    Feed drill centers',size=13,weight='bold')
 a=panel([.315,.4,.282,.388],(-23,23,-23,23))
-circle(a,0,0,d/2,'#fae3c9',copper)
+a.add_patch(Rectangle((-d/2,-d/2),d,d,fc='#fae3c9',ec=copper))
 for x,y in [(r,0),(0,-r)]:
     circle(a,x,y,.65,'white',teal);circle(a,x,y,drill/2,ink)
 line(a,[-19,19],[0,0],':');line(a,[0,0],[-19,19],':')
@@ -56,9 +56,9 @@ for x in [0,r]:line(a,[x,x],[1,11])
 for y in [0,-r]:line(a,[-11,-1],[y,y])
 dimline(a,(0,9),(r,9),f'{r:g}')
 dimline(a,(-9,0),(-9,-r),f'{r:g}',angle=90)
-dimline(a,(-d/2,19),(d/2,19),f'Ø{d:g}')
+dimline(a,(-d/2,19),(d/2,19),f'{d:g}')
 a.text(r+1.6,.6,'H',weight='bold');a.text(1,-r-.6,'V',weight='bold')
-note(.34,.34,f'Horizontal feed   (+{r:g}, 0)\nVertical feed       (0, −{r:g})\n2 × Ø{drill:g} plated drills per disk')
+note(.34,.34,f'Horizontal feed   (+{r:g}, 0)\nVertical feed       (0, −{r:g})\n2 × Ø{drill:g} plated drills per patch')
 note(.34,.215,'View from the ring center. X is right and\nZ is up on this sheet. KiCad Y increases\ndownward. Both ports share a DC net.')
 fig.text(.62,.815,'C    Ring · top view',size=13,weight='bold')
 a=panel([.59,.23,.39,.57],(-480,480,-480,480))

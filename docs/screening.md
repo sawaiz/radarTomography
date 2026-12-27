@@ -65,3 +65,11 @@ The original 29.8 mm square resonates at 2.349 GHz and gives −1.79 dB worst in
 The first square run had zero energy because floating-point grid coordinates missed the exact excitation location. It was stopped and excluded. The corrected solver rounds grid and port coordinates consistently. The completed sq12 run has nonzero excitation and reached the −60 dB decay criterion. All archived shortlisted results completed before the step limit.
 
 The full eight-port P1 board matrix, mask loading and assembled ring remain unverified. Their geometry should use the eventual validated dimensions and 68.8 mm pitch. No AI solver output has been used.
+
+## P2 selection after completed follow-up runs
+
+Both disk20 and square2 completed below the 50,000-step limit. The square at 28.7 mm with 7.6 mm feeds has its minimum at 2.445 GHz. S11 at 2.400, 2.440 and 2.480 GHz is −7.01, −16.11 and −8.64 dB. The finest disk minimum is at 2.464 GHz and its corresponding values are −4.99, −11.18 and −13.54 dB. The square wins the worst-band objective by 2.02 dB in these tests.
+
+P2 updates both KiCad finishes, the 32-module SolidCraft assembly and drawings to the square geometry. Pitch stays 68.8 mm. Original circular features are suppressed in SolidCraft history. Square patches have two probe holes and 0.035 mm copper thickness. Each modeled copper volume is 28.805922 mm³, matching (28.7² − 2π × 0.325²) × 0.035. Both PCB variants pass DRC with zero violations and zero unconnected pads. All 322 CAD bodies are closed.
+
+This comparison uses isolated, unmasked, ideal probe-fed patches on the nominal stack. The final square needs an independent mesh check, then all eight board ports with actual pitch and feed routing, followed by switch terminations and mask variation. Neither finalist met the −10 dB guide across the complete band.
