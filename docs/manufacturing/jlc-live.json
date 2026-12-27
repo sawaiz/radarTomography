@@ -1,0 +1,290 @@
+[
+  {
+    "query": "C2858491",
+    "data": {
+      "results": [
+        {
+          "lcsc": "C2858491",
+          "model": "ESP32-C3FH4",
+          "manufacturer": "Espressif Systems",
+          "package": "QFN-32-EP(5x5)",
+          "stock": 22146,
+          "price": 2.1878,
+          "library_type": "extended",
+          "preferred": false,
+          "category": "Embedded Processors & Controllers",
+          "subcategory": "Microcontrollers (MCU/MPU/SOC)",
+          "subcategory_id": 2584,
+          "mounting_type": "smd",
+          "pcba_type": "economic",
+          "specs": {
+            "Operating Temperature": "-40℃~+105℃",
+            "Program Memory Type": "FLASH",
+            "DAC (Bit)": "-",
+            "RAM Size": "400KB",
+            "CPU Core": "RISC-V",
+            "Number of I/O": "22",
+            "Oscillator Type": "Built-in+External",
+            "EEPROM": "-",
+            "CPU Maximum Speed": "160MHz",
+            "Program Storage Size": "4MB",
+            "Voltage - Supply": "3V~3.6V",
+            "Core Size": "32 Bit",
+            "Features": "Watchdog reset、Software reset、Built-in general-purpose timer、Programmable watchdog、Built-in temperature sensor、True random number generator (TRNG)、Storage encryption、Infrared remote control",
+            "ADC (Bit)": "12bit"
+          },
+          "prices": [
+            {
+              "qty": "1+",
+              "price": 2.1878
+            },
+            {
+              "qty": "10+",
+              "price": 1.9051
+            },
+            {
+              "qty": "30+",
+              "price": 1.7074
+            },
+            {
+              "qty": "100+",
+              "price": 1.4999
+            },
+            {
+              "qty": "500+",
+              "price": 1.4166
+            },
+            {
+              "qty": "1000+",
+              "price": 1.3839
+            }
+          ],
+          "data_source": {
+            "kind": "live_lookup",
+            "provider": "JLCPCB",
+            "observed_at": "2026-12-27T08:28:28.992297+00:00"
+          }
+        }
+      ],
+      "page": 1,
+      "per_page": 1,
+      "total": 1,
+      "total_pages": 1,
+      "has_more": false
+    }
+  },
+  {
+    "query": "C150871",
+    "data": {
+      "results": [
+        {
+          "lcsc": "C150871",
+          "model": "SKY13418-485LF",
+          "manufacturer": "Skyworks Solutions",
+          "package": "QFN-14-EP(2x2)",
+          "stock": 3822,
+          "price": 1.0179,
+          "library_type": "extended",
+          "preferred": false,
+          "category": "RF and Wireless",
+          "subcategory": "RF Switches",
+          "subcategory_id": 3242,
+          "mounting_type": "smd",
+          "pcba_type": "economic",
+          "specs": {
+            "Frequency range": "100MHz~6GHz",
+            "Voltage - Supply": "2.5V~5V",
+            "Insertion loss": "0.7dB",
+            "Features": "Integrated control logic",
+            "Circuit": "Single pole eight throw",
+            "P1dB": "37.5dBm",
+            "isolation": "20dB",
+            "operating temperature": "-40℃~+90℃"
+          },
+          "prices": [
+            {
+              "qty": "1+",
+              "price": 1.0179
+            },
+            {
+              "qty": "10+",
+              "price": 0.835
+            },
+            {
+              "qty": "30+",
+              "price": 0.7435
+            },
+            {
+              "qty": "100+",
+              "price": 0.652
+            },
+            {
+              "qty": "500+",
+              "price": 0.518
+            },
+            {
+              "qty": "1000+",
+              "price": 0.4886
+            }
+          ],
+          "data_source": {
+            "kind": "live_lookup",
+            "provider": "JLCPCB",
+            "observed_at": "2026-12-27T08:28:30.434816+00:00"
+          }
+        }
+      ],
+      "page": 1,
+      "per_page": 1,
+      "total": 1,
+      "total_pages": 1,
+      "has_more": false
+    }
+  },
+  {
+    "query": "C51118",
+    "data": {
+      "results": [
+        {
+          "lcsc": "C51118",
+          "model": "AP2112K-3.3TRG1",
+          "manufacturer": "Diodes Incorporated",
+          "package": "SOT-25-5",
+          "stock": 50256,
+          "price": 0.1664,
+          "library_type": "extended",
+          "preferred": false,
+          "category": "Power Management (PMIC)",
+          "subcategory": "Voltage Regulators - Linear, Low Drop Out (LDO) Regulators",
+          "subcategory_id": 2956,
+          "mounting_type": "smd",
+          "pcba_type": "economic",
+          "specs": {
+            "Power Supply Rejection Ratio (PSRR)": "65dB@(1kHz)",
+            "Operating Temperature": "-40℃~+85℃@(Ta)",
+            "standby current": "55uA",
+            "Noise": "50uVrms",
+            "Voltage - Supply": "6V",
+            "Output Type": "Fixed",
+            "Output Current": "600mA",
+            "Output Configuration": "Positive",
+            "Features": "Over Current Protection、Short Circuit Protection、Thermal shutdown、Enable control、Output discharge",
+            "Voltage Dropout": "250mV@(600mA)",
+            "Output Voltage": "3.3V",
+            "Number of Outputs": "1"
+          },
+          "prices": [
+            {
+              "qty": "1+",
+              "price": 0.1664
+            },
+            {
+              "qty": "50+",
+              "price": 0.1286
+            },
+            {
+              "qty": "150+",
+              "price": 0.11
+            },
+            {
+              "qty": "500+",
+              "price": 0.0935
+            },
+            {
+              "qty": "3000+",
+              "price": 0.0842
+            },
+            {
+              "qty": "6000+",
+              "price": 0.0816
+            }
+          ],
+          "data_source": {
+            "kind": "live_lookup",
+            "provider": "JLCPCB",
+            "observed_at": "2026-12-27T08:28:31.694302+00:00"
+          }
+        }
+      ],
+      "page": 1,
+      "per_page": 1,
+      "total": 1,
+      "total_pages": 1,
+      "has_more": false
+    }
+  },
+  {
+    "query": "C5184243",
+    "data": {
+      "results": [
+        {
+          "lcsc": "C5184243",
+          "model": "USB4105-GF-A-120",
+          "manufacturer": "Global Connector Technology",
+          "package": "SMD",
+          "stock": 2835,
+          "price": 1.067,
+          "library_type": "extended",
+          "preferred": false,
+          "category": "Connectors",
+          "subcategory": "USB Connectors",
+          "subcategory_id": 2945,
+          "mounting_type": "smd",
+          "pcba_type": "economic",
+          "specs": {
+            "Operating Temperature": "-40℃~+85℃",
+            "Center Height": "-",
+            "Current Rating-Power": "5A",
+            "Voltage Rating": "48V",
+            "Gender": "Female",
+            "Mounting Type": "-",
+            "Detection color": "Black",
+            "Number of Ports": "1",
+            "Length": "-",
+            "Connector Type": "Type-C",
+            "Supplementary Features": "-",
+            "Number of Contacts": "16P",
+            "Connect-Disconnect Life": "-",
+            "Protocol Standard": "USB 2.0"
+          },
+          "prices": [
+            {
+              "qty": "1+",
+              "price": 1.067
+            },
+            {
+              "qty": "10+",
+              "price": 0.8709
+            },
+            {
+              "qty": "30+",
+              "price": 0.7729
+            },
+            {
+              "qty": "100+",
+              "price": 0.6765
+            },
+            {
+              "qty": "500+",
+              "price": 0.6765
+            },
+            {
+              "qty": "1000+",
+              "price": 0.6765
+            }
+          ],
+          "data_source": {
+            "kind": "live_lookup",
+            "provider": "JLCPCB",
+            "observed_at": "2026-12-27T08:28:32.701982+00:00"
+          }
+        }
+      ],
+      "page": 1,
+      "per_page": 1,
+      "total": 1,
+      "total_pages": 1,
+      "has_more": false
+    }
+  }
+]

@@ -87,3 +87,5 @@ On Windows use the virtual environment's python.exe. The [test guide](docs/tests
 Start with two radios and a controlled cable or free-space path. Repeat after resets, channel changes and TX/RX swaps. If phase is repeatable, test eight nodes with a reference target and quantify the empty-scene residual over a full scan. Scale to 32 after the instrument predicts a held-out target. If phase fails, retain raw IQ and test power-only or differential imaging independently.
 
 The [original reference package](RingLab/README.md), [updated handoff](ringlab_export/README.md) and [historical purchasing estimates](ringlab_export/purchasing.md) are preserved for context. Earlier passive VNA boards and their fabrication previews are separate from the active C3 design.
+
+[Electronics review and JLC parts costs](docs/manufacturing/review.md) · [Board construction cost comparison](docs/manufacturing/construction.md). U2 now has a provisional local 3D body model. Independent electrical and manufacturing review remains pending.

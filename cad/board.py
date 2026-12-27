@@ -137,6 +137,9 @@ def build(active):
         # Skyworks figure 5 top view, mirrored onto rear and rotated 90 degrees
         f=fp('U2',0,0);f.SetValue('SKY13418-485LF');f.SetLayer(k.B_Cu);f.SetAttributes(k.FP_SMD)
         parts['U2']=f
+        model=k.FP_3DMODEL()
+        model.m_Filename='${KIPRJMOD}/models/SKY13418-485LF-provisional.wrl'
+        f.Add3DModel(model)
         pins=con('DISK4 DISK3 DISK3 3V3 V3 V2 V1 - DISK2 DISK2 DISK1 DISK1 ANT DISK4 GND')
         xy=[(-.9525,v) for v in [-.675,-.225,.225,.675]]+[(v,.9525) for v in [-.4,0,.4]]+[(.9525,v) for v in [.675,.225,-.225,-.675]]+[(v,-.9525) for v in [.4,0,-.4]]+[(0,0)]
         for i,(x,y) in enumerate(xy,1):
