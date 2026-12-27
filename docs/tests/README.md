@@ -9,6 +9,10 @@ Commands start at the repository root. The completed P0 studies used Python 3.13
 | `python channels.py check` | Reconstructs all 12 arrays for each archived geometry in memory and checks SHA-256 digests of the original C-order data |
 | `python channels.py restore` | Same check and writes missing results/c3_32.npz and results/c3_32_800.npz |
 | `python checks.py` | Explicit versus factored scalar channels, saved Gram matrices, port normalization and feedback through mismatched loads |
+| `python sawaiz_analysis.py` | Recomputes the SAWAIZ one-ring geometry, 81-tone horizontal PSF, timing/data budgets and cost snapshot |
+| `python checks_sawaiz.py` | Checks the SAWAIZ summary, 64-node/1-ring geometry, $6.588/$421.632 cost arithmetic, CAD bodies and rendered artefacts |
+| `python sawaiz_c5_analysis.py` | Recomputes the C5 16-node desktop geometry, 2.4/5.8 GHz scalar PSFs, 5.8 GHz patch size, timing/data and cost |
+| `python checks_sawaiz_c5.py` | Checks the C5 desktop summary, ANT_2G/ANT_5G pin map, 5.8 GHz patch/CAD bodies, costs and renders |
 | `python interferometry.py` | Phase slope, simultaneous pilot cancellation and two-tone power mixing |
 | `python report.py` | Checks channel indices, complex subtraction, normalization, saved empty/loaded grids and pulse timestamps, then rebuilds figures |
 | `python drawings.py` | Recreates the dimensioned drawing from the saved geometry |

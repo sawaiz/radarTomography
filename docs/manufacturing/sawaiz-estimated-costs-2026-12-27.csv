@@ -1,0 +1,15 @@
+Item,USD_per_node,USD_per_64_nodes
+ESP32-C3FH4X,1.750,112.000
+SPDT RF switch,0.300,19.200
+RF matching,0.100,6.400
+MMC5983MA,1.560,99.840
+Magnetometer passives,0.040,2.560
+TC118S candidate,0.058,3.712
+Bridge passives,0.040,2.560
+ADC conditioning,0.090,5.760
+PCB coils incremental estimate,0.000,0.000
+Remaining electronics,0.900,57.600
+Four-layer main PCB,1.300,83.200
+Passive patch PCB,0.250,16.000
+PETG housing,0.200,12.800
+Total,6.588,421.632

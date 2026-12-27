@@ -1,0 +1,97 @@
+{
+  "status": "SAWAIZ one-ring prototype: scalar geometry/planning model; no magnetic or bench validation",
+  "source": "SAWAIZ engineering update 27 December 2026; current A1b two-feed patch stack retained",
+  "geometry": {
+    "modules": 64,
+    "rows": 1,
+    "module_across_flats_mm": 60.0,
+    "pcb_across_flats_mm": 56.0,
+    "driven_patch_across_flats_mm": 31.1,
+    "passive_patch_across_flats_mm": 31.1,
+    "ring_radius_mm": 610.6640287496157,
+    "ring_diameter_mm": 1221.3280574992314,
+    "row_pitch_mm": 51.9615,
+    "alternate_row_offset_deg": 2.8125
+  },
+  "psf": {
+    "source": "hex_analysis.psf; 81 tones 2.400-2.480 GHz; scalar phase-only; 1 ring",
+    "horizontal_fwhm_mm": 32.12494034461757,
+    "horizontal_first_split_mm": 54,
+    "vertical_fwhm_mm": null,
+    "note": "A single ring has no elevation baseline; vertical resolution requires stacked rings. A0's 64x23 model gives 49.4 mm vertical FWHM."
+  },
+  "timing": {
+    "assumption": "100-500 TX slots/s planning envelope from A8; no switching/calibration/backhaul",
+    "nodes": 64,
+    "one_polarization": {
+      "single_wifi_channel": {
+        "100": 0.64,
+        "500": 0.128
+      },
+      "four_ht20": {
+        "100": 2.56,
+        "500": 0.512
+      }
+    },
+    "two_feeds_both_ends_4_polarizations": {
+      "single_wifi_channel": {
+        "100": 2.56,
+        "500": 0.512
+      },
+      "four_ht20": {
+        "100": 10.24,
+        "500": 2.048
+      }
+    }
+  },
+  "data_budget": {
+    "single_verified_ht20": {
+      "tones": 56,
+      "one_polarization_complex32_MB": 1.806336,
+      "four_polarizations_complex32_MB": 7.225344
+    },
+    "single_ht40": {
+      "tones": 114,
+      "one_polarization_complex32_MB": 3.677184,
+      "four_polarizations_complex32_MB": 14.708736
+    },
+    "four_ht20_unique": {
+      "tones": 224,
+      "one_polarization_complex32_MB": 7.225344,
+      "four_polarizations_complex32_MB": 28.901376
+    },
+    "sawaiz_64bin_4byte": {
+      "bins": 64,
+      "bytes_per_complex": 4,
+      "one_scan_MB": 4.128768,
+      "per_node_bytes_per_scan": 64512,
+      "per_node_Mbit_s_at_10_scans": 5.16096,
+      "aggregate_Mbit_s_at_10_scans": 330.30144
+    }
+  },
+  "magnetic": {
+    "magnetometer": "MMC5983MA, 3-axis, every node",
+    "magnetometer_axes_one_ring": 192,
+    "tx_coil_turns": 3,
+    "pickup_loops": "one-turn and five-turn concentric loops (concept envelopes)",
+    "bridge_candidates": [
+      "TC118S",
+      "DRV8837"
+    ],
+    "coil_current_example_A": 0.1,
+    "all_nodes_continuous_coil_current_A_at_100mA": 6.4,
+    "all_nodes_continuous_coil_power_W_at_5V": 32.0,
+    "sensitivity_example": "0.56 nT at 600 mm vs 0.4 mG (40 nT) RMS at BW=00/50 Hz; single-sample SNR about 0.014",
+    "noise_note": "MMC5983MA noise is 1.2 mG at the fastest normal bandwidth; 20 kHz drive is outside the magnetometer band.",
+    "status": "mechanical/electrical envelopes only; no magnetic model, routing or calibration"
+  },
+  "cost": {
+    "source_csv": "docs/manufacturing/sawaiz-estimated-costs-2026-12-27.csv",
+    "roster": "one 64-node ring; full SAWAIZ magnetic BOM; excludes hubs, cables, shipping, taxes, labour and optional amplifiers",
+    "usd_per_node": 6.588,
+    "usd_per_64_nodes": 421.632,
+    "sensor_and_passives_usd_per_node": 1.6,
+    "sensor_and_passives_usd_per_ring": 102.4,
+    "bridge_and_passives_usd_per_node": 0.098
+  }
+}

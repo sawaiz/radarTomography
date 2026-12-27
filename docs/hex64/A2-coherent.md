@@ -1,6 +1,6 @@
 # A2 — coherent simultaneous control is feasible with cheap ESP32s
 
-> **Status note:** The coherence, reference-distribution and hub guidance here still applies. The current physical baseline is **A1b** (60 mm housing / 56 mm PCB, 48 × 23, local 40 MHz crystal fallback). The local crystal supports normal USB-C operation but does **not** provide the array reference; the hub/reference and coherent-TX firmware remain open. See [A1b-cad-renders.md](A1b-cad-renders.md).
+> **Status note:** The coherence, reference-distribution and hub guidance here still applies. The selected prototype is now the **C5 16-node desktop ring** with a separate 5.8 GHz patch and the full magnetic front end; the C3 64-node one-ring is the retained scale-up and A1b (60 mm / 56 mm PCB, 48 × 23) is historical. ESP-SDR's open C5 path is 5 GHz receive; no open multi-node coherent C5 transmit/phase-reference stack exists. The local crystal supports normal USB-C operation but does **not** provide the array reference. See [A12](A12-c5-desktop.md), [A11](A11-sawaiz-prototype.md) and [A1b-cad-renders.md](A1b-cad-renders.md).
 
 This supersedes the earlier assumption that one ESP32 per node cannot be part of a coherent array. It can, with a shared clock/reference distribution and per-channel calibration. The existing ESPARGOS project demonstrates this with cheap Espressif chips.
 

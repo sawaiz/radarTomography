@@ -1,6 +1,6 @@
 # A1b — refined CAD, tangent USB-C and Blender renders
 
-Status: **A1b is the current physical baseline**. The CAD, 3D assembly and renders are complete; the active PCB is still a draft and is **not orderable**. No HEX full-wave solve or fabricated HEX hardware exists yet.
+Status: **A1b is a historical baseline retained as the last completed 48-node reference**. The CAD, 3D assembly and renders are complete; the active PCB is still a draft and is **not orderable**. On 27 December 2026 the selected build moved to the **C5 16-node desktop ring** with the full magnetic front end; the C3 64-node one-ring is the retained scale-up; see [A12](A12-c5-desktop.md) and [A11](A11-sawaiz-prototype.md). No HEX full-wave solve or fabricated HEX hardware exists yet.
 
 ## Why A1b replaced the 52/48 mm A1
 

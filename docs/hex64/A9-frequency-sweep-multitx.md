@@ -2,6 +2,8 @@
 
 Status: **Born-only numerical tests completed.** The target is the weak A5 density phantom on the 48-node A1b single layer. Truth data are generated on a 2.5 mm grid and reconstructed on a 5 mm grid with the Born + TV pipeline. No EM/full-wave solver was used.
 
+> **Geometry note:** all results in this note are for the historical **A1b 48-node layer**. They are not the selected C5 16-node desktop prototype; see [A12](A12-c5-desktop.md) and [A11](A11-sawaiz-prototype.md).
+
 Results directories:
 
 - [Frequency plans](../../results/tomography/a1b_frequency_plans)

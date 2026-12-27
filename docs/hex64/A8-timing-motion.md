@@ -2,6 +2,8 @@
 
 Status: **planning model; not a measured ESPARGOS benchmark and not simulated yet.** The packet-rate envelope below is intentionally broad and should be replaced by a `speedtest` measurement on the actual hardware.
 
+> **Current geometry note:** the tables below use the historical 48-node A1b layer and 1,104-node ring. The selected **C5 16-node desktop** timing is in [A12](A12-c5-desktop.md): 0.032–0.16 s for one channel/one polarisation, 0.128–0.64 s for four polarisation combinations, and 0.512–2.56 s for 4 × HT20 with four polarisations. The C3 64-node one-ring timing is in [A11](A11-sawaiz-prototype.md). The motion physics is unchanged.
+
 ## 1. Capture units
 
 “Capture” has to be defined before it has a duration. A 1,104-node full matrix is not one simultaneous snapshotted frame.

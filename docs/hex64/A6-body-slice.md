@@ -2,6 +2,8 @@
 
 Status: **completed synthetic 2-D test; not a patient scan and not a full-wave result.** The target is an anatomy-like torso slice with published tissue dielectric properties at 2.44 GHz. Eight paired empty/loaded captures were generated to test null correction, reference-based denoising and the limits of the single 48-node layer.
 
+> **Geometry note:** this test uses the historical **A1b 48-node layer**; it is not the selected C5 16-node desktop ring. See [A12](A12-c5-desktop.md) and [A11](A11-sawaiz-prototype.md).
+
 > **Frequency-plan note:** the 81-tone, 1 MHz grid is a synthetic ideal. ESPARGOS/ESP-SDR frequency agility is channel- or tune-step-based and requires re-calibration; see [A7](A7-frequency-sweep.md).
 
 ![Stylised torso tissue compartments and dielectric maps](../../results/tomography/a1b_body_2d/body_phantom.png)

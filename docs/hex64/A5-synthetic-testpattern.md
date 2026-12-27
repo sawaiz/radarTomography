@@ -2,6 +2,8 @@
 
 Status: **completed numerical testbed; not a full-wave or hardware measurement.** The requested first experiment was generated and reconstructed with the choices below.
 
+> **Geometry note:** this completed test uses the historical **A1b 48-node layer**. The selected SAWAIZ prototype is now a C5 16-node desktop ring with a 5.8 GHz patch and magnetic front end; the C3 64-node one-ring is the scale-up; see [A12](A12-c5-desktop.md) and [A11](A11-sawaiz-prototype.md). The 48-node Born result is not a SAWAIZ geometry result.
+
 > **Frequency-plan note:** the 81-tone, 1 MHz-spaced grid below is a synthetic ideal. ESPARGOS native WiFi CSI is channelised (20/40 MHz, 56/114 tones) and retuning requires re-calibration; stepwise frequency switching is possible but a seamless coherent 1 MHz sweep is not a native mode. See [A7](A7-frequency-sweep.md).
 
 - Geometry: **one A1b layer**, 48 nodes on the module-centre ring radius 457.7116 mm, 2.400–2.480 GHz in 1 MHz steps (81 tones).

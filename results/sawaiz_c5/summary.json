@@ -1,0 +1,137 @@
+{
+  "status": "SAWAIZ C5 16-node desktop: scalar geometry/planning; no dual-band RF, magnetic or bench validation",
+  "source": "SAWAIZ update 27 December 2026; ESP32-C5 datasheet v1.5 and hardware design guide",
+  "geometry": {
+    "modules": 16,
+    "rows": 1,
+    "module_across_flats_mm": 60.0,
+    "pcb_across_flats_mm": 56.0,
+    "driven_patch_2g4_across_flats_mm": 31.1,
+    "passive_patch_2g4_across_flats_mm": 31.1,
+    "ring_radius_mm": 153.7749268644904,
+    "ring_diameter_mm": 307.5498537289808,
+    "row_pitch_mm": 51.9615,
+    "alternate_row_offset_deg": 11.25
+  },
+  "rf": {
+    "mcu": "ESP32-C5HF4 (LGA48 6x6 mm per datasheet; LCSC labels its C54951939 listing QFN-48; 4 MB in-package flash)",
+    "package_mm": [
+      6.0,
+      6.0
+    ],
+    "bands_GHz": {
+      "2g4": [
+        2.412,
+        2.484
+      ],
+      "5g": [
+        5.18,
+        5.885
+      ]
+    },
+    "rf_ports": {
+      "ANT_2G_pin": 42,
+      "ANT_5G_pin": 48
+    },
+    "band_mode": "separate antennas, time-division multiplexed; not simultaneous",
+    "duplexer_alternative": "LFD182G45DCHD481 for one dual-band antenna",
+    "wifi_bandwidth": "802.11n 20/40 MHz; 802.11ax 20 MHz only",
+    "raw_iq": "ESP-SDR C5 receive supports 5 GHz; 80..4 MS/s; open path receive-focused",
+    "five_g_patch": {
+      "width_across_flats_mm": 12.971388449367286,
+      "centre_frequency_for_size_ghz": 5.8,
+      "placement": "target-facing centre of passive board, in front of the 2.4 GHz passive patch",
+      "feed_status": "C5 ANT_5G (pin 48) through a 0201 CLC match; feed through the passive stack and 2.4 GHz coexistence are unresolved"
+    }
+  },
+  "psf": {
+    "source": "hex_analysis.psf; scalar phase-only; one 16-node ring; no elevation rows",
+    "2g4": {
+      "tones": "81 over 2.400-2.480 GHz",
+      "horizontal_fwhm_mm": 33.06045088202694,
+      "horizontal_first_split_mm": 56
+    },
+    "5g8": {
+      "tones": "151 over 5.725-5.875 GHz",
+      "horizontal_fwhm_mm": 13.894789180058039,
+      "horizontal_first_split_mm": 24
+    },
+    "vertical_fwhm_mm": null,
+    "note": "A single ring has no elevation baseline. Horizontal PSF is ~13.9 mm at 5.8 GHz and ~33.1 mm at 2.4 GHz in this scalar model."
+  },
+  "timing": {
+    "assumption": "100-500 TX slots/s planning envelope from A8; no switching/calibration/backhaul",
+    "nodes": 16,
+    "one_polarization": {
+      "single_wifi_channel": {
+        "100": 0.16,
+        "500": 0.032
+      },
+      "four_ht20": {
+        "100": 0.64,
+        "500": 0.128
+      }
+    },
+    "two_feeds_both_ends_4_polarizations": {
+      "single_wifi_channel": {
+        "100": 0.64,
+        "500": 0.128
+      },
+      "four_ht20": {
+        "100": 2.56,
+        "500": 0.512
+      }
+    }
+  },
+  "data_budget": {
+    "sawaiz_64bin_4byte": {
+      "bins": 64,
+      "bytes_per_complex": 4,
+      "one_scan_MB": 0.24576,
+      "per_node_bytes_per_scan": 15360,
+      "per_node_Mbit_s_at_10_scans": 1.2288,
+      "aggregate_Mbit_s_at_10_scans": 19.6608
+    },
+    "single_ht40_complex32": {
+      "tones": 114,
+      "one_polarization_MB": 0.21888,
+      "four_polarizations_MB": 0.87552
+    }
+  },
+  "magnetic": {
+    "magnetometer": "MMC5983MA, 3-axis, every node",
+    "magnetometer_axes": 48,
+    "tx_coil_turns": 3,
+    "pickup_loops": "one-turn and five-turn concentric loops (concept envelopes)",
+    "bridge_candidates": [
+      "TC118S",
+      "DRV8837"
+    ],
+    "all_nodes_continuous_coil_current_A_at_100mA": 1.6,
+    "all_nodes_continuous_coil_power_W_at_5V": 8.0,
+    "status": "same full magnetic concept as A11; envelopes only"
+  },
+  "cost": {
+    "source_csv": "docs/manufacturing/sawaiz-estimated-costs-2026-12-27.csv",
+    "source_base_per_node": 6.588,
+    "source_base_64_nodes": 421.632,
+    "c3_line_in_source": 1.75,
+    "c5_planning_prices": {
+      "ten_plus": 3.3629,
+      "thirty_plus": 3.0236
+    },
+    "base_16_nodes_at_source": 105.408,
+    "per_node_with_c5": {
+      "ten_plus": 8.2009,
+      "thirty_plus": 7.8616
+    },
+    "ring16_with_c5": {
+      "ten_plus": 131.2144,
+      "thirty_plus": 125.7856
+    },
+    "caveats": "source excludes hubs/cables/shipping/taxes/labour/optional amplifiers; C5 5 GHz patch feed, matching and extra board layers are not itemised",
+    "sensor_and_passives_per_node": 1.6,
+    "sensor_and_passives_16": 25.6,
+    "bridge_and_passives_per_node": 0.098
+  }
+}

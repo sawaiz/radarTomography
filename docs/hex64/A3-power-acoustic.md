@@ -1,6 +1,6 @@
 # A3 — power option, IMU and acoustic sensing
 
-> **Status note:** The current A1b CAD models a USB-C receptacle per module for direct USB-C power/data, as requested. The hub/backplane power recommendation in this note is the lower-cost production direction and remains an open architecture decision. Do not put a pouch or 18650 on every node; the QMA6100P/OLED/hub-only and acoustic-spacing conclusions still apply. See [A1b-cad-renders.md](A1b-cad-renders.md) and [A4-usb-c.md](A4-usb-c.md).
+> **Status note:** The selected C5 16-node desktop CAD retains a USB-C receptacle envelope per module and adds a magnetic front end. The C3 64-node one-ring is the scale-up; A1b is historical. The hub/backplane power recommendation is the lower-cost production direction and remains open; the magnetic coil adds up to 1.6 A / 8 W at 5 V for 16 nodes (6.4 A / 32 W for 64) if all coils run continuously at 100 mA. Do not put a pouch or 18650 on every node; the QMA6100P/OLED/hub-only and acoustic-spacing conclusions still apply. See [A12](A12-c5-desktop.md), [A11](A11-sawaiz-prototype.md), [A1b-cad-renders.md](A1b-cad-renders.md) and [A4-usb-c.md](A4-usb-c.md).
 
 ## Power decision
 

@@ -4,6 +4,8 @@ Status: **documentation assessment, no hardware test yet.** The intent is to kee
 
 > **Follow-up:** the channelized plans (one HT20, 4 × HT20, one HT40 and 3 × HT40) were simulated on the A5 phantom in [A9](A9-frequency-sweep-multitx.md). The synthetic ideal and all four WiFi-like plans recover the phantom at about the same 5 mm NRMSE; extra channels gave only a small noise gain. The raw-IQ stepped sweep and hardware tests remain undone.
 
+> **Geometry note:** the A9 simulations used the historical **A1b 48-node layer** and A5 phantom. The frequency/channel constraints apply generally, but the PSF/NRMSE numbers are not SAWAIZ 64-node geometry results.
+
 ## Short answer
 
 Frequency changes are possible, but not as a seamless, phase-continuous, 1 MHz-spaced sweep that the ideal synthetic model currently assumes.
