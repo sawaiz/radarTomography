@@ -1,0 +1,164 @@
+diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
+index bb82010..68496ce 100644
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -114,3 +114,7 @@ endif()
+ if(IDF_TARGET STREQUAL "esp32h2")
+     target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=write_gain_mem")
+ endif()
++
++if(IDF_TARGET STREQUAL "esp32c5" AND RINGLAB_C5_PHASE)
++    target_compile_definitions(${COMPONENT_LIB} PRIVATE RINGLAB_C5_PHASE=1)
++endif()
+diff --git a/main/common/rx_recalibration.c b/main/common/rx_recalibration.c
+index 5704d17..4e6a3bf 100644
+--- a/main/common/rx_recalibration.c
++++ b/main/common/rx_recalibration.c
+@@ -33,7 +33,13 @@ static void release_manual_gain(void) {
+ 
+ #if CONFIG_IDF_TARGET_ESP32C5
+ extern void __real_phy_chip_set_chan_ana(unsigned);
++#ifdef RINGLAB_C5_PHASE
++volatile unsigned ringlab_ana_calls;
++#endif
+ void __wrap_phy_chip_set_chan_ana(unsigned mhz) {
++#ifdef RINGLAB_C5_PHASE
++    ++ringlab_ana_calls;
++#endif
+     __real_phy_chip_set_chan_ana(measurement_mhz ? measurement_mhz : mhz);
+ }
+ extern void phy_set_rx_gain_cal_dc(unsigned, unsigned, void *, void *);
+diff --git a/main/families/c5_c6_c61/receiver.c b/main/families/c5_c6_c61/receiver.c
+index fbe0814..da2960b 100644
+--- a/main/families/c5_c6_c61/receiver.c
++++ b/main/families/c5_c6_c61/receiver.c
+@@ -88,6 +88,22 @@ static void reply(const char *s) {
+ #include "burst_gain.h"
+ #include "burst_limits.h"
+ 
++static void restore_rx_path(void) {
++    phy_stop_tx_tone(1);
++    phy_pbus_workmode();
++    phy_pbus_xpd_tx_off();
++    phy_pbus_xpd_rx_on(1);
++    phy_set_rxclk_en(1);
++#if !CONFIG_IDF_TARGET_ESP32C6
++    if (rx_filter >= 0) phy_rx_filter_mode((unsigned)rx_filter);
++#endif
++    gain_apply();
++#if CONFIG_IDF_TARGET_ESP32C6
++    rx_lo_select(rx_lo_plan(frequency_mhz).alternate);
++    esp_rom_delay_us(3000);
++#endif
++}
++
+ static void prepare_rx(void) {
+     static unsigned calibrated_mhz;
+     if (rx_ready && !rx_recalibration_stale()) return;
+@@ -108,19 +124,7 @@ static void prepare_rx(void) {
+ #else
+     phy_chip_set_chan(frequency_mhz, 0);
+ #endif
+-    phy_stop_tx_tone(1);
+-    phy_pbus_workmode();
+-    phy_pbus_xpd_tx_off();
+-    phy_pbus_xpd_rx_on(1);
+-    phy_set_rxclk_en(1);
+-#if !CONFIG_IDF_TARGET_ESP32C6
+-    if (rx_filter >= 0) phy_rx_filter_mode((unsigned)rx_filter);
+-#endif
+-    gain_apply();
+-#if CONFIG_IDF_TARGET_ESP32C6
+-    rx_lo_select(rx_lo_plan(frequency_mhz).alternate);
+-    esp_rom_delay_us(3000);
+-#endif
++    restore_rx_path();
+     rx_ready = true;
+ }
+ #include "filter_probe.h"
+@@ -338,7 +342,13 @@ void app_main(void) {
+ #define BURST_MAX_RATE (CONFIG_IDF_TARGET_ESP32C6 ? 6 : 5)
+ #include "burst_commands.h"
+ 
++#ifdef RINGLAB_C5_PHASE
++#include "ringlab_phase.h"
++#endif
+ static void handle_command(char *line) {
++#ifdef RINGLAB_C5_PHASE
++    if (ringlab_command(line)) return;
++#endif
+     if (burst_version_command(line)) return;
+     if (burst_gpio_command(line)) return;
+ #ifdef RING_PROBE
+diff --git a/main/families/c5_c6_c61/ringlab_phase.h b/main/families/c5_c6_c61/ringlab_phase.h
+new file mode 100644
+index 0000000..ad2ddfa
+--- /dev/null
++++ b/main/families/c5_c6_c61/ringlab_phase.h
+@@ -0,0 +1,66 @@
++/* Included only by receiver.c. One synchronous command owner, no background TX.
++ * CW uses the C5 RF test library's MHz convention employed by ZSDR.
++ * Verify against the linked blob using a terminated, shielded bench setup. */
++#pragma once
++#include <stdlib.h>
++extern volatile unsigned ringlab_ana_calls;
++enum { RL_N = 1024, RL_TONE_US = 100, RL_SETTLE_US = 100, RL_BACKOFF = 120 };
++
++static bool ringlab_command(const char *cmd)
++{
++    if (strncmp(cmd, "PHASE ", 6)) return false;
++    bool hold = !strcmp(cmd, "PHASE HOLD");
++    bool full = !strcmp(cmd, "PHASE FULL");
++    if (!hold && !full && strcmp(cmd, "PHASE IDLE")) {
++        reply("ERR phase_mode\n");
++        return true;
++    }
++    if (frequency_mhz != 2412 || burst_phase.armed) {
++        reply("ERR require_2412_unarmed\n");
++        return true;
++    }
++    /* CPU allocation is outside the reserved modem bank. */
++    uint32_t *first = malloc(RL_N * sizeof(*first));
++    if (!first) { reply("ERR phase_alloc\n"); return true; }
++    unsigned us;
++    prepare_rx();
++    unsigned begin = ringlab_ana_calls;
++    uint32_t t0 = esp_cpu_get_cycle_count();
++    if (!acquire_iq(RL_N, 0, &us)) goto done;
++    for (unsigned i=0; i<RL_N; ++i) first[i] = IQ_BUFFER[i];
++    unsigned before = ringlab_ana_calls;
++    uint32_t t1 = esp_cpu_get_cycle_count();
++    if (hold || full) {
++        rx_ready = false;
++        esp_phy_wifi_tx_tone(1, frequency_mhz, RL_BACKOFF);
++        esp_rom_delay_us(RL_TONE_US);
++        esp_phy_wifi_tx_tone(0, frequency_mhz, RL_BACKOFF);
++        if (hold && !rx_recalibration_stale()) {
++            /* No explicit channel programming. Do not mask vendor calls. */
++            restore_rx_path();
++            rx_ready = true;
++        } else {
++            prepare_rx();
++        }
++    } else {
++        esp_rom_delay_us(RL_TONE_US);
++    }
++    esp_rom_delay_us(RL_SETTLE_US);
++    uint32_t t2 = esp_cpu_get_cycle_count();
++    unsigned after = ringlab_ana_calls;
++    if (!acquire_iq(RL_N, 0, &us)) {
++        rx_ready = false;
++        prepare_rx();
++        goto done;
++    }
++    char header[144];
++    snprintf(header, sizeof header, "PAIR %u %u %u %u %u %u\n",
++             (unsigned)RL_N, (unsigned)(t1-t0), (unsigned)(t2-t1),
++             before-begin, after-before, ringlab_ana_calls-after);
++    reply(header);
++    if (send_bytes(first, RL_N * sizeof(*first)))
++        (void)send_bytes((const void *)IQ_BUFFER, RL_N * sizeof(*first));
++done:
++    free(first);
++    return true;
++}

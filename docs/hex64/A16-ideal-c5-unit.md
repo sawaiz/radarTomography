@@ -78,6 +78,8 @@ The HR8 trade against HF4 is:
 - **One fewer usable GPIO** under the default memory allocation: HR8/NF8R2LA expose 21, HF4 exposes 22. HR8 also changes the footprint from LGA48 to QFN48 with a centre ground pad. Both are −40…105 °C.
 - The PSRAM is **Quad SPI, 80 MHz**, and is not a replacement for the flash or for high-speed 80 MS/s streaming. It is useful for decimated raw-IQ bursts, on-node processing, larger protocol stacks and 16 MB class firmware/OTA; it is not required for the current CSI/stepped-tone acquisition.
 
+The [27 December RingLab update](A17-ringlab-iq-software-backlog.md) reports that upstream ESP-SDR has captured C5 receive raw I/Q at up to 80 MS/s through an undocumented engine. That makes the HR8's extra memory more relevant to a raw-I/Q bench branch, but it does not prove continuous PSRAM capture, phase continuity or coherent transmit. The selected MCU, geometry and sequential acquisition plan are unchanged.
+
 The HF4 remains the minimum-cost option. A16 deliberately takes the HR8 +16 MB option for memory headroom; the board/pin map must be regenerated for QFN48, the external flash and the one-GPIO reduction.
 
 ### Selected CAD renders

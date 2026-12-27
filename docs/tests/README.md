@@ -20,6 +20,7 @@ Commands start at the repository root. The completed P0 studies used Python 3.13
 | `python openems_validation_figures.py` | Renders the raw openEMS ring S11/impedance/coupling and 5.8 GHz patch mesh-sensitivity figures used in the README and A16 |
 | `python cad/sawaiz_c5_60_desktop.py detail` / `ring` | Builds the selected A16 60/64 module and 16-node ring SolidCraft files |
 | `python checks_sawaiz_c5_60.py` | Checks the selected A16 CAD parameters, module bodies, ring pattern, carriers/coils, renders and geometry links |
+| `python checks_ringlab_update.py` | Checks the 27 December RingLab archive digest, unchanged phase-kit files, A17 capability caveats and documentation links |
 | `python interferometry.py` | Phase slope, simultaneous pilot cancellation and two-tone power mixing |
 | `python report.py` | Checks channel indices, complex subtraction, normalization, saved empty/loaded grids and pulse timestamps, then rebuilds figures |
 | `python drawings.py` | Recreates the dimensioned drawing from the saved geometry |
