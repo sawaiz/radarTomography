@@ -1,6 +1,6 @@
 # A12 — SAWAIZ C5 16-node desktop prototype
 
-**Decision (27 December 2026):** switch the desktop build to **ESP32-C5** and add a dedicated **5.8 GHz antenna**; make the selected prototype a **16-node, one-ring desktop array**. The same 60 mm SAWAIZ module, its already-optimised two-feed 2.4 GHz patch stack, and its full magnetic front end are retained. The 64-node C3 one-ring in [A11](A11-sawaiz-prototype.md) becomes the larger scale-up concept.
+**Decision (27 December 2026):** switch the desktop build to **ESP32-C5** and add a dedicated **two-polarisation 5.8 GHz antenna**; make the selected prototype a **16-node, one-ring desktop array**. The same 60 mm SAWAIZ module, its already-optimised two-feed 2.4 GHz patch stack, and its full magnetic front end are retained. The 64-node C3 one-ring in [A11](A11-sawaiz-prototype.md) becomes the larger scale-up concept.
 
 **Status:** concept CAD, renders and analytical planning only. There is no C5 board, schematic/ERC, dual-band full-wave model, 5 GHz feed design, magnetic calibration or bench data. The 5 GHz patch placement below is a concept; its feed/return and its interaction with the 2.4 GHz aperture are **not** validated.
 
@@ -8,7 +8,7 @@
 
 The ESP32-C5 series is a dual-band 2.4/5 GHz Wi-Fi 6 SoC with Bluetooth LE 5 and 802.15.4/Thread. The relevant differences from the C3 are:
 
-- **Separate RF ports:** `ANT_2G` is pin 42 and `ANT_5G` is pin 48. Each has its own 50 Ω feed/CLC matching. With separate antennas the bands are **time-division multiplexed**, not simultaneous; the alternative is a single dual-band antenna through a duplexer (Espressif cites the LFD182G45DCHD481). The current two-feed 2.4 GHz path stays on ANT_2G through the BGS13SN8 SP3T; the new 5 GHz patch uses ANT_5G directly. No extra diplexer is used.
+- **Separate RF ports:** `ANT_2G` is pin 42 and `ANT_5G` is pin 48. Each has its own 50 Ω feed/CLC matching. With separate antennas the bands are **time-division multiplexed**, not simultaneous; the alternative is a single dual-band antenna through a duplexer (Espressif cites the LFD182G45DCHD481). The current two-feed 2.4 GHz path stays on ANT_2G through the BGS13SN8 SP3T. The new 5 GHz patch uses ANT_5G through a **second BGS13SN8 SP3T**, giving two orthogonal 5 GHz feed throws plus CAL. BGS13SN8 is specified over 0.1–6 GHz, so the same switch type can serve both bands; the two switches can share SEL1/SEL2 because the C5 ports are time-shared. No extra diplexer is used, and the two polarities of a band are selected sequentially—not received simultaneously.
 - **Frequency coverage:** 2.412–2.484 GHz and **5.180–5.885 GHz**. ESP-SDR's C5 receive support includes 5 GHz. ESP-SDR is receive-focused and open; there is no open multi-node coherent C5 transmit/phase-reference stack comparable to the C3 ESPARGOS work. Standard 802.11 transmit for CSI is a separate firmware/bench question.
 - **Bandwidth:** 802.11n supports 20/40 MHz; 802.11ax is **20 MHz only**. Native CSI should therefore be planned channel-by-channel, with 5.8 GHz 20/40 MHz experiments rather than assuming a seamless 5 GHz sweep.
 - **Package and I/O:** C5 is 6 × 6 mm (LGA48 for the HF4 variant; LCSC labels its C54951939 listing QFN-48). The C5 series has 29 GPIOs and six 12-bit ADC1 channels. The internal-flash HF4 variant has fewer exposed pins than external-flash variants, so a final C5 pin map is required. The larger package and two RF ports mean the 56 mm PCB must be re-laid out; the C3 board is not reused.
@@ -34,12 +34,14 @@ The 16-node ring is ~1.1λ between module centres at 5.8 GHz. In the scalar full
 
 ## 3. Where the 5 GHz antenna is added
 
-The C5's dedicated 5 GHz port removes the need to combine 2.4 and 5 GHz on the existing feed switch. The current concept places a **separate 5.8 GHz patch at the target-facing centre of the passive board**, in front of the existing 31.1 mm 2.4 GHz passive patch and inside the magnetic pickup loops.
+The C5's dedicated 5 GHz port removes the need to combine 2.4 and 5 GHz on the existing feed switch. The current concept places a **separate, two-polarisation 5.8 GHz patch at the target-facing centre of the passive board**, in front of the existing 31.1 mm 2.4 GHz passive patch and inside the magnetic pickup loops. The radial order is therefore **5 GHz (13 mm) at the centre, 2.4 GHz (31.1 mm) larger around/behind it, then the pickup/TX loops (42.4–54 mm) to the 56 mm PCB edge**.
 
 - **First-order size:** using the same 1.2906 mm FR4 hex-patch model, a 5.8 GHz hex patch is **12.97 mm across flats** (14.58 mm at 5.18 GHz). The CAD uses a 13.0 mm patch.
 - **Rationale:** it is centred on the target-facing aperture, so it faces the same direction as the 2.4 GHz patch, fits inside the existing 31.1 mm aperture, and does not require a third antenna outside the ring. The 2.4 GHz passive patch is immediately behind it through the 1.6 mm passive board and may act as a reflector/ground, but that is **not assumed valid** until simulated and measured.
-- **Feed:** the C5 `ANT_5G` pin (48) would need a 50 Ω 0201 CLC match and a 5 GHz feed through/across the passive-board stack. The CAD does not route that coax/pogo feed. It also does not cut the clearance holes that a feed through the 2.4 GHz driven/passive copper would need. Offsetting the feed to an edge launch or using a short cable are alternatives; none is designed.
+- **Feed:** the C5 `ANT_5G` pin (48) would need a 50 Ω 0201 CLC match and two 5 GHz feeds through/across the passive-board stack. The CAD does not route that coax/pogo feed, and no 5 GHz CAL network is designed. It also does not cut the clearance holes that a feed through the 2.4 GHz driven/passive copper would need. Offsetting the feeds to an edge launch or using short cables are alternatives; none is designed.
+- **Two polarities:** the 5 GHz patch has two orthogonal slant-feed markers at radius ~3.3 mm and ±45°, matching the 2.4 GHz two-feed idea scaled to the 13 mm patch. A second BGS13SN8 SP3T selects feed A, feed B or CAL. Since the C5 is 1T1R, the two polarisations are sequential; a full 2×2 polarization set takes four feed settings. The exact feed radius, matching and cross-polar isolation are first-order/unvalidated.
 - **Coexistence:** the 5 GHz patch and its feed can change the 2.4 GHz match and radiation pattern. The existing BGS13SN8 path must be re-modelled with the 5 GHz structure present. No dual-band S11/S21 or pattern result exists.
+- **Stacked, not a single-plane annulus:** the 2.4 GHz patch is directly behind the 5 GHz patch through the 1.6 mm passive board. It is larger in projection and lies before the loops, but it is not a planar ring with a central hole. A same-plane annular 2.4 GHz design would be a new antenna/feed problem and would lose the already-optimised 31.1 mm stack; it is not what this CAD shows.
 - **Bandwidth:** the 13 mm patch is sized for the 5.8 GHz band. Covering the whole 5.180–5.885 GHz range needs a broadband or multi-resonant element, which is not claimed.
 
 Alternative placements considered:
@@ -76,18 +78,18 @@ A native 114-tone HT40 ring at complex32 and four polarisations is 0.876 MB per 
 
 ## 6. Cost planning
 
-The supplied per-node SAWAIZ BOM is $6.588/node at C3 price. Replacing its $1.75 C3 line with C5 HF4 gives:
+The supplied per-node SAWAIZ BOM is $6.588/node at C3 price. Replacing its $1.75 C3 line with C5 HF4 and adding a second $0.30-class SP3T gives:
 
-- **16 nodes: about $125.79–$131.21** depending on the C5 price tier, before the extra 5 GHz match/feed and any extra PCB layers.
+- **16 nodes: about $130.59–$136.01** depending on the C5 price tier, before the extra 5 GHz match/feed and any extra PCB layers.
 - Sensor + magnetometer passives are $1.60/node, or $25.60 for 16 nodes. The bridge plus passives are $0.098/node.
 - Hubs, cables, shipping, taxes, labour, optional amplifiers, 5 GHz feed hardware and extra PCB layers are not itemised. This is a planning snapshot, not a quote.
 
-The C5 upgrade therefore adds roughly $20–26 to the 16-node ring over the supplied C3 baseline, before 5 GHz feed hardware. The C5's larger package and extra RF matching may require more board area than the historical A1b layout.
+The C5 upgrade plus the second SP3T adds roughly $25–31 to the 16-node ring over the supplied C3 baseline, before 5 GHz feed hardware. The C5's larger package and extra RF matching may require more board area than the historical A1b layout.
 
 ## 7. Gates before this desktop can be built
 
-1. **C5 board and pin map:** re-lay the 56 mm board for the 6 × 6 mm C5, ANT_2G/ANT_5G matching, BGS13SN8 2.4 GHz path, magnetometer/I²C, bridge control and pickup-loop ADC1 inputs. Confirm exact C5HF4 exposed GPIOs.
-2. **5 GHz patch/feed design:** model and measure the 13 mm 5.8 GHz patch with the 2.4 GHz stack and coils present; design the feed across the passive stack and prove 2.4 GHz coexistence. If it fails, fall back to a compact 5 GHz-only tile or an edge antenna.
+1. **C5 board and pin map:** re-lay the 56 mm board for the 6 × 6 mm C5, ANT_2G/ANT_5G matching, two BGS13SN8 paths (shared SEL lines), magnetometer/I²C, bridge control and pickup-loop ADC1 inputs. Confirm exact C5HF4 exposed GPIOs.
+2. **5 GHz patch/feed design:** model and measure the 13 mm dual-feed 5.8 GHz patch with the 2.4 GHz stack and coils present; design both feeds and CAL plus the feed across the passive stack and prove 2.4 GHz coexistence. If it fails, fall back to a compact 5 GHz-only tile or an edge antenna.
 3. **RF/biological calibration:** the scalar horizontal PSF at 5.8 GHz is ~13.9 mm, but grating lobes, finite patterns and tissue contrast need a full-wave/bench check. No 5 GHz openEMS run exists.
 4. **Coherent C5 operation:** ESP-SDR C5 supports 5 GHz receive, not an open coherent multi-node transmit/reference stack. Phase coherence, calibration and TX need a separate firmware/hardware programme. Standard WiFi CSI/TX is not a substitute until measured.
 5. **Magnetic bring-up:** the A10/A11 one-node sensitivity, current-limit, ADC and magnetometer tests still apply.

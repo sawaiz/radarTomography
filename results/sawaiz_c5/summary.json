@@ -35,11 +35,13 @@
     },
     "band_mode": "separate antennas, time-division multiplexed; not simultaneous",
     "duplexer_alternative": "LFD182G45DCHD481 for one dual-band antenna",
+    "switches": "two BGS13SN8 SP3T switches (0.1-6 GHz), one per antenna port; two orthogonal feed throws plus CAL; the two polarities of each band are sequential",
     "wifi_bandwidth": "802.11n 20/40 MHz; 802.11ax 20 MHz only",
     "raw_iq": "ESP-SDR C5 receive supports 5 GHz; 80..4 MS/s; open path receive-focused",
     "five_g_patch": {
       "width_across_flats_mm": 12.971388449367286,
       "centre_frequency_for_size_ghz": 5.8,
+      "polarizations": "two orthogonal slant feeds at radius 3.3 mm, +/-45 deg; selected sequentially (C5 is 1T1R)",
       "placement": "target-facing centre of passive board, in front of the 2.4 GHz passive patch",
       "feed_status": "C5 ANT_5G (pin 48) through a 0201 CLC match; feed through the passive stack and 2.4 GHz coexistence are unresolved"
     }
@@ -120,14 +122,15 @@
       "ten_plus": 3.3629,
       "thirty_plus": 3.0236
     },
+    "second_sp3t_estimate": 0.3,
     "base_16_nodes_at_source": 105.408,
     "per_node_with_c5": {
-      "ten_plus": 8.2009,
-      "thirty_plus": 7.8616
+      "ten_plus": 8.500900000000001,
+      "thirty_plus": 8.1616
     },
     "ring16_with_c5": {
-      "ten_plus": 131.2144,
-      "thirty_plus": 125.7856
+      "ten_plus": 136.01440000000002,
+      "thirty_plus": 130.5856
     },
     "caveats": "source excludes hubs/cables/shipping/taxes/labour/optional amplifiers; C5 5 GHz patch feed, matching and extra board layers are not itemised",
     "sensor_and_passives_per_node": 1.6,

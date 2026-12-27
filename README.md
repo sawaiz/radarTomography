@@ -1,6 +1,6 @@
 # SAWAIZ · C5 16-node desktop tomography
 
-**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** SAWAIZ is a bench project for phase-coherent 2.4/5 GHz microwave tomography with low-cost ESP32 radios and a per-node magnetic front end. The selected prototype is now a **C5 16-node one-ring desktop**: 60 mm hexagonal modules at **307.55 mm** module-centre diameter. It retains the already-optimised two-feed 2.4 GHz hex patch stack and full magnetic front end, and adds a dedicated **5.8 GHz patch** fed from the ESP32-C5's separate ANT_5G port.
+**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** SAWAIZ is a bench project for phase-coherent 2.4/5 GHz microwave tomography with low-cost ESP32 radios and a per-node magnetic front end. The selected prototype is now a **C5 16-node one-ring desktop**: 60 mm hexagonal modules at **307.55 mm** module-centre diameter. It retains the already-optimised two-feed 2.4 GHz hex patch stack and full magnetic front end, and adds a dedicated **two-polarisation 5.8 GHz patch** on the ESP32-C5's separate ANT_5G port.
 
 > **Status (27 December 2026):** C5 desktop SolidCraft, module SolidCraft, three Blender renders and analytical summary exist. **The magnetic hardware and the 5.8 GHz patch are concept envelopes, not laid-out circuits.** There is no C5 board/schematic/ERC, no dual-band/HEX full-wave solve, no 5 GHz feed design, no magnetic model or bench measurement, and no fabricated ring. The ring hub (power, data and shared phase reference) is not designed. No elevation resolution exists in a single ring; stacking is deferred.
 >
@@ -15,24 +15,24 @@
 | Prototype | **C5 16-node one-ring desktop**, 60 mm hexagonal module, 56 mm PCB, **307.55 mm** module-centre diameter |
 | MCU / RF ports | **ESP32-C5HF4**: ANT_2G pin 42, ANT_5G pin 48; separate antennas time-division multiplexed, not simultaneous |
 | 2.4 GHz RF | Retained two-feed 31.1 mm hex patch, 6 mm gap, BGS13SN8 SP3T with CAL |
-| 5.8 GHz antenna | **13 mm hex patch on the target-facing centre of the passive board**, in front of the 2.4 GHz passive patch; feed/return and 2.4 GHz coexistence unresolved |
+| 5.8 GHz antenna | **13 mm hex patch on the target-facing centre**, two orthogonal feeds through a second BGS13SN8 SP3T; polarities selected sequentially. Feed/return and 2.4 GHz coexistence unresolved |
 | Magnetic front end | **MMC5983MA** 3-axis every node; three-turn TX coil, one-/five-turn pickup loops and TC118S/DRV8837 H-bridge envelopes |
 | Magnetic count | 16 magnetometers = **48 axes**, 16 H-bridges and 16 coil/pickup sets |
 | PSF | Scalar horizontal FWHM **33.1 mm at 2.4 GHz / 13.9 mm at 5.8 GHz**; vertical resolution undefined for one ring |
-| CAD/renders | C5 desktop SolidCraft, C5 module SolidCraft, full-ring/rear/front renders; 21 envelope bodies per module |
+| CAD/renders | C5 desktop SolidCraft, C5 module SolidCraft, full-ring/rear/front renders; 24 envelope bodies per module |
 | Active PCB | **No C5 board yet.** The historical A1b board is a draft with 19 DRC violations / 19 unconnected pads and is not orderable |
-| Cost planning | Supplied C3 BOM $6.588/node; C5 ring ≈**$125.8–131.2** for 16 nodes before 5 GHz feed/matching and hubs; source excludes hubs/cables/shipping/taxes/labour/amps |
+| Cost planning | Supplied C3 BOM $6.588/node; C5 ring ≈**$130.6–136.0** for 16 nodes including a second SP3T, before 5 GHz feed/matching and hubs; source excludes hubs/cables/shipping/taxes/labour/amps |
 | Timing/data | 16-node one pol: 0.032–0.16 s per channel; four pol: 0.128–0.64 s; 4 × HT20 with four pol: 0.512–2.56 s. 1.2288 Mbit/s/node at 64 bins, 4 B, 10 scans/s |
 | Hub/power | Not designed. 16 nodes at 100 mA coil current would draw 1.6 A / 8 W at 5 V before electronics and losses |
 | Earlier tests | A5–A9 used the 48-node A1b layer/1,104-node ring models; the C3 64-node ring is the scale-up geometry. Neither is the C5 desktop |
 
 ## C5 16-node desktop prototype
 
-The selected desktop prototype is **one ring of 16 C5 modules** with the full magnetic front end. The C5's separate RF ports let the 2.4 GHz path stay on `ANT_2G` (pin 42, BGS13SN8 two-feed + CAL) while a dedicated 5.8 GHz patch is added on `ANT_5G` (pin 48). The two bands are **time-division multiplexed**, not simultaneous. A duplexer plus one dual-band antenna was not used.
+The selected desktop prototype is **one ring of 16 C5 modules** with the full magnetic front end. The C5's separate RF ports let the 2.4 GHz path stay on `ANT_2G` (pin 42, BGS13SN8 two-feed + CAL) while a dedicated 5.8 GHz patch is added on `ANT_5G` (pin 48) through a **second BGS13SN8 SP3T** (0.1–6 GHz): two orthogonal 5 GHz feeds plus CAL. The two bands are **time-division multiplexed**, not simultaneous, and the C5's single 1T1R chain also means the two polarities of a band are selected sequentially. A duplexer plus one dual-band antenna was not used.
 
 ![SAWAIZ C5 16-node desktop ring](renders/sawaiz_c5_desktop_ring.png)
 
-**C5 module, target-facing side (front housing removed)** — the added 5.8 GHz patch is the small central hexagon; the copper rings are the three-turn TX coil and one-/five-turn pickup loops:
+**C5 module, target-facing side (front housing removed)** — the added 5.8 GHz patch is the small central hexagon with two orthogonal feed markers; the copper rings are the three-turn TX coil and one-/five-turn pickup loops:
 
 ![C5 module with the dedicated 5.8 GHz patch and magnetic coil rings](renders/sawaiz_c5_module_front.png)
 
@@ -40,13 +40,13 @@ The selected desktop prototype is **one ring of 16 C5 modules** with the full ma
 
 ![C5 module rear with C5, magnetometer, H-bridge, radio and USB-C](renders/sawaiz_c5_module_rear.png)
 
-The 5.8 GHz patch is sized first-order at **13.0 mm across flats** for the 5.8 GHz band using the existing 1.2906 mm FR4 model. The 2.4 GHz patch stack is retained behind it. **This placement is a concept**: the 5 GHz feed has to cross the passive-board stack, and the 2.4 GHz patch/ground interaction is not yet modelled. The C5 board is not laid out; the existing C3 board cannot be reused.
+The 5.8 GHz patch is sized first-order at **13.0 mm across flats** for the 5.8 GHz band using the existing 1.2906 mm FR4 model. The radial order in projection is **5 GHz inside (13 mm), 2.4 GHz larger around/behind it (31.1 mm), then the pickup/TX loops out to the 56 mm PCB edge**. The 2.4 GHz patch is directly behind the 5 GHz patch, not a single-plane annulus; the loops start at 42.4 mm across flats and the 2.4 GHz patch ends at 31.1 mm, so the order fits without moving the C3 2.4 GHz design. **This placement is a concept**: the 5 GHz feed has to cross the passive-board stack, and the 2.4 GHz patch/ground interaction is not yet modelled. The C5 board is not laid out; the existing C3 board cannot be reused.
 
 Scalar horizontal PSF for the 16-node ring: **33.1 mm at 2.4 GHz** (80 MHz) and **13.9 mm at 5.8 GHz** (5.725–5.875 GHz; essentially the same at 20/40 MHz channel bandwidths in this model). A single ring has no vertical resolution. The 5 GHz result is a scalar model, not a full-wave or two-target measurement; 60 mm module pitch is ~1.1λ at 5.8 GHz and the actual array-pattern/grating-lobe behaviour needs checking.
 
 C5 facts used here: 5.180–5.885 GHz coverage, 802.11n 20/40 MHz (802.11ax 20 MHz only), separate ANT_2G/ANT_5G ports, 29 GPIOs and six 12-bit ADC1 channels in the series, 6 × 6 mm package, USB Serial/JTAG. ESP-SDR's open C5 receive path supports 5 GHz at 80…4 MS/s; there is no open multi-node coherent C5 transmit/phase-reference stack. C5HF4 is LGA48 per the datasheet (LCSC labels its C54951939 listing QFN-48). See the [ESP32-C5 datasheet](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf), [C5 hardware design guidelines](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c5/esp-hardware-design-guidelines-en-master-esp32c5.pdf) and [ESP-SDR chip table](https://github.com/ESPARGOS/esp-sdr).
 
-Cost planning: the supplied C3 BOM is $6.588/node. Replacing the $1.75 C3 line with C5HF4 (LCSC C54951939, seen at $3.02–3.36 depending on tier) gives about **$125.79–$131.21 for 16 nodes**, before 5 GHz match/feed hardware, extra layers, hubs, cables, shipping, taxes, labour and optional amplifiers. This is a planning snapshot, not a quote.
+Cost planning: the supplied C3 BOM is $6.588/node. Replacing the $1.75 C3 line with C5HF4 (LCSC C54951939, seen at $3.02–3.36 depending on tier) and adding a second $0.30-class SP3T gives about **$130.59–$136.01 for 16 nodes**, before 5 GHz match/feed hardware, extra layers, hubs, cables, shipping, taxes, labour and optional amplifiers. This is a planning snapshot, not a quote.
 
 Files: [A12 C5 desktop design note](docs/hex64/A12-c5-desktop.md) · [A11 C3 64-node scale-up](docs/hex64/A11-sawaiz-prototype.md) · [C5 desktop SolidCraft](cad/SAWAIZ-C5-desktop.solidcraft) · [C5 module SolidCraft](cad/SAWAIZ-C5-module.solidcraft) · [C5 CAD generator](cad/sawaiz_c5_desktop.py) · [C5 render script](blender/sawaiz_c5_renders.py) · [C5 analytical summary](results/sawaiz_c5/summary.json).
 
@@ -184,7 +184,7 @@ Other Blender entries: [script](blender/hex_a1b_renders.py) · [full ring render
 
 | File | Purpose / state |
 |---|---|
-| [SAWAIZ-C5-desktop.solidcraft](cad/SAWAIZ-C5-desktop.solidcraft) | **Selected prototype:** one 16-node C5 desktop ring, 21 envelope bodies/module; 5.8 GHz patch and magnetic hardware are concept geometry only |
+| [SAWAIZ-C5-desktop.solidcraft](cad/SAWAIZ-C5-desktop.solidcraft) | **Selected prototype:** one 16-node C5 desktop ring, 24 envelope bodies/module; dual-pol 5.8 GHz patch and magnetic hardware are concept geometry only |
 | [SAWAIZ-C5-module.solidcraft](cad/SAWAIZ-C5-module.solidcraft) | C5 desktop module plus USB-C cable (5.8 GHz patch and magnetic envelopes included) |
 | [sawaiz_c5_desktop.py](cad/sawaiz_c5_desktop.py) | C5 desktop/module SolidCraft generator; `detail` and `ring` modes |
 | [sawaiz_c5_analysis.py](sawaiz_c5_analysis.py) / [summary.json](results/sawaiz_c5/summary.json) | C5 16-node desktop geometry, 2.4/5.8 GHz PSFs, patch size, timing/data and cost model |
@@ -300,6 +300,7 @@ Approximate prices and stock at the time of research; verify before ordering. Fu
 | MCU | ESP32-C3FH4 / C2858491 | $1.38–1.71 | ~22k stock; native USB FS |
 | MCU for C5 desktop | ESP32-C5HF4-V1.2 / C54951939 | $3.02–3.36 | LGA48 (datasheet; LCSC labels QFN-48); separate ANT_2G/ANT_5G; 5 GHz |
 | RF switch | BGS13SN8E6327 / C3312946 | ~$0.26–0.36 | **Stock only ~731 JLC / ~395 LCSC**; order reel or qualify a second source |
+| 5 GHz RF switch | BGS13SN8E6327 (second) | ~$0.26–0.36 | 0.1–6 GHz SP3T; second unit for two 5 GHz feeds + CAL |
 | Magnetometer | MMC5983MA (LCSC C404329) | $1.56 in the SAWAIZ snapshot | New concept: 3-axis, ±8 gauss, I²C/SPI, 3 × 3 mm; not yet in a board |
 | H-bridge candidate | TC118S | $0.058 in the SAWAIZ snapshot | 1.8 A continuous / 2.5 A peak, 1.6 Ω, SOP-8; external current limit needed |
 | H-bridge alternative | DRV8837CDSGR / C191000 | ~$0.13–0.20 at small quantities | 1.8 A, 280 mΩ, 2 × 2 mm WSON, OCP/UVLO/TSD; costs more |

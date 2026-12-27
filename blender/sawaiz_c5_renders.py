@@ -6,7 +6,8 @@ Build with Blender (5.x):
 Geometry: 16 hex modules in one desktop ring, 60 mm housing, 56 mm PCB, 31.1 mm
 2.4 GHz driven/passive patches, 6 mm gap, 307.55 mm module-centre diameter.
 The ESP32-C5 has separate ANT_2G / ANT_5G ports; the added 5.8 GHz patch sits
-on the target-facing face of the passive board.  The magnetic hardware is
+on the target-facing face of the passive board and has two orthogonal feeds
+through a second BGS13SN8 SP3T.  The magnetic hardware is
 shown as concept envelopes: MMC5983MA, H-bridge, three-turn TX coil and
 one-/five-turn pickup loops.  No PCB routing, feed, magnetic calibration or
 dual-band RF validation is implied by these renders.
@@ -158,6 +159,8 @@ def base_meshes(mats):
                         (6 * MM, 0.9 * MM, 6 * MM), mats['silicon'])
     ms['Selector'] = box_mesh('Selector', (18.2 * MM, R + 1.85 * MM, 0),
                               (1.1 * MM, 0.5 * MM, 1.1 * MM), mats['silicon'])
+    ms['Selector5G'] = box_mesh('Selector5G', (18.2 * MM, R + 1.85 * MM, 8.0 * MM),
+                                (1.1 * MM, 0.5 * MM, 1.1 * MM), mats['silicon'])
     ms['USBC'] = box_mesh('USBC', (0, R + 3.25 * MM, -24.0 * MM),
                           (8.94 * MM, 3.3 * MM, 9 * MM), mats['metal'])
     ms['Mag'] = box_mesh('Mag', (0, R + 2.1 * MM, 24.0 * MM),
@@ -167,6 +170,10 @@ def base_meshes(mats):
     y5g = R - (0.035 + GAP + 0.035 + TSP + 0.035) * MM
     ms['Patch5G'] = hex_prism_mesh('Patch5G', 13.0, y5g, y5g + 0.035 * MM,
                                    mats['copper'])
+    # Two orthogonal 5 GHz feed markers at radius 3.3 mm, +/-45 deg.
+    for name, z in (('Feed5GA', 2.33), ('Feed5GB', -2.33)):
+        ms[name] = box_mesh(name, (2.33 * MM, y5g - 0.15 * MM, z * MM),
+                            (0.8 * MM, 0.5 * MM, 0.8 * MM), mats['gold'])
     ycoil = R - (0.035 + GAP + 0.035 + TSP) * MM
     for i, (outer, inner) in enumerate(TX_LOOPS, 1):
         ms['TxCoil%d' % i] = hex_prism_mesh(

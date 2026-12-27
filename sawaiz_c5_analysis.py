@@ -32,6 +32,7 @@ C3_COST = 1.75
 # $3.0236 at 30+.  The 16-node build uses the 10+ tier; the 30+ tier is shown
 # as the lower planning bound.  Verify price/stock before ordering.
 C5_COST = {"ten_plus": 3.3629, "thirty_plus": 3.0236}
+SECOND_SP3T_COST = 0.30
 
 
 def read_cost():
@@ -104,7 +105,8 @@ def main():
     mag_pass = next(r for r in rows if r["Item"] == "Magnetometer passives")
     bridge = next(r for r in rows if r["Item"] == "TC118S candidate")
     bridge_pass = next(r for r in rows if r["Item"] == "Bridge passives")
-    c5_node_cost = {k: per_node - C3_COST + v for k, v in C5_COST.items()}
+    c5_node_cost = {k: per_node - C3_COST + v + SECOND_SP3T_COST
+                    for k, v in C5_COST.items()}
     summary = {
         "status": "SAWAIZ C5 16-node desktop: scalar geometry/planning; no dual-band RF, magnetic or bench validation",
         "source": "SAWAIZ update 27 December 2026; ESP32-C5 datasheet v1.5 and hardware design guide",
@@ -127,11 +129,13 @@ def main():
             "rf_ports": {"ANT_2G_pin": 42, "ANT_5G_pin": 48},
             "band_mode": "separate antennas, time-division multiplexed; not simultaneous",
             "duplexer_alternative": "LFD182G45DCHD481 for one dual-band antenna",
+            "switches": "two BGS13SN8 SP3T switches (0.1-6 GHz), one per antenna port; two orthogonal feed throws plus CAL; the two polarities of each band are sequential",
             "wifi_bandwidth": "802.11n 20/40 MHz; 802.11ax 20 MHz only",
             "raw_iq": "ESP-SDR C5 receive supports 5 GHz; 80..4 MS/s; open path receive-focused",
             "five_g_patch": {
                 "width_across_flats_mm": patch_width(5.8),
                 "centre_frequency_for_size_ghz": 5.8,
+                "polarizations": "two orthogonal slant feeds at radius 3.3 mm, +/-45 deg; selected sequentially (C5 is 1T1R)",
                 "placement": "target-facing centre of passive board, in front of the 2.4 GHz passive patch",
                 "feed_status": "C5 ANT_5G (pin 48) through a 0201 CLC match; feed through the passive stack and 2.4 GHz coexistence are unresolved",
             },
@@ -169,6 +173,7 @@ def main():
             "source_base_64_nodes": per_64,
             "c3_line_in_source": C3_COST,
             "c5_planning_prices": C5_COST,
+            "second_sp3t_estimate": SECOND_SP3T_COST,
             "base_16_nodes_at_source": per_node * N,
             "per_node_with_c5": c5_node_cost,
             "ring16_with_c5": {k: v * N for k, v in c5_node_cost.items()},

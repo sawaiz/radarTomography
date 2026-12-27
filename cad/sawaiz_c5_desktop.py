@@ -8,8 +8,11 @@ two-feed patch stack and full magnetic front end, but:
 * is **16 modules** in one ring: 60 mm module pitch, ~307.55 mm module-centre
   diameter, one ring (no elevation resolution);
 * adds a separate **5.8 GHz patch** at the target-facing centre of the passive
-  board, fed from the C5's dedicated ANT_5G port (pin 48).  The 2.4 GHz path
-  remains on ANT_2G (pin 42) through the BGS13SN8 SP3T.
+  board, fed from the C5's dedicated ANT_5G port (pin 48) through a second
+  BGS13SN8 SP3T.  The 2.4 GHz path remains on ANT_2G (pin 42) through the
+  first SP3T.  Each patch has two orthogonal feed throws plus CAL; the C5
+  has one 1T1R chain, so the two polarities of a band are selected
+  sequentially, not simultaneously.
 
 The C5 has separate ANT_2G/ANT_5G ports.  With two antennas the bands are
 time-division multiplexed, not simultaneous; a diplexer is not used.  The
@@ -45,6 +48,7 @@ N = 16
 BASE = [
     'ActivePcb', 'DrivenPatch', 'PassivePatch', 'PassivePcb',
     'FrontHousing', 'RearHousing', 'C5', 'Selector', 'USBC', 'Patch5G',
+    'Selector5G', 'Feed5GA', 'Feed5GB',
     'Mag', 'HBridge',
     'TxCoil1', 'TxCoil2', 'TxCoil3',
     'RxLoop1Turn', 'RxLoop5Turn1', 'RxLoop5Turn2', 'RxLoop5Turn3',
@@ -112,6 +116,14 @@ def module_commands():
               "params": {"length": 1.1, "width": 0.5, "height": 1.1,
                          "center": [18.2, "Radius + 1.85", 0],
                          "operation": "new", "name": "Selector", "body_name": "Selector"}})
+    # Second wideband BGS13SN8 (0.1-6 GHz) selects the two orthogonal 5 GHz
+    # feeds plus CAL.  It can share SEL1/SEL2 with the 2.4 GHz switch because
+    # the C5's separate ANT_2G/ANT_5G ports are time-division multiplexed.
+    c.append({"command": "solid.box",
+              "params": {"length": 1.1, "width": 0.5, "height": 1.1,
+                         "center": [18.2, "Radius + 1.85", 8.0],
+                         "operation": "new", "name": "Selector5G",
+                         "body_name": "Selector5G"}})
     c.append({"command": "solid.box",
               "params": {"length": 8.94, "width": 3.3, "height": 9,
                          "center": [0, "Radius + 3.25", -24.0],
@@ -122,6 +134,18 @@ def module_commands():
     # The feed/return and 2.4 GHz coexistence are open concept issues.
     prism(c, 'Patch5G', '13 mm',
           'Radius - Copper - Gap - Copper - Tsp - Copper', 'Copper')
+    # First-order dual-feed positions: two orthogonal slant feeds at radius
+    # 3.3 mm and +/-45 deg on the 13 mm 5 GHz patch.  The vertical feed posts
+    # are concept markers, not routed transitions.
+    for i, z in enumerate((2.33, -2.33), 1):
+        c.append({"command": "solid.cylinder",
+                  "params": {"radius": 0.4, "height": 1.0,
+                             "base": [2.33,
+                                      "Radius - Copper - Gap - Copper - Tsp - Copper",
+                                      z],
+                             "axis": [0, 1, 0], "operation": "new",
+                             "name": "Feed5G%s" % chr(64 + i),
+                             "body_name": "Feed5G%s" % chr(64 + i)}})
 
     # Magnetic front end: sensor and bridge on the outward face.
     c.append({"command": "solid.box",
