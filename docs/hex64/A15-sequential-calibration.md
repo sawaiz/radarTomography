@@ -6,6 +6,8 @@ The user selected sequential transmission with a retained reference interface. T
 
 > **Raw-I/Q update (27 December 2026).** [A17](A17-ringlab-iq-software-backlog.md) records the RingLab report of C5 raw receive I/Q through an undocumented capture engine, bounded C5 transmit replay and an RX→TX→RX phase-kit that has passed host tests only. Raw I/Q makes direct phase measurement and software clock/IQ calibration possible, but does not establish phase continuity across a TX/RX turnaround, remove the need for the reference interface, or supply the missing CAL provision. The TX→RX→TX observer test is the go/no-go experiment. Until it produces a stable result, this sequential calibrated plan and its switches/epochs remain the baseline.
 
+> **C3 bench priority (27 December 2026).** The first raw-I/Q firmware test now targets the ESP32-C3. [A18](A18-c3-iq-alignment-firmware.md) implements per-capture pilot phase and shared-reference clock estimation, with a host simulation and a common-pilot two-board experiment to run first. It does not add a C3 transmitter, a shared capture trigger or an absolute timing epoch. The C5 reference interface, windowed phase-per-burst requirement and sequential calibration principles below are unchanged.
+
 ## Reference interface retained in the design
 
 Keep both BGS13SN8 SP3T switches, with H, V and CAL paths per band. Do not replace them with two-throw switches without an equivalent calibration path. CAL injection must have known transfer functions, attenuation and isolation. Specify safe RF levels from actual chip and switch limits before schematic release.

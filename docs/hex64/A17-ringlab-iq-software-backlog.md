@@ -4,6 +4,8 @@
 **Source:** the [RingLab 27 December update](../references/ringlab-update-2026-12-27/RingLab-update.zip), archived byte-for-byte  
 **Status:** planning and test design. The phase-kit has not been applied, compiled or run on SAWAIZ hardware.
 
+> **Follow-up:** the first raw-I/Q firmware implementation now targets the **ESP32-C3**. [A18](A18-c3-iq-alignment-firmware.md) adds an optional ESP-SDR C3 pilot-measurement command, host tests and a two-node clock/phase simulation. It implements the per-capture clock-tracking piece below; phase-continuity experiments and absolute-epoch timing remain open.
+
 > **Capability statement.** The ESP32-C5 receive chain produces digital I/Q, and upstream ESP-SDR work reports raw snapshots of it at up to **80 MS/s** through an **undocumented capture engine**. That is a demonstrated upstream receive capability, but it is not ordinary Wi-Fi CSI, not a stable public SDR API, and not an 80 MHz analogue bandwidth or sustained-throughput guarantee. The update also reports bounded C5 transmit waveform replay and a vendor-test CW path. None of that establishes phase continuity across a TX/RX turnaround or picosecond absolute timing.
 
 ## 1. What this changes

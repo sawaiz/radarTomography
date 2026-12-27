@@ -1,0 +1,606 @@
+{
+  "status": "host simulation only; ESP-IDF target build and physical C3 captures have not been run",
+  "model": {
+    "samples_per_capture": 16380,
+    "sample_rates_msps": [
+      80.0,
+      40.0,
+      16.0
+    ],
+    "lo_nominal_hz": 2412000000.0,
+    "pilot_offset_hz": 1250000.0,
+    "pilot_rf_hz": 2413250000.0,
+    "pilot_counts": 115.0,
+    "test_waveform_rms_counts": 18.0,
+    "noise_counts_per_iq_component_rms": 2.2,
+    "quantization_bits": 10,
+    "test_bandwidth_hz": 4400000.0,
+    "capture_start": "common true start for both nodes in the alignment check; absolute trigger epoch is not estimated by this estimator",
+    "clock_ppm_pairs": [
+      [
+        7.5,
+        -12.5
+      ],
+      [
+        19.0,
+        -17.0
+      ],
+      [
+        -9.0,
+        22.0
+      ],
+      [
+        -24.0,
+        -11.0
+      ]
+    ],
+    "trials": 12
+  },
+  "summary": {
+    "max_abs_clock_error_ppm": 0.001617970899999932,
+    "rms_clock_error_ppm": 0.0006611611680335596,
+    "max_abs_phase_error_rad": 0.004608236491265849,
+    "min_aligned_data_correlation": 0.9849340809595072,
+    "max_aligned_data_correlation": 0.9858815607531994,
+    "min_raw_data_correlation": 0.00024293819642376595,
+    "min_phase_only_data_correlation": 0.9684602781115079,
+    "max_phase_only_data_correlation": 0.9846318470495588,
+    "max_relative_clock_error_ppm": 0.0024591533900026968,
+    "max_relative_timing_error_across_capture_ns": 0.0005021283828211756,
+    "max_residual_pilot_phase_deg": 0.23480312404985887
+  },
+  "trials": [
+    {
+      "rate_msps": 80.0,
+      "samples": 16380,
+      "seed": 101,
+      "nominal_capture_us": 204.75,
+      "clock_ppm_true": {
+        "A": 7.5,
+        "B": -12.5
+      },
+      "clock_ppm_est": {
+        "A": 7.50084118249,
+        "B": -12.5016179709
+      },
+      "clock_ppm_error": {
+        "A": 0.000841182490000314,
+        "B": -0.001617970899999932
+      },
+      "phase_error_rad": {
+        "A": 0.003685488966590711,
+        "B": -0.004608236491265849
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": -18101.2692089,
+          "phase_rms_rad": 0.0109173995531,
+          "freq_stderr_hz": 4.21585100854,
+          "snr_db": 14.479804749
+        },
+        "B": {
+          "freq_offset_hz": 30169.906741,
+          "phase_rms_rad": 0.0079533721264,
+          "freq_stderr_hz": 3.07126543617,
+          "snr_db": 10.6918761656
+        }
+      },
+      "raw_data_correlation": 0.03783894103361669,
+      "phase_only_data_correlation": 0.984391242789056,
+      "aligned_data_correlation": 0.9849340809595072,
+      "aligned_full_correlation": 0.9996346161538171,
+      "aligned_rms_error_over_a_rms": 0.02733719893989848,
+      "residual_pilot_phase_deg": -0.23480312404985887,
+      "relative_clock_error_ppm": -0.0024591533900026968,
+      "relative_timing_error_across_capture_ns": 0.0005021283828211756,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 204.1875
+    },
+    {
+      "rate_msps": 80.0,
+      "samples": 16380,
+      "seed": 211,
+      "nominal_capture_us": 204.75,
+      "clock_ppm_true": {
+        "A": 19.0,
+        "B": -17.0
+      },
+      "clock_ppm_est": {
+        "A": 18.9986840041,
+        "B": -16.9991092005
+      },
+      "clock_ppm_error": {
+        "A": -0.0013159959000006438,
+        "B": 0.0008907994999987068
+      },
+      "phase_error_rad": {
+        "A": -0.0009168380772188733,
+        "B": 0.00025262550195170874
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": -45847.7031268,
+          "phase_rms_rad": 0.00815386281857,
+          "freq_stderr_hz": 3.14868670143,
+          "snr_db": 8.2959301622
+        },
+        "B": {
+          "freq_offset_hz": 41023.7976462,
+          "phase_rms_rad": 0.00623580355586,
+          "freq_stderr_hz": 2.40801104531,
+          "snr_db": 9.25046842908
+        }
+      },
+      "raw_data_correlation": 0.051919904562106184,
+      "phase_only_data_correlation": 0.9836296302719327,
+      "aligned_data_correlation": 0.9854230079430739,
+      "aligned_full_correlation": 0.9996464651302722,
+      "aligned_rms_error_over_a_rms": 0.026699983392992854,
+      "residual_pilot_phase_deg": -0.1371527295118812,
+      "relative_clock_error_ppm": 0.0022067954000019245,
+      "relative_timing_error_across_capture_ns": 0.00045060003573789295,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 204.1875
+    },
+    {
+      "rate_msps": 80.0,
+      "samples": 16380,
+      "seed": 307,
+      "nominal_capture_us": 204.75,
+      "clock_ppm_true": {
+        "A": -9.0,
+        "B": 22.0
+      },
+      "clock_ppm_est": {
+        "A": -9.00074515066,
+        "B": 22.0002362101
+      },
+      "clock_ppm_error": {
+        "A": -0.0007451506600002489,
+        "B": 0.000236210099998857
+      },
+      "phase_error_rad": {
+        "A": -6.284474080904403,
+        "B": -0.0007038611633056746
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": 21721.2437422,
+          "phase_rms_rad": 0.00949334229261,
+          "freq_stderr_hz": 3.66593862247,
+          "snr_db": 12.9552628696
+        },
+        "B": {
+          "freq_offset_hz": -53090.9020217,
+          "phase_rms_rad": 0.0175980597825,
+          "freq_stderr_hz": 6.79564741781,
+          "snr_db": 7.17964713612
+        }
+      },
+      "raw_data_correlation": 0.03154984199155957,
+      "phase_only_data_correlation": 0.9841406817578819,
+      "aligned_data_correlation": 0.985456149584682,
+      "aligned_full_correlation": 0.9996467079551654,
+      "aligned_rms_error_over_a_rms": 0.026600111100356115,
+      "residual_pilot_phase_deg": -0.05118381703517681,
+      "relative_clock_error_ppm": 0.0009813607599958745,
+      "relative_timing_error_across_capture_ns": 0.00020038160018165762,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 204.1875
+    },
+    {
+      "rate_msps": 80.0,
+      "samples": 16380,
+      "seed": 401,
+      "nominal_capture_us": 204.75,
+      "clock_ppm_true": {
+        "A": -24.0,
+        "B": -11.0
+      },
+      "clock_ppm_est": {
+        "A": -24.0009617945,
+        "B": -11.000909822
+      },
+      "clock_ppm_error": {
+        "A": -0.0009617945000002237,
+        "B": -0.0009098220000005597
+      },
+      "phase_error_rad": {
+        "A": -6.285130414265845,
+        "B": -6.284910225949246
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": 57921.7112274,
+          "phase_rms_rad": 0.0210610747424,
+          "freq_stderr_hz": 8.13292146739,
+          "snr_db": 6.48708807876
+        },
+        "B": {
+          "freq_offset_hz": 26548.2376828,
+          "phase_rms_rad": 0.0175086087304,
+          "freq_stderr_hz": 6.76110509788,
+          "snr_db": 12.0139446585
+        }
+      },
+      "raw_data_correlation": 0.07709074220007156,
+      "phase_only_data_correlation": 0.9846318470495588,
+      "aligned_data_correlation": 0.9856939837830272,
+      "aligned_full_correlation": 0.9996525237055321,
+      "aligned_rms_error_over_a_rms": 0.026361572368896153,
+      "residual_pilot_phase_deg": 0.0022847447435173883,
+      "relative_clock_error_ppm": 5.197250000191797e-05,
+      "relative_timing_error_across_capture_ns": 1.061278450039165e-05,
+      "comparison_samples": 16337,
+      "comparison_duration_us": 204.20000000000002
+    },
+    {
+      "rate_msps": 40.0,
+      "samples": 16380,
+      "seed": 101,
+      "nominal_capture_us": 409.5,
+      "clock_ppm_true": {
+        "A": 7.5,
+        "B": -12.5
+      },
+      "clock_ppm_est": {
+        "A": 7.49978794669,
+        "B": -12.4995350791
+      },
+      "clock_ppm_error": {
+        "A": -0.00021205331000029304,
+        "B": 0.0004649209000007204
+      },
+      "phase_error_rad": {
+        "A": -6.283870445936803,
+        "B": -6.281776553073027
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": -18098.7275257,
+          "phase_rms_rad": 0.00986136922196,
+          "freq_stderr_hz": 1.33262723192,
+          "snr_db": 13.6803087645
+        },
+        "B": {
+          "freq_offset_hz": 30164.8800765,
+          "phase_rms_rad": 0.0143973929029,
+          "freq_stderr_hz": 1.94560789878,
+          "snr_db": 11.2518758052
+        }
+      },
+      "raw_data_correlation": 0.015038757795329594,
+      "phase_only_data_correlation": 0.9843033255053489,
+      "aligned_data_correlation": 0.9854756495707594,
+      "aligned_full_correlation": 0.9996473480945351,
+      "aligned_rms_error_over_a_rms": 0.026558484782924278,
+      "residual_pilot_phase_deg": 0.003764282983995912,
+      "relative_clock_error_ppm": 0.0006769742100001786,
+      "relative_timing_error_across_capture_ns": 0.00027645934300882295,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 408.375
+    },
+    {
+      "rate_msps": 40.0,
+      "samples": 16380,
+      "seed": 211,
+      "nominal_capture_us": 409.5,
+      "clock_ppm_true": {
+        "A": 19.0,
+        "B": -17.0
+      },
+      "clock_ppm_est": {
+        "A": 19.0002651161,
+        "B": -17.0002425219
+      },
+      "clock_ppm_error": {
+        "A": 0.00026511609999957386,
+        "B": -0.00024252189999884877
+      },
+      "phase_error_rad": {
+        "A": -0.00025512620123158136,
+        "B": 6.283528443964725
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": -45851.5186005,
+          "phase_rms_rad": 0.0195079381517,
+          "freq_stderr_hz": 2.63622718453,
+          "snr_db": 8.35747356123
+        },
+        "B": {
+          "freq_offset_hz": 41026.5327269,
+          "phase_rms_rad": 0.0188378989742,
+          "freq_stderr_hz": 2.54568068592,
+          "snr_db": 9.19063453078
+        }
+      },
+      "raw_data_correlation": 0.018970151125274493,
+      "phase_only_data_correlation": 0.9830832463026162,
+      "aligned_data_correlation": 0.9857821780256588,
+      "aligned_full_correlation": 0.9996545145964713,
+      "aligned_rms_error_over_a_rms": 0.026356604951779803,
+      "residual_pilot_phase_deg": 0.11066236180998207,
+      "relative_clock_error_ppm": -0.0005076380000019099,
+      "relative_timing_error_across_capture_ns": 0.00020730666825077994,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 408.375
+    },
+    {
+      "rate_msps": 40.0,
+      "samples": 16380,
+      "seed": 307,
+      "nominal_capture_us": 409.5,
+      "clock_ppm_true": {
+        "A": -9.0,
+        "B": 22.0
+      },
+      "clock_ppm_est": {
+        "A": -8.99979941661,
+        "B": 22.0002471929
+      },
+      "clock_ppm_error": {
+        "A": 0.00020058339000073033,
+        "B": 0.00024719290000163596
+      },
+      "phase_error_rad": {
+        "A": 0.0006446487480853413,
+        "B": 0.00078201133683619
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": 21718.9614084,
+          "phase_rms_rad": 0.0135522388173,
+          "freq_stderr_hz": 1.83139704993,
+          "snr_db": 13.0101259238
+        },
+        "B": {
+          "freq_offset_hz": -53090.9285248,
+          "phase_rms_rad": 0.0248736843687,
+          "freq_stderr_hz": 3.36133334041,
+          "snr_db": 7.16334340863
+        }
+      },
+      "raw_data_correlation": 0.031084128863712007,
+      "phase_only_data_correlation": 0.9833418565467921,
+      "aligned_data_correlation": 0.9856163796284269,
+      "aligned_full_correlation": 0.9996514553233552,
+      "aligned_rms_error_over_a_rms": 0.026402992424168437,
+      "residual_pilot_phase_deg": 0.006347320548776462,
+      "relative_clock_error_ppm": 4.660951000021651e-05,
+      "relative_timing_error_across_capture_ns": 1.9034158646338418e-05,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 408.375
+    },
+    {
+      "rate_msps": 40.0,
+      "samples": 16380,
+      "seed": 401,
+      "nominal_capture_us": 409.5,
+      "clock_ppm_true": {
+        "A": -24.0,
+        "B": -11.0
+      },
+      "clock_ppm_est": {
+        "A": -24.00124085,
+        "B": -11.000470859
+      },
+      "clock_ppm_error": {
+        "A": -0.0012408499999985168,
+        "B": -0.00047085899999999015
+      },
+      "phase_error_rad": {
+        "A": -0.00419828205955497,
+        "B": -6.284851163315089
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": 57922.3846903,
+          "phase_rms_rad": 0.0183587812623,
+          "freq_stderr_hz": 2.48093457453,
+          "snr_db": 6.46331806771
+        },
+        "B": {
+          "freq_offset_hz": 26547.1783319,
+          "phase_rms_rad": 0.014002971852,
+          "freq_stderr_hz": 1.89230736602,
+          "snr_db": 11.9880733001
+        }
+      },
+      "raw_data_correlation": 0.009642705727953248,
+      "phase_only_data_correlation": 0.9845523781266724,
+      "aligned_data_correlation": 0.9858045013973804,
+      "aligned_full_correlation": 0.9996563997653226,
+      "aligned_rms_error_over_a_rms": 0.026213390735067562,
+      "residual_pilot_phase_deg": 0.012922750543955194,
+      "relative_clock_error_ppm": 0.0007699909999984582,
+      "relative_timing_error_across_capture_ns": 0.0003144643243993703,
+      "comparison_samples": 16337,
+      "comparison_duration_us": 408.40000000000003
+    },
+    {
+      "rate_msps": 16.0,
+      "samples": 16380,
+      "seed": 101,
+      "nominal_capture_us": 1023.7499999999999,
+      "clock_ppm_true": {
+        "A": 7.5,
+        "B": -12.5
+      },
+      "clock_ppm_est": {
+        "A": 7.5000286443,
+        "B": -12.4999615039
+      },
+      "clock_ppm_error": {
+        "A": 2.8644300000379985e-05,
+        "B": 3.849610000017378e-05
+      },
+      "phase_error_rad": {
+        "A": 6.283387750535965,
+        "B": 6.283453700413432
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": -18099.3083805,
+          "phase_rms_rad": 0.0175039317163,
+          "freq_stderr_hz": 0.594825080764,
+          "snr_db": 13.7173637147
+        },
+        "B": {
+          "freq_offset_hz": 30165.9091719,
+          "phase_rms_rad": 0.0131340847583,
+          "freq_stderr_hz": 0.446327325411,
+          "snr_db": 11.2376641619
+        }
+      },
+      "raw_data_correlation": 0.005669897402500817,
+      "phase_only_data_correlation": 0.9798142623601253,
+      "aligned_data_correlation": 0.9852223402390569,
+      "aligned_full_correlation": 0.9996416055416346,
+      "aligned_rms_error_over_a_rms": 0.026770711723237434,
+      "residual_pilot_phase_deg": -0.006036565110160011,
+      "relative_clock_error_ppm": 9.851799999166695e-06,
+      "relative_timing_error_across_capture_ns": 1.005807206164925e-05,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 1020.9375000000001
+    },
+    {
+      "rate_msps": 16.0,
+      "samples": 16380,
+      "seed": 211,
+      "nominal_capture_us": 1023.7499999999999,
+      "clock_ppm_true": {
+        "A": 19.0,
+        "B": -17.0
+      },
+      "clock_ppm_est": {
+        "A": 18.9999152928,
+        "B": -16.9998929885
+      },
+      "clock_ppm_error": {
+        "A": -8.470719999920107e-05,
+        "B": 0.00010701149999903237
+      },
+      "phase_error_rad": {
+        "A": -0.0004883478366934924,
+        "B": 0.0009053887113319448
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": -45850.6744215,
+          "phase_rms_rad": 0.012476905703,
+          "freq_stderr_hz": 0.423994823722,
+          "snr_db": 8.35929539452
+        },
+        "B": {
+          "freq_offset_hz": 41025.6891867,
+          "phase_rms_rad": 0.0170257877947,
+          "freq_stderr_hz": 0.578576617194,
+          "snr_db": 9.18034764347
+        }
+      },
+      "raw_data_correlation": 0.00024293819642376595,
+      "phase_only_data_correlation": 0.9684602781115079,
+      "aligned_data_correlation": 0.9858815607531994,
+      "aligned_full_correlation": 0.9996572681028939,
+      "aligned_rms_error_over_a_rms": 0.026179487181789973,
+      "residual_pilot_phase_deg": 0.009346223536444173,
+      "relative_clock_error_ppm": 0.0001917187000043748,
+      "relative_timing_error_across_capture_ns": 0.0001957328102857164,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 1020.9375000000001
+    },
+    {
+      "rate_msps": 16.0,
+      "samples": 16380,
+      "seed": 307,
+      "nominal_capture_us": 1023.7499999999999,
+      "clock_ppm_true": {
+        "A": -9.0,
+        "B": 22.0
+      },
+      "clock_ppm_est": {
+        "A": -8.99996007106,
+        "B": 22.0000051586
+      },
+      "clock_ppm_error": {
+        "A": 3.992893999971159e-05,
+        "B": 5.158600000498836e-06
+      },
+      "phase_error_rad": {
+        "A": 0.00026674552723493505,
+        "B": -0.000228575424642663
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": 21719.3491148,
+          "phase_rms_rad": 0.0128924981242,
+          "freq_stderr_hz": 0.438117639068,
+          "snr_db": 12.9575787309
+        },
+        "B": {
+          "freq_offset_hz": -53090.3444612,
+          "phase_rms_rad": 0.0200630723554,
+          "freq_stderr_hz": 0.681790744364,
+          "snr_db": 7.19696438327
+        }
+      },
+      "raw_data_correlation": 0.002248228241072809,
+      "phase_only_data_correlation": 0.9734103831827782,
+      "aligned_data_correlation": 0.9854135945310695,
+      "aligned_full_correlation": 0.9996464111022414,
+      "aligned_rms_error_over_a_rms": 0.02659174738887565,
+      "residual_pilot_phase_deg": -0.008842946716260845,
+      "relative_clock_error_ppm": -3.477034000212145e-05,
+      "relative_timing_error_across_capture_ns": 3.549834399591587e-05,
+      "comparison_samples": 16336,
+      "comparison_duration_us": 1020.9375000000001
+    },
+    {
+      "rate_msps": 16.0,
+      "samples": 16380,
+      "seed": 401,
+      "nominal_capture_us": 1023.7499999999999,
+      "clock_ppm_true": {
+        "A": -24.0,
+        "B": -11.0
+      },
+      "clock_ppm_est": {
+        "A": -23.9999802128,
+        "B": -10.9999746259
+      },
+      "clock_ppm_error": {
+        "A": 1.9787199999399263e-05,
+        "B": 2.5374099999808664e-05
+      },
+      "phase_error_rad": {
+        "A": 0.00017443795852045696,
+        "B": 0.0003842397528395214
+      },
+      "estimator": {
+        "A": {
+          "freq_offset_hz": 57919.3423115,
+          "phase_rms_rad": 0.0116915514066,
+          "freq_stderr_hz": 0.397306623586,
+          "snr_db": 6.4572651431
+        },
+        "B": {
+          "freq_offset_hz": 26545.9807711,
+          "phase_rms_rad": 0.00893557093144,
+          "freq_stderr_hz": 0.303651875882,
+          "snr_db": 11.9783351277
+        }
+      },
+      "raw_data_correlation": 0.005491167456888654,
+      "phase_only_data_correlation": 0.9826377241146076,
+      "aligned_data_correlation": 0.9856705690395922,
+      "aligned_full_correlation": 0.9996532317755383,
+      "aligned_rms_error_over_a_rms": 0.02633755667211876,
+      "residual_pilot_phase_deg": 0.0030832080494169493,
+      "relative_clock_error_ppm": 5.586900000181176e-06,
+      "relative_timing_error_across_capture_ns": 5.704224900184981e-06,
+      "comparison_samples": 16337,
+      "comparison_duration_us": 1021.0
+    }
+  ]
+}

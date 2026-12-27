@@ -21,6 +21,7 @@ Commands start at the repository root. The completed P0 studies used Python 3.13
 | `python cad/sawaiz_c5_60_desktop.py detail` / `ring` | Builds the selected A16 60/64 module and 16-node ring SolidCraft files |
 | `python checks_sawaiz_c5_60.py` | Checks the selected A16 CAD parameters, module bodies, ring pattern, carriers/coils, renders and geometry links |
 | `python checks_ringlab_update.py` | Checks the 27 December RingLab archive digest, unchanged phase-kit files, A17 capability caveats and documentation links |
+| `python checks_c3_iq_align.py` | Compiles the C3 IQ estimator/command host tests, exercises the serial capture client with a fake port, checks patch provenance and validates the C3 clock/phase simulation results |
 | `python interferometry.py` | Phase slope, simultaneous pilot cancellation and two-tone power mixing |
 | `python report.py` | Checks channel indices, complex subtraction, normalization, saved empty/loaded grids and pulse timestamps, then rebuilds figures |
 | `python drawings.py` | Recreates the dimensioned drawing from the saved geometry |

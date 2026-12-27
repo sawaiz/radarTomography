@@ -18,6 +18,10 @@ cad/hex_geometry.dat
 /logs/*.zip
 /RingLab-P0.zip
 /study/P0/
+/results/c3_iq_align/*.raw
+/results/c3_iq_align/*.iq.npy
+/results/c3_iq_align/*.json
+!/results/c3_iq_align/summary.json
 /results/c3_32*.npz
 /results/c3_8_*.npz
 /tmp/

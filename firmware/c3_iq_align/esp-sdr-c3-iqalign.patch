@@ -1,0 +1,565 @@
+diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
+index bb82010..cc200db 100644
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -9,6 +9,10 @@ if(NOT IDF_TARGET IN_LIST esp_sdr_supported_targets)
+ endif()
+ 
+ option(SAMPLE_RATE_PROBE "Build volatile hardware sample-rate diagnostics (never package)" OFF)
++option(SAWAIZ_C3_IQALIGN "Build C3 IQ pilot phase-alignment diagnostic (never package)" OFF)
++if(SAWAIZ_C3_IQALIGN AND NOT IDF_TARGET STREQUAL "esp32c3")
++    message(FATAL_ERROR "SAWAIZ_C3_IQALIGN is only supported on esp32c3")
++endif()
+ 
+ set(target_dir "targets/${IDF_TARGET}")
+ set(target_includes "${target_dir}")
+@@ -18,6 +22,9 @@ if(IDF_TARGET STREQUAL "esp32s31")
+ endif()
+ set(receiver "${target_dir}/receiver.c")
+ set(sources "common/burst_serial.c" "common/burst_gpio.c" "common/burst_version.c" "common/spectrum_stats.c" "common/rx_recalibration.c" "common/rx_calibration_state.c")
++if(SAWAIZ_C3_IQALIGN)
++    list(APPEND sources "common/sawaiz_iq_align.c")
++endif()
+ set(dependencies esp_driver_gpio esp_hw_support esp_phy esp_wifi nvs_flash esp_timer esp_driver_uart esp-dsp)
+ option(RING_PROBE "Build bounded experimental ring diagnostics (never package)" OFF)
+ if(IDF_TARGET STREQUAL "esp32c61" OR IDF_TARGET STREQUAL "esp32c6")
+@@ -96,6 +103,9 @@ foreach(probe IN LISTS probes)
+         target_compile_definitions(${COMPONENT_LIB} PRIVATE "${probe}=1")
+     endif()
+ endforeach()
++if(SAWAIZ_C3_IQALIGN)
++    target_compile_definitions(${COMPONENT_LIB} PRIVATE SAWAIZ_C3_IQALIGN=1)
++endif()
+ 
+ if(IDF_TARGET STREQUAL "esp32c5")
+     target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=phy_chip_set_chan_ana")
+diff --git a/main/common/sawaiz_iq_align.c b/main/common/sawaiz_iq_align.c
+new file mode 100644
+index 0000000..6e5df53
+--- /dev/null
++++ b/main/common/sawaiz_iq_align.c
+@@ -0,0 +1,257 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#include "sawaiz_iq_align.h"
++
++#include <math.h>
++#include <string.h>
++
++#define SAWAIZ_PI 3.14159265358979323846264338327950288
++#define SAWAIZ_MAX_BLOCKS 256u
++
++static int sign_extend_10(unsigned value)
++{
++    value &= 0x3ffu;
++    return (value & 0x200u) ? (int)value - 1024 : (int)value;
++}
++
++void sawaiz_iq_align_decode_sample(uint32_t word, int *i, int *q)
++{
++    if (!i || !q)
++        return;
++    *i = sign_extend_10(word);
++    *q = -sign_extend_10(word >> 10);
++}
++
++const char *sawaiz_iq_align_status_name(sawaiz_iq_align_status_t status)
++{
++    switch (status) {
++    case SAWAIZ_IQ_ALIGN_OK:
++        return "ok";
++    case SAWAIZ_IQ_ALIGN_E_ARG:
++        return "arg";
++    case SAWAIZ_IQ_ALIGN_E_SAMPLES:
++        return "samples";
++    case SAWAIZ_IQ_ALIGN_E_PILOT:
++        return "pilot";
++    case SAWAIZ_IQ_ALIGN_E_GAIN_CHANGED:
++        return "gain_changed";
++    case SAWAIZ_IQ_ALIGN_E_NO_CARRIER:
++        return "no_carrier";
++    case SAWAIZ_IQ_ALIGN_E_WEAK:
++        return "weak";
++    case SAWAIZ_IQ_ALIGN_E_ALIAS:
++        return "alias";
++    }
++    return "unknown";
++}
++
++double sawaiz_iq_align_clock_ppm(double freq_offset_hz, double pilot_rf_hz)
++{
++    if (!isfinite(freq_offset_hz) || !isfinite(pilot_rf_hz) ||
++        pilot_rf_hz <= 0.0 || pilot_rf_hz + freq_offset_hz <= 0.0)
++        return NAN;
++    return 1e6 * (-freq_offset_hz / (pilot_rf_hz + freq_offset_hz));
++}
++
++static double wrap_pi(double angle)
++{
++    if (!isfinite(angle))
++        return angle;
++    angle = fmod(angle + SAWAIZ_PI, 2.0 * SAWAIZ_PI);
++    if (angle < 0.0)
++        angle += 2.0 * SAWAIZ_PI;
++    return angle - SAWAIZ_PI;
++}
++
++static int configured_block_length(unsigned samples, double fs)
++{
++    /* About 4 us keeps a +/-100 kHz residual comfortably inside the
++     * adjacent-block unwrap range. At least 16 blocks are retained. */
++    double wanted = fs * 4e-6;
++    unsigned block = wanted > 1.0 ? (unsigned)(wanted + 0.5) : 1u;
++    unsigned by_count = samples / 16u;
++    if (block > by_count)
++        block = by_count;
++    if (block < 32u)
++        block = 32u;
++    if (block > samples / 8u)
++        block = samples / 8u;
++    return (int)block;
++}
++
++sawaiz_iq_align_status_t sawaiz_iq_align_estimate(
++    const uint32_t *words,
++    unsigned samples,
++    const sawaiz_iq_align_config_t *config,
++    sawaiz_iq_align_result_t *out)
++{
++    if (!out)
++        return SAWAIZ_IQ_ALIGN_E_ARG;
++    memset(out, 0, sizeof(*out));
++    out->clock_scale_ppm = NAN;
++    out->gain_index = 0xffffffffu;
++    if (!words || !config || !isfinite(config->sample_rate_hz) ||
++        config->sample_rate_hz <= 0.0 || !isfinite(config->pilot_offset_hz) ||
++        !isfinite(config->pilot_rf_hz) || config->pilot_rf_hz < 0.0)
++        return SAWAIZ_IQ_ALIGN_E_ARG;
++    if (samples < SAWAIZ_IQ_ALIGN_MIN_SAMPLES ||
++        samples > SAWAIZ_IQ_ALIGN_MAX_SAMPLES)
++        return SAWAIZ_IQ_ALIGN_E_SAMPLES;
++    double abs_pilot = fabs(config->pilot_offset_hz);
++    if (abs_pilot < SAWAIZ_IQ_ALIGN_MIN_ABS_PILOT_HZ ||
++        abs_pilot > SAWAIZ_IQ_ALIGN_MAX_ABS_PILOT_HZ ||
++        abs_pilot > 0.45 * config->sample_rate_hz)
++        return SAWAIZ_IQ_ALIGN_E_PILOT;
++    if (config->pilot_rf_hz > 0.0 && config->pilot_rf_hz <= abs_pilot)
++        return SAWAIZ_IQ_ALIGN_E_PILOT;
++
++    out->samples = samples;
++    out->block_length = (unsigned)configured_block_length(
++        samples, config->sample_rate_hz);
++    if (out->block_length < 16u) {
++        memset(out, 0, sizeof(*out));
++        return SAWAIZ_IQ_ALIGN_E_ARG;
++    }
++    out->blocks = samples / out->block_length;
++    if (out->blocks < 8u || out->blocks > SAWAIZ_MAX_BLOCKS) {
++        memset(out, 0, sizeof(*out));
++        return SAWAIZ_IQ_ALIGN_E_SAMPLES;
++    }
++
++    const unsigned b = out->block_length;
++    const double fs = config->sample_rate_hz;
++    const double pilot = config->pilot_offset_hz;
++    const double step = -2.0 * SAWAIZ_PI * pilot / fs;
++    const double step_cos = cos(step);
++    const double step_sin = sin(step);
++    double phase[SAWAIZ_MAX_BLOCKS];
++    double mean_corr = 0.0;
++    double total_power = 0.0;
++    unsigned gain_changes = 0;
++    unsigned clipped_samples = 0;
++    unsigned gain_index = (words[0] >> 20) & 0xffu;
++    double global_i = 0.0, global_q = 0.0;
++
++    for (unsigned j = 0; j < samples; ++j) {
++        unsigned gain = (words[j] >> 20) & 0xffu;
++        if (gain != gain_index)
++            ++gain_changes;
++        int i, q;
++        sawaiz_iq_align_decode_sample(words[j], &i, &q);
++        global_i += i;
++        global_q += q;
++        if (i <= -512 || i >= 511 || q <= -512 || q >= 511)
++            ++clipped_samples;
++    }
++    out->gain_index = gain_index;
++    out->gain_changes = gain_changes;
++    out->gain_changed = gain_changes != 0;
++    out->clipped_samples = clipped_samples;
++    out->clipped = clipped_samples != 0;
++    if (gain_changes)
++        return SAWAIZ_IQ_ALIGN_E_GAIN_CHANGED;
++    const double mean_i = global_i / (double)samples;
++    const double mean_q = global_q / (double)samples;
++
++    for (unsigned m = 0; m < out->blocks; ++m) {
++        const unsigned start = m * b;
++        const long double theta =
++            -2.0L * (long double)SAWAIZ_PI * (long double)pilot *
++            (long double)start / (long double)fs;
++        double wr = cos((double)theta);
++        double wi = sin((double)theta);
++        double cr = 0.0, ci = 0.0;
++        for (unsigned j = 0; j < b; ++j) {
++            int i, q;
++            sawaiz_iq_align_decode_sample(words[start + j], &i, &q);
++            const double zi = (double)i - mean_i;
++            const double zq = (double)q - mean_q;
++            total_power += zi * zi + zq * zq;
++            cr += zi * wr - zq * wi;
++            ci += zi * wi + zq * wr;
++            const double next_r = wr * step_cos - wi * step_sin;
++            const double next_i = wr * step_sin + wi * step_cos;
++            wr = next_r;
++            wi = next_i;
++        }
++        phase[m] = atan2(ci, cr);
++        const double magnitude = hypot(cr, ci);
++        mean_corr += magnitude;
++        if (!isfinite(phase[m]) || !isfinite(magnitude)) {
++            memset(out, 0, sizeof(*out));
++            return SAWAIZ_IQ_ALIGN_E_NO_CARRIER;
++        }
++    }
++    total_power /= (double)(b * out->blocks);
++
++    double max_step = 0.0;
++    for (unsigned m = 1; m < out->blocks; ++m) {
++        double delta = wrap_pi(phase[m] - phase[m - 1]);
++        if (fabs(delta) > max_step)
++            max_step = fabs(delta);
++        phase[m] = phase[m - 1] + delta;
++    }
++    out->max_step_rad = max_step;
++    out->alias_suspect = max_step > 0.75 * SAWAIZ_PI;
++    if (out->alias_suspect)
++        return SAWAIZ_IQ_ALIGN_E_ALIAS;
++
++    double sx = 0.0, sy = 0.0, sxx = 0.0, sxy = 0.0;
++    for (unsigned m = 0; m < out->blocks; ++m) {
++        double t = ((double)m * b + 0.5 * ((double)b - 1.0)) / fs;
++        sx += t;
++        sy += phase[m];
++        sxx += t * t;
++        sxy += t * phase[m];
++    }
++    const double n = (double)out->blocks;
++    const double denom = n * sxx - sx * sx;
++    if (!(denom > 0.0) || !isfinite(denom)) {
++        memset(out, 0, sizeof(*out));
++        return SAWAIZ_IQ_ALIGN_E_NO_CARRIER;
++    }
++    const double slope = (n * sxy - sx * sy) / denom;
++    const double intercept = (sy - slope * sx) / n;
++    double rss = 0.0;
++    for (unsigned m = 0; m < out->blocks; ++m) {
++        double t = ((double)m * b + 0.5 * ((double)b - 1.0)) / fs;
++        double residual = phase[m] - (intercept + slope * t);
++        rss += residual * residual;
++    }
++    const double residual_variance =
++        out->blocks > 2 ? rss / (double)(out->blocks - 2) : 0.0;
++    const double t_center = sx / n;
++    double tss = 0.0;
++    for (unsigned m = 0; m < out->blocks; ++m) {
++        double t = ((double)m * b + 0.5 * ((double)b - 1.0)) / fs;
++        double d = t - t_center;
++        tss += d * d;
++    }
++    out->phase_rad = wrap_pi(intercept);
++    out->freq_offset_hz = slope / (2.0 * SAWAIZ_PI);
++    out->phase_rms_rad = sqrt(rss / n);
++    out->freq_stderr_hz =
++        tss > 0.0 ? sqrt(residual_variance / tss) / (2.0 * SAWAIZ_PI) : 0.0;
++    out->clock_scale_ppm =
++        config->pilot_rf_hz > 0.0
++            ? sawaiz_iq_align_clock_ppm(out->freq_offset_hz,
++                                       config->pilot_rf_hz)
++            : NAN;
++
++    mean_corr /= n;
++    const double amplitude = mean_corr / b;
++    const double signal_power = amplitude * amplitude;
++    double noise_power = total_power - signal_power;
++    if (!isfinite(mean_corr) || !(amplitude > 0.0) ||
++        !isfinite(total_power)) {
++        memset(out, 0, sizeof(*out));
++        return SAWAIZ_IQ_ALIGN_E_NO_CARRIER;
++    }
++    if (noise_power < total_power * 1e-15)
++        noise_power = total_power * 1e-15;
++    const double snr_db = 10.0 * log10(signal_power / noise_power);
++    out->snr_db = isfinite(snr_db) ? (snr_db > 300.0 ? 300.0 : snr_db)
++                                   : 300.0;
++    if (out->snr_db < 0.0)
++        return SAWAIZ_IQ_ALIGN_E_WEAK;
++    return SAWAIZ_IQ_ALIGN_OK;
++}
+diff --git a/main/common/sawaiz_iq_align.h b/main/common/sawaiz_iq_align.h
+new file mode 100644
+index 0000000..ada15d5
+--- /dev/null
++++ b/main/common/sawaiz_iq_align.h
+@@ -0,0 +1,74 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++/*
++ * SAWAIZ C3 IQ pilot estimator.
++ *
++ * Portable C core shared by the ESP32-C3 diagnostic firmware and the host
++ * simulation. It measures a known CW pilot in an ESP-SDR raw C3 capture and
++ * reports the phase at sample zero plus the residual frequency/clock error.
++ * It is not a packet receiver, a decoder, or a line-rate streaming path.
++ */
++#pragma once
++
++#include <stdbool.h>
++#include <stdint.h>
++
++#define SAWAIZ_IQ_ALIGN_MIN_SAMPLES 512u
++#define SAWAIZ_IQ_ALIGN_MAX_SAMPLES 16380u
++#define SAWAIZ_IQ_ALIGN_MIN_ABS_PILOT_HZ 100000.0
++#define SAWAIZ_IQ_ALIGN_MAX_ABS_PILOT_HZ 5000000.0
++
++typedef enum {
++    SAWAIZ_IQ_ALIGN_OK = 0,
++    SAWAIZ_IQ_ALIGN_E_ARG,
++    SAWAIZ_IQ_ALIGN_E_SAMPLES,
++    SAWAIZ_IQ_ALIGN_E_PILOT,
++    SAWAIZ_IQ_ALIGN_E_GAIN_CHANGED,
++    SAWAIZ_IQ_ALIGN_E_NO_CARRIER,
++    SAWAIZ_IQ_ALIGN_E_WEAK,
++    SAWAIZ_IQ_ALIGN_E_ALIAS,
++} sawaiz_iq_align_status_t;
++
++typedef struct {
++    unsigned samples;
++    double sample_rate_hz;   /* Nominal rate used to number the samples. */
++    double pilot_offset_hz;  /* Signed nominal baseband pilot offset. */
++    double pilot_rf_hz;      /* Known absolute pilot frequency, or 0 if unknown. */
++} sawaiz_iq_align_config_t;
++
++typedef struct {
++    bool gain_changed;
++    bool clipped;
++    bool alias_suspect;
++    unsigned samples;
++    unsigned blocks;
++    unsigned block_length;
++    unsigned clipped_samples;
++    unsigned gain_changes;
++    unsigned gain_index;
++    double phase_rad;        /* Pilot phase at sample zero, wrapped to [-pi, pi]. */
++    double freq_offset_hz;   /* Residual in nominal time, relative to pilot_offset_hz. */
++    double phase_rms_rad;    /* Residual of the unwrapped block-phase fit. */
++    double freq_stderr_hz;   /* Formal 1-sigma slope uncertainty. */
++    double snr_db;           /* Pilot power / residual power, capped at 300 dB. */
++    double clock_scale_ppm;  /* -freq_offset/(pilot_rf+freq_offset), shared-reference model. */
++    double max_step_rad;     /* Largest unwrapped adjacent-block phase step. */
++} sawaiz_iq_align_result_t;
++
++/* Decode one ESP-SDR C3 raw word into standard complex I/Q.
++ * The wire/raw second component is -Q, so this returns q = -raw_q. */
++void sawaiz_iq_align_decode_sample(uint32_t word, int *i, int *q);
++
++/* Estimate the pilot trajectory. On failure, out is zeroed.
++ * The caller must use a fixed gain; changing gain bits invalidate the fit. */
++sawaiz_iq_align_status_t sawaiz_iq_align_estimate(
++    const uint32_t *words,
++    unsigned samples,
++    const sawaiz_iq_align_config_t *config,
++    sawaiz_iq_align_result_t *out);
++
++/* Shared-reference estimate from the residual digital frequency.
++ * Returns NAN when the inputs cannot support the conversion. This is only
++ * valid when the LO and ADC sample clock share the same reference crystal. */
++double sawaiz_iq_align_clock_ppm(double freq_offset_hz, double pilot_rf_hz);
++
++const char *sawaiz_iq_align_status_name(sawaiz_iq_align_status_t status);
+diff --git a/main/common/sawaiz_iqalign_command.h b/main/common/sawaiz_iqalign_command.h
+new file mode 100644
+index 0000000..3fbffe9
+--- /dev/null
++++ b/main/common/sawaiz_iqalign_command.h
+@@ -0,0 +1,116 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++/*
++ * Optional ESP-SDR ESP32-C3 diagnostic command.
++ *
++ * Include after IQ_BUFFER, reply(), acquire_iq(), burst_phase_* and the gain
++ * state are defined, and after sawaiz_iq_align.h has been included. The
++ * receiver defines sawaiz_capture_start_us immediately before the trigger.
++ */
++#pragma once
++
++#include <inttypes.h>
++#include <math.h>
++#include <stdbool.h>
++#include <stdio.h>
++#include <string.h>
++
++#include "sawaiz_iq_align.h"
++
++static double sawaiz_iqalign_rate_hz(unsigned rate)
++{
++    switch (rate) {
++    case 0:
++        return 80e6;
++    case 1:
++        return 40e6;
++    case 6:
++        return 16e6;
++    default:
++        return 0.0;
++    }
++}
++
++static bool sawaiz_iqalign_command(const char *line)
++{
++    if (!strcmp(line, "IQALIGN?")) {
++        reply("IQALIGN <samples> <rate> <pilot_offset_hz> <pilot_rf_hz>; "
++              "raw words follow\n");
++        return true;
++    }
++    if (strncmp(line, "IQALIGN ", 8))
++        return false;
++
++    unsigned n = 0, rate = 0;
++    long long pilot_hz = 0, pilot_rf_hz = 0;
++    char extra;
++    if (sscanf(line, "IQALIGN %u %u %lld %lld %c", &n, &rate, &pilot_hz,
++               &pilot_rf_hz, &extra) != 4) {
++        reply("ERR iqalign_args\n");
++        return true;
++    }
++    if (n < SAWAIZ_IQ_ALIGN_MIN_SAMPLES || n > IQ_WORDS) {
++        reply("ERR iqalign_samples\n");
++        return true;
++    }
++    double fs = sawaiz_iqalign_rate_hz(rate);
++    if (fs <= 0.0) {
++        reply("ERR iqalign_rate\n");
++        return true;
++    }
++    double pilot = (double)pilot_hz;
++    if (fabs(pilot) < SAWAIZ_IQ_ALIGN_MIN_ABS_PILOT_HZ ||
++        fabs(pilot) > SAWAIZ_IQ_ALIGN_MAX_ABS_PILOT_HZ ||
++        fabs(pilot) > 0.45 * fs) {
++        reply("ERR iqalign_pilot\n");
++        return true;
++    }
++    if (pilot_rf_hz <= 0 || pilot_rf_hz > 7000000000ll ||
++        pilot_rf_hz <= (long long)fabs(pilot)) {
++        reply("ERR iqalign_rf\n");
++        return true;
++    }
++    if (gain_mode != GAIN_MANUAL || !gain_applied) {
++        reply("ERR iqalign_manual_gain\n");
++        return true;
++    }
++
++    unsigned elapsed_us = 0;
++    burst_phase_arm();
++    bool ok = acquire_iq(n, rate, &elapsed_us);
++    burst_phase_disarm();
++    if (!ok)
++        return true;
++    sawaiz_iq_align_config_t config = {
++        .samples = n,
++        .sample_rate_hz = fs,
++        .pilot_offset_hz = pilot,
++        .pilot_rf_hz = (double)pilot_rf_hz,
++    };
++    sawaiz_iq_align_result_t result;
++    sawaiz_iq_align_status_t status =
++        sawaiz_iq_align_estimate(IQ_BUFFER, n, &config, &result);
++    if (status != SAWAIZ_IQ_ALIGN_OK || result.clipped) {
++        char error[64];
++        snprintf(error, sizeof(error), "ERR iqalign_%s%s\n",
++                 sawaiz_iq_align_status_name(status),
++                 status == SAWAIZ_IQ_ALIGN_OK ? "_clipped" : "");
++        reply(error);
++        return true;
++    }
++
++    uint32_t crc = esp_rom_crc32_le(0, (const uint8_t *)IQ_BUFFER,
++                                   (size_t)n * sizeof(uint32_t));
++    char header[320];
++    snprintf(header, sizeof(header),
++             "IQALIGN %u %u %.9f %.9f %.9f %.9f %.6f %.9f %" PRIi64
++             " %u %08" PRIx32 "\n",
++             n, rate, result.phase_rad, result.freq_offset_hz,
++             result.phase_rms_rad, result.freq_stderr_hz, result.snr_db,
++             result.clock_scale_ppm, sawaiz_capture_start_us, elapsed_us,
++             crc);
++    if (!send_bytes(header, strlen(header)))
++        return true;
++    (void)send_bytes((const void *)IQ_BUFFER,
++                     (size_t)n * sizeof(uint32_t));
++    return true;
++}
+diff --git a/main/targets/esp32c3/receiver.c b/main/targets/esp32c3/receiver.c
+index d6e401a..b027299 100644
+--- a/main/targets/esp32c3/receiver.c
++++ b/main/targets/esp32c3/receiver.c
+@@ -57,6 +57,9 @@ static void rx_filter_restore(void) {
+ }
+ static unsigned frequency_mhz = 2412;
+ static bool rx_ready;
++#if defined(SAWAIZ_C3_IQALIGN)
++volatile int64_t sawaiz_capture_start_us;
++#endif
+ #define C3_FREQ_MIN RX_FREQ_MIN
+ #define C3_FREQ_MAX RX_FREQ_MAX
+ static bool frequency_valid(unsigned mhz) {
+@@ -106,6 +109,9 @@ static portMUX_TYPE capture_mux = portMUX_INITIALIZER_UNLOCKED;
+ static bool IRAM_ATTR __attribute__((noinline)) dump_trigger(uint32_t owner, uint32_t ctrl, int64_t *start) {
+     if (!burst_phase_try_begin()) return false;
+     *start = esp_timer_get_time();
++#if defined(SAWAIZ_C3_IQALIGN)
++    sawaiz_capture_start_us = *start;
++#endif
+     REG_WRITE(0x60033d5c, 0);
+     REG_WRITE(0x60033d90, (1u << 6) | (2u << 12) | (3u << 18));
+     REG_WRITE(SRAM_OWNER_REG, (owner & ~7u) | 2u | 8u);
+@@ -173,6 +179,10 @@ static bool spectrum_acquire(unsigned n, unsigned rate, const uint32_t **data, u
+     return ok;
+ }
+ 
++#if defined(SAWAIZ_C3_IQALIGN)
++#include "sawaiz_iqalign_command.h"
++#endif
++
+ #include "ring_probe.h"
+ 
+ static bool capture(unsigned n, unsigned divider, unsigned format) {
+@@ -191,6 +201,9 @@ static bool capture(unsigned n, unsigned divider, unsigned format) {
+ static void handle_command(char *line) {
+     if (burst_version_command(line)) return;
+     if (burst_gpio_command(line)) return;
++#if defined(SAWAIZ_C3_IQALIGN)
++    if (sawaiz_iqalign_command(line)) return;
++#endif
+ #ifdef RING_PROBE
+     if (ring_probe_command(line)) return;
+ #endif
+@@ -201,11 +214,19 @@ static void handle_command(char *line) {
+     unsigned n;
+     char extra;
+     if (!strcmp(line, "CAPS")) {
++#if defined(SAWAIZ_C3_IQALIGN)
++        reply("CAPS VERSION GPIO SPEC SPECN SPECCAPS SPECSTAT DCT UARTBAUD RXLIMITS SERIALLEASE "
++#if CONFIG_ESP_SDR_UART_ENABLED
++              "DUALSERIAL "
++#endif
++              "TUNEEXT RX40 RX16 LPFANA GAIN HWAGC IQ8 CAPPHASE IQALIGN\n");
++#else
+         reply("CAPS VERSION GPIO SPEC SPECN SPECCAPS SPECSTAT DCT UARTBAUD RXLIMITS SERIALLEASE "
+ #if CONFIG_ESP_SDR_UART_ENABLED
+               "DUALSERIAL "
+ #endif
+               "TUNEEXT RX40 RX16 LPFANA GAIN HWAGC IQ8 CAPPHASE\n");
++#endif
+     } else if (sscanf(line, "BANDWIDTH %u %c", &n, &extra) == 1 &&
+                (!n || (n >= RX_BANDWIDTH_MIN && n <= RX_BANDWIDTH_MAX))) {
+         rx_filter = rx_bandwidth_dcap(n);
