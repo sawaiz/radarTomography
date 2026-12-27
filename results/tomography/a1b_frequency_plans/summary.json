@@ -1,0 +1,403 @@
+{
+  "target": "A5 seeded density phantom, 48-node A1b single layer",
+  "truth_step_mm": 2.5,
+  "reconstruction_step_mm": 5.0,
+  "n_nodes": 48,
+  "contrast_per_density": 0.15,
+  "lambda": 1e-06,
+  "snr_db": 20.0,
+  "amp_error": 0.005,
+  "phase_error_deg": 0.5,
+  "plans": {
+    "ideal81": {
+      "label": "ideal81 (81 x 1 MHz)",
+      "n_channel_captures": 1,
+      "channels_ghz": [],
+      "n_tones_unique": 81,
+      "raw_tone_measurements": 81,
+      "native_wifi": false,
+      "frequency_range_ghz": [
+        2.4,
+        2.479999999999991
+      ],
+      "bandwidth_mhz": 79.99999999999119,
+      "psf_fwhm_mm_x": 32.21983089270136,
+      "acquisition_plan_48node": {
+        "native_wifi": false,
+        "note": "synthetic; if implemented as an 81-step raw-IQ sweep with one tone per slot and 48 TX slots, not as native WiFi CSI",
+        "total_tx_slots": 3888,
+        "frame_seconds_at_slot_rates": {
+          "100": 38.88,
+          "500": 7.776
+        }
+      },
+      "data_shape": [
+        81,
+        48,
+        48
+      ],
+      "ideal": {
+        "metrics": {
+          "nrmse": 0.1030570810898362,
+          "nrmse_percent": 10.30570810898362,
+          "pearson_r": 0.9891578233195361,
+          "mae_density": 0.020625742294761138,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.8537774050818583,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1375.0254444781744,
+          "mass_relative_error": 0.0011338348608367355,
+          "support_iou_at_0.05": 0.9334182860783689,
+          "support_dice_at_0.05": 0.9655626956665019,
+          "support_precision_at_0.05": 0.9334182860783689,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9543952412425645,
+          "support_dice_at_0.10": 0.9766655393980386,
+          "support_precision_at_0.10": 0.967828418230563,
+          "support_recall_at_0.10": 0.985665529010239
+        },
+        "data_residual_relative": 0.004987797384195606
+      },
+      "noisy": {
+        "metrics": {
+          "nrmse": 0.10312880953412368,
+          "nrmse_percent": 10.312880953412368,
+          "pearson_r": 0.989144349114129,
+          "mae_density": 0.020511438703965303,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.8523920482217018,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1374.728003127118,
+          "mass_relative_error": 0.000917272613479625,
+          "support_iou_at_0.05": 0.9334182860783689,
+          "support_dice_at_0.05": 0.9655626956665019,
+          "support_precision_at_0.05": 0.9334182860783689,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9534346103038309,
+          "support_dice_at_0.10": 0.9761622992392223,
+          "support_precision_at_0.10": 0.9671691792294808,
+          "support_recall_at_0.10": 0.9853242320819112
+        },
+        "data_residual_relative": 0.10055325045363367
+      },
+      "reconstruction_seconds": 8.720148125001288,
+      "data_generation_seconds": 20.997360250003112
+    },
+    "ht20_1ch": {
+      "label": "HT20 1 ch (channel 7, 2.442 GHz)",
+      "n_channel_captures": 1,
+      "channels_ghz": [
+        2.442
+      ],
+      "n_tones_unique": 56,
+      "raw_tone_measurements": 56,
+      "native_wifi": true,
+      "frequency_range_ghz": [
+        2.43325,
+        2.45075
+      ],
+      "bandwidth_mhz": 17.50000000000007,
+      "psf_fwhm_mm_x": 32.19390368087966,
+      "acquisition_plan_48node": {
+        "n_tx_slots_per_channel": 48,
+        "channel_captures": 1,
+        "polarizations": 1,
+        "total_tx_slots": 48,
+        "frame_seconds_at_slot_rates": {
+          "100": 0.48,
+          "500": 0.096
+        }
+      },
+      "data_shape": [
+        56,
+        48,
+        48
+      ],
+      "ideal": {
+        "metrics": {
+          "nrmse": 0.10325200812512925,
+          "nrmse_percent": 10.325200812512925,
+          "pearson_r": 0.9891160951029252,
+          "mae_density": 0.020686304882220428,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.8536494661504697,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1375.0270091999419,
+          "mass_relative_error": 0.0011349741095028065,
+          "support_iou_at_0.05": 0.9334182860783689,
+          "support_dice_at_0.05": 0.9655626956665019,
+          "support_precision_at_0.05": 0.9334182860783689,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9540799471423852,
+          "support_dice_at_0.10": 0.9765004226542688,
+          "support_precision_at_0.10": 0.9675041876046901,
+          "support_recall_at_0.10": 0.985665529010239
+        },
+        "data_residual_relative": 0.0049804842843374445
+      },
+      "noisy": {
+        "metrics": {
+          "nrmse": 0.10347387981416875,
+          "nrmse_percent": 10.347387981416874,
+          "pearson_r": 0.9890643655733332,
+          "mae_density": 0.020727455689975346,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.8540861223816725,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1374.4401705552664,
+          "mass_relative_error": 0.0007077063631875102,
+          "support_iou_at_0.05": 0.9337157425111536,
+          "support_dice_at_0.05": 0.965721819380356,
+          "support_precision_at_0.05": 0.9337157425111536,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9550561797752809,
+          "support_dice_at_0.10": 0.9770114942528736,
+          "support_precision_at_0.10": 0.9678499665103818,
+          "support_recall_at_0.10": 0.9863481228668942
+        },
+        "data_residual_relative": 0.10066384680494002
+      },
+      "reconstruction_seconds": 6.042147041996941,
+      "data_generation_seconds": 14.556405208000797
+    },
+    "ht20_4ch": {
+      "label": "HT20 4 ch (1, 5, 9, 13)",
+      "n_channel_captures": 4,
+      "channels_ghz": [
+        2.412,
+        2.432,
+        2.452,
+        2.472
+      ],
+      "n_tones_unique": 224,
+      "raw_tone_measurements": 224,
+      "native_wifi": true,
+      "frequency_range_ghz": [
+        2.40325,
+        2.48075
+      ],
+      "bandwidth_mhz": 77.50000000000013,
+      "psf_fwhm_mm_x": 32.19327500078053,
+      "acquisition_plan_48node": {
+        "n_tx_slots_per_channel": 48,
+        "channel_captures": 4,
+        "polarizations": 1,
+        "total_tx_slots": 192,
+        "frame_seconds_at_slot_rates": {
+          "100": 1.92,
+          "500": 0.384
+        }
+      },
+      "data_shape": [
+        224,
+        48,
+        48
+      ],
+      "ideal": {
+        "metrics": {
+          "nrmse": 0.10299618625715591,
+          "nrmse_percent": 10.299618625715592,
+          "pearson_r": 0.9891708310875785,
+          "mae_density": 0.020607114962592647,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.8538867144868988,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1375.0266867721275,
+          "mass_relative_error": 0.0011347393550149576,
+          "support_iou_at_0.05": 0.9337157425111536,
+          "support_dice_at_0.05": 0.965721819380356,
+          "support_precision_at_0.05": 0.9337157425111536,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9543952412425645,
+          "support_dice_at_0.10": 0.9766655393980386,
+          "support_precision_at_0.10": 0.967828418230563,
+          "support_recall_at_0.10": 0.985665529010239
+        },
+        "data_residual_relative": 0.004986463255966482
+      },
+      "noisy": {
+        "metrics": {
+          "nrmse": 0.09925615958800167,
+          "nrmse_percent": 9.925615958800167,
+          "pearson_r": 0.9899568067606236,
+          "mae_density": 0.019779429874185787,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.8520236949605317,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1374.946463372702,
+          "mass_relative_error": 0.0010763299926026537,
+          "support_iou_at_0.05": 0.9358032577451294,
+          "support_dice_at_0.05": 0.966837155584887,
+          "support_precision_at_0.05": 0.9358032577451294,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9575737487570434,
+          "support_dice_at_0.10": 0.9783271249576702,
+          "support_precision_at_0.10": 0.9707661290322581,
+          "support_recall_at_0.10": 0.9860068259385666
+        },
+        "data_residual_relative": 0.1005101757219644
+      },
+      "reconstruction_seconds": 24.882817333003914,
+      "data_generation_seconds": 58.308243291998224
+    },
+    "ht40_1ch": {
+      "label": "HT40 1 ch (2.442 GHz bond centre)",
+      "n_channel_captures": 1,
+      "channels_ghz": [
+        2.442
+      ],
+      "n_tones_unique": 114,
+      "raw_tone_measurements": 114,
+      "native_wifi": true,
+      "frequency_range_ghz": [
+        2.4238750000000002,
+        2.460125
+      ],
+      "bandwidth_mhz": 36.24999999999989,
+      "psf_fwhm_mm_x": 32.19379376606474,
+      "acquisition_plan_48node": {
+        "n_tx_slots_per_channel": 48,
+        "channel_captures": 1,
+        "polarizations": 1,
+        "total_tx_slots": 48,
+        "frame_seconds_at_slot_rates": {
+          "100": 0.48,
+          "500": 0.096
+        }
+      },
+      "data_shape": [
+        114,
+        48,
+        48
+      ],
+      "ideal": {
+        "metrics": {
+          "nrmse": 0.10320858693688095,
+          "nrmse_percent": 10.320858693688095,
+          "pearson_r": 0.989125410416153,
+          "mae_density": 0.0206727816303302,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.8536912009064821,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1375.0271493832242,
+          "mass_relative_error": 0.001135076174688443,
+          "support_iou_at_0.05": 0.9334182860783689,
+          "support_dice_at_0.05": 0.9655626956665019,
+          "support_precision_at_0.05": 0.9334182860783689,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9540799471423852,
+          "support_dice_at_0.10": 0.9765004226542688,
+          "support_precision_at_0.10": 0.9675041876046901,
+          "support_recall_at_0.10": 0.985665529010239
+        },
+        "data_residual_relative": 0.0049816805673266445
+      },
+      "noisy": {
+        "metrics": {
+          "nrmse": 0.09993169068163756,
+          "nrmse_percent": 9.993169068163755,
+          "pearson_r": 0.98981615514133,
+          "mae_density": 0.020022324808515537,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.851077770310819,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1375.0565757058132,
+          "mass_relative_error": 0.00115650100525988,
+          "support_iou_at_0.05": 0.9355044699872286,
+          "support_dice_at_0.05": 0.9666776641372484,
+          "support_precision_at_0.05": 0.9355044699872286,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9569393839019543,
+          "support_dice_at_0.10": 0.9779959377115776,
+          "support_precision_at_0.10": 0.9701141705842847,
+          "support_recall_at_0.10": 0.9860068259385666
+        },
+        "data_residual_relative": 0.10048796937950655
+      },
+      "reconstruction_seconds": 12.572783249997883,
+      "data_generation_seconds": 29.63519979100238
+    },
+    "ht40_3ch": {
+      "label": "HT40 3 ch (2.422/2.442/2.462 GHz centres)",
+      "n_channel_captures": 3,
+      "channels_ghz": [
+        2.422,
+        2.442,
+        2.462
+      ],
+      "n_tones_unique": 242,
+      "raw_tone_measurements": 342,
+      "native_wifi": true,
+      "frequency_range_ghz": [
+        2.403875,
+        2.480125
+      ],
+      "bandwidth_mhz": 76.24999999999993,
+      "psf_fwhm_mm_x": 32.193323792261545,
+      "acquisition_plan_48node": {
+        "n_tx_slots_per_channel": 48,
+        "channel_captures": 3,
+        "polarizations": 1,
+        "total_tx_slots": 144,
+        "frame_seconds_at_slot_rates": {
+          "100": 1.44,
+          "500": 0.288
+        }
+      },
+      "data_shape": [
+        242,
+        48,
+        48
+      ],
+      "ideal": {
+        "metrics": {
+          "nrmse": 0.1030086724455405,
+          "nrmse_percent": 10.30086724455405,
+          "pearson_r": 0.989168160091247,
+          "mae_density": 0.02061172261355956,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.853873412707191,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1375.026848366379,
+          "mass_relative_error": 0.001134857009181367,
+          "support_iou_at_0.05": 0.9337157425111536,
+          "support_dice_at_0.05": 0.965721819380356,
+          "support_precision_at_0.05": 0.9337157425111536,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9543952412425645,
+          "support_dice_at_0.10": 0.9766655393980386,
+          "support_precision_at_0.10": 0.967828418230563,
+          "support_recall_at_0.10": 0.985665529010239
+        },
+        "data_residual_relative": 0.004985316616166137
+      },
+      "noisy": {
+        "metrics": {
+          "nrmse": 0.0990426742209998,
+          "nrmse_percent": 9.90426742209998,
+          "pearson_r": 0.9900003265298095,
+          "mae_density": 0.0197124878722409,
+          "truth_peak": 0.8899854524077315,
+          "recon_peak": 0.8524603123674493,
+          "truth_mass": 1373.4681583999313,
+          "recon_mass": 1374.9100152081296,
+          "mass_relative_error": 0.0010497926722072837,
+          "support_iou_at_0.05": 0.9355044699872286,
+          "support_dice_at_0.05": 0.9666776641372484,
+          "support_precision_at_0.05": 0.9355044699872286,
+          "support_recall_at_0.05": 1.0,
+          "support_iou_at_0.10": 0.9572564612326043,
+          "support_dice_at_0.10": 0.9781615033011681,
+          "support_precision_at_0.10": 0.970440040309036,
+          "support_recall_at_0.10": 0.9860068259385666
+        },
+        "data_residual_relative": 0.10053328680764313
+      },
+      "reconstruction_seconds": 32.10657412499859,
+      "data_generation_seconds": 63.582606834002945
+    }
+  },
+  "frequency_plan_note": "Native WiFi CSI gives 56 tones per HT20 channel and 114 tones per HT40 channel; each channel is a separate capture and requires its own calibration. Overlapping HT40 tones are merged to a unique frequency set for this comparison.",
+  "simulation_only": true,
+  "timings_total_s": 271.5771724579972
+}

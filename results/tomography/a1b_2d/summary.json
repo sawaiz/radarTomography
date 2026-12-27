@@ -1,0 +1,306 @@
+{
+  "geometry": {
+    "model": "HEX-A1b one layer, module-centre ring radius",
+    "ring_radius_mm": 457.71155064796625,
+    "nodes": 48,
+    "node_angle_step_deg": 7.5,
+    "frequencies_ghz": [
+      2.4,
+      2.401,
+      2.402,
+      2.403,
+      2.404,
+      2.405,
+      2.406,
+      2.407,
+      2.408,
+      2.409,
+      2.41,
+      2.411,
+      2.412,
+      2.413,
+      2.414,
+      2.415,
+      2.416,
+      2.417,
+      2.418,
+      2.419,
+      2.42,
+      2.421,
+      2.422,
+      2.423,
+      2.424,
+      2.425,
+      2.426,
+      2.427,
+      2.428,
+      2.429,
+      2.43,
+      2.431,
+      2.432,
+      2.433,
+      2.434,
+      2.435,
+      2.436,
+      2.437,
+      2.438,
+      2.439,
+      2.44,
+      2.441,
+      2.442,
+      2.443,
+      2.444,
+      2.445,
+      2.446,
+      2.447,
+      2.448,
+      2.449,
+      2.45,
+      2.451,
+      2.452,
+      2.453,
+      2.454,
+      2.455,
+      2.456,
+      2.457,
+      2.458,
+      2.459,
+      2.46,
+      2.461,
+      2.462,
+      2.463,
+      2.464,
+      2.465,
+      2.466,
+      2.467,
+      2.468,
+      2.469,
+      2.47,
+      2.471,
+      2.472,
+      2.473,
+      2.474,
+      2.475,
+      2.476,
+      2.477,
+      2.478,
+      2.479,
+      2.48
+    ],
+    "n_frequencies": 81,
+    "truth_step_mm": 2.5,
+    "reconstruction_step_mm": 5.0,
+    "target_radius_mm": 200.0,
+    "reconstruction_grid_shape": [
+      80,
+      80
+    ],
+    "reconstruction_unknowns": 5024,
+    "truth_grid_shape": [
+      160,
+      160
+    ],
+    "truth_unknowns": 20108,
+    "ordered_pairs_per_frequency": 2256,
+    "total_complex_measurements": 182736
+  },
+  "phantom": {
+    "seed": 42,
+    "radius_mm": 150.0,
+    "harmonics": [
+      [
+        3,
+        0.13
+      ],
+      [
+        5,
+        0.08
+      ],
+      [
+        2,
+        0.05
+      ],
+      [
+        7,
+        0.035
+      ]
+    ],
+    "phases": [
+      4.862909272689599,
+      2.757554564287996,
+      5.3947298351621535,
+      4.381692553882582
+    ],
+    "base_phases": [
+      0.5917337285168199,
+      6.13001602516006,
+      4.782381792256834,
+      4.938987693414485
+    ],
+    "inclusions": [
+      {
+        "x_mm": 48.8903644340436,
+        "y_mm": 50.841725225256,
+        "sigma_mm": 22.449576290790976,
+        "amplitude": 0.2889277415703935
+      },
+      {
+        "x_mm": 78.80007615129843,
+        "y_mm": -39.05603947051871,
+        "sigma_mm": 27.87313935924996,
+        "amplitude": 0.4286242242644395
+      },
+      {
+        "x_mm": -47.29619740250512,
+        "y_mm": 17.56194880974018,
+        "sigma_mm": 24.65501744419002,
+        "amplitude": -0.3200081505590551
+      },
+      {
+        "x_mm": 3.1445770875470904,
+        "y_mm": -61.82742130864725,
+        "sigma_mm": 29.64837629273884,
+        "amplitude": 0.4056766994147524
+      }
+    ],
+    "density_clip": [
+      0.03,
+      1.0
+    ],
+    "object_max_radius_mm": 195.0,
+    "density_min_inside": 0.03,
+    "density_max": 0.8917844750204248,
+    "density_mean_inside": 0.47918644863495213,
+    "support_pixels_fine": 11465,
+    "support_pixels_coarse": 2930,
+    "contrast_per_density": 0.15,
+    "max_relative_permittivity_contrast": 0.1337676712530637
+  },
+  "forward": {
+    "type": "2-D scalar Born, line sources, homogeneous background",
+    "fine_grid_only": true,
+    "inverse_grid_independent": true,
+    "empty_field": "direct Green function, self-channels excluded",
+    "noise": {
+      "snr_db": 20.0,
+      "noise_sigma": 0.0006354096840717028,
+      "scattered_rms": 0.006354096840717028,
+      "noise_seed": 20261228,
+      "applied_to": "scattered loaded field; empty reference shares calibration errors but has no receiver noise"
+    },
+    "calibration_error": {
+      "amplitude_std": 0.005,
+      "phase_std_deg": 0.5,
+      "calibration_seed": 20261229,
+      "applied_to": "same static per-port gain/phase on empty and loaded fields"
+    }
+  },
+  "data_axes": "[frequency, TX, RX]; diagonal self-channels are zero and excluded",
+  "reconstruction": {
+    "method": "Born data term + isotropic TV, L-BFGS-B, density in [0, 1]",
+    "lambda_ideal": 1e-06,
+    "lambda_noisy": 1e-06,
+    "tv_delta": 0.02,
+    "optimizer_ideal": {
+      "success": true,
+      "status": 0,
+      "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+      "nit": 14,
+      "nfev": 15,
+      "fun": 3.665412504969879e-08,
+      "jac_norm": 2.5694091762231527e-09
+    },
+    "optimizer_noisy": {
+      "success": true,
+      "status": 0,
+      "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+      "nit": 14,
+      "nfev": 15,
+      "fun": 2.4225382100771163e-07,
+      "jac_norm": 2.7288655984651897e-09
+    }
+  },
+  "metrics_ideal": {
+    "nrmse": 0.10305710633310143,
+    "nrmse_percent": 10.305710633310143,
+    "pearson_r": 0.9891578179081142,
+    "mae_density": 0.0206257482051932,
+    "truth_peak": 0.8899854524077315,
+    "recon_peak": 0.8537773979391885,
+    "truth_mass": 1373.4681583999313,
+    "recon_mass": 1375.0254453038929,
+    "mass_relative_error": 0.0011338354620289426,
+    "support_iou_at_0.05": 0.9334182860783689,
+    "support_dice_at_0.05": 0.9655626956665019,
+    "support_precision_at_0.05": 0.9334182860783689,
+    "support_recall_at_0.05": 1.0,
+    "support_iou_at_0.10": 0.9543952412425645,
+    "support_dice_at_0.10": 0.9766655393980386,
+    "support_precision_at_0.10": 0.967828418230563,
+    "support_recall_at_0.10": 0.985665529010239
+  },
+  "metrics_noisy": {
+    "nrmse": 0.10312883905096239,
+    "nrmse_percent": 10.312883905096239,
+    "pearson_r": 0.9891443427901825,
+    "mae_density": 0.020511445444216746,
+    "truth_peak": 0.8899854524077315,
+    "recon_peak": 0.852392020708974,
+    "truth_mass": 1373.4681583999313,
+    "recon_mass": 1374.728003498528,
+    "mass_relative_error": 0.0009172728838973132,
+    "support_iou_at_0.05": 0.9334182860783689,
+    "support_dice_at_0.05": 0.9655626956665019,
+    "support_precision_at_0.05": 0.9334182860783689,
+    "support_recall_at_0.05": 1.0,
+    "support_iou_at_0.10": 0.9534346103038309,
+    "support_dice_at_0.10": 0.9761622992392223,
+    "support_precision_at_0.10": 0.9671691792294808,
+    "support_recall_at_0.10": 0.9853242320819112
+  },
+  "data": {
+    "ideal": {
+      "residual_rms": 2.991968850200167e-06,
+      "data_rms": 0.006354096840717028,
+      "relative_residual": 0.00047087240330170014,
+      "objective_data_term": 4.475938800284056e-12
+    },
+    "noisy": {
+      "residual_rms": 0.000641364112261776,
+      "data_rms": 0.0063852982107750885,
+      "relative_residual": 0.10044387765311953,
+      "objective_data_term": 2.0567396224866803e-07
+    },
+    "ideal_reconstruction_residual": {
+      "residual_rms": 3.169295461085787e-05,
+      "data_rms": 0.006354096840717028,
+      "relative_residual": 0.004987798487389984,
+      "objective_data_term": 5.022216859829487e-10
+    },
+    "noisy_reconstruction_residual": {
+      "residual_rms": 0.0006420624906915377,
+      "data_rms": 0.0063852982107750885,
+      "relative_residual": 0.10055325052917145,
+      "objective_data_term": 2.0612212097651047e-07
+    }
+  },
+  "timings_s": {
+    "phantom_s": 0.0037546669991570525,
+    "forward_data_s": 21.496722584000963,
+    "inverse_model_s": 5.386994791995676,
+    "ideal_reconstruction_s": 1.8663502920026076,
+    "noisy_reconstruction_s": 1.714957249998406,
+    "total_s": 31.057891250005923
+  },
+  "files": {
+    "phantom": "phantom.npz",
+    "measurements": "measurements.npz",
+    "reconstruction": "reconstruction.npz",
+    "channels": "channels.csv",
+    "frequencies": "frequencies.csv",
+    "phantom_figure": "phantom_geometry.png",
+    "data_figure": "channel_data.png",
+    "reconstruction_figure": "reconstruction_comparison.png",
+    "profiles_figure": "profiles.png"
+  }
+}

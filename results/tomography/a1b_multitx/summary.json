@@ -1,0 +1,556 @@
+{
+  "target": "A5 density phantom, 48-node A1b single layer",
+  "frequency_plan": "HT40 one channel at 2.442 GHz bond centre, 114 tones",
+  "frequencies_ghz": [
+    2.4238750000000002,
+    2.4241875000000004,
+    2.4245,
+    2.4248125000000003,
+    2.425125,
+    2.4254375,
+    2.4257500000000003,
+    2.4260625,
+    2.426375,
+    2.4266875000000003,
+    2.427,
+    2.4273125,
+    2.4276250000000004,
+    2.4279375,
+    2.4282500000000002,
+    2.4285625,
+    2.428875,
+    2.4291875000000003,
+    2.4295,
+    2.4298125,
+    2.4301250000000003,
+    2.4304375,
+    2.43075,
+    2.4310625000000003,
+    2.431375,
+    2.4316875000000002,
+    2.4320000000000004,
+    2.4323125,
+    2.4326250000000003,
+    2.4329375,
+    2.43325,
+    2.4335625000000003,
+    2.433875,
+    2.4341875,
+    2.4345000000000003,
+    2.4348125,
+    2.435125,
+    2.4354375000000004,
+    2.43575,
+    2.4360625000000002,
+    2.436375,
+    2.4366875,
+    2.4370000000000003,
+    2.4373125,
+    2.437625,
+    2.4379375000000003,
+    2.43825,
+    2.4385625,
+    2.4388750000000003,
+    2.4391875,
+    2.4395000000000002,
+    2.4398125000000004,
+    2.440125,
+    2.4404375000000003,
+    2.44075,
+    2.4410625,
+    2.4413750000000003,
+    2.442625,
+    2.4429375,
+    2.4432500000000004,
+    2.4435625,
+    2.4438750000000002,
+    2.4441875,
+    2.4445,
+    2.4448125000000003,
+    2.445125,
+    2.4454375,
+    2.4457500000000003,
+    2.4460625,
+    2.446375,
+    2.4466875000000003,
+    2.447,
+    2.4473125000000002,
+    2.4476250000000004,
+    2.4479375,
+    2.4482500000000003,
+    2.4485625,
+    2.448875,
+    2.4491875000000003,
+    2.4495,
+    2.4498125,
+    2.4501250000000003,
+    2.4504375,
+    2.45075,
+    2.4510625000000004,
+    2.451375,
+    2.4516875000000002,
+    2.452,
+    2.4523125,
+    2.4526250000000003,
+    2.4529375,
+    2.45325,
+    2.4535625000000003,
+    2.453875,
+    2.4541875,
+    2.4545000000000003,
+    2.4548125,
+    2.4551250000000002,
+    2.4554375000000004,
+    2.45575,
+    2.4560625000000003,
+    2.456375,
+    2.4566875,
+    2.4570000000000003,
+    2.4573125,
+    2.457625,
+    2.4579375000000003,
+    2.45825,
+    2.4585625,
+    2.4588750000000004,
+    2.4591875,
+    2.4595000000000002,
+    2.4598125,
+    2.460125
+  ],
+  "n_frequencies": 114,
+  "n_tx": 48,
+  "n_rx": 48,
+  "lambda": 1e-06,
+  "maxiter": 200,
+  "hardware_assumption": "All 48 TX nodes are phase-coherent on the same HT40 channel and a separate receive aperture is available. The current one-ring half-duplex A1b nodes cannot transmit and receive simultaneously; a TDD split would capture only cross-link pairs per snapshot.",
+  "frequency_channel_note": "This test is simultaneous multi-TX on one 40 MHz WiFi channel, which itself contains two bonded 20 MHz channels. Simultaneous different channel centres (e.g. 1,5,9,13) is not possible with one C3 RF chain per node.",
+  "scenario_order": [
+    "sequential48",
+    "harmonic8",
+    "harmonic16",
+    "harmonic48",
+    "random8",
+    "random16",
+    "random24",
+    "focus16"
+  ],
+  "baseline_metrics": {
+    "nrmse": 0.10320854645404094,
+    "nrmse_percent": 10.320854645404093,
+    "pearson_r": 0.9891254191095344,
+    "mae_density": 0.02067277218753629,
+    "truth_peak": 0.8899854524077315,
+    "recon_peak": 0.8536912266014407,
+    "truth_mass": 1373.4681583999313,
+    "recon_mass": 1375.0271487124774,
+    "mass_relative_error": 0.001135075686328424,
+    "support_iou_at_0.05": 0.9334182860783689,
+    "support_dice_at_0.05": 0.9655626956665019,
+    "support_precision_at_0.05": 0.9334182860783689,
+    "support_recall_at_0.05": 1.0,
+    "support_iou_at_0.10": 0.9540799471423852,
+    "support_dice_at_0.10": 0.9765004226542688,
+    "support_precision_at_0.10": 0.9675041876046901,
+    "support_recall_at_0.10": 0.985665529010239
+  },
+  "scenarios": {
+    "sequential48": {
+      "metrics": {
+        "nrmse": 0.10320854645404094,
+        "nrmse_percent": 10.320854645404093,
+        "pearson_r": 0.9891254191095344,
+        "mae_density": 0.02067277218753629,
+        "truth_peak": 0.8899854524077315,
+        "recon_peak": 0.8536912266014407,
+        "truth_mass": 1373.4681583999313,
+        "recon_mass": 1375.0271487124774,
+        "mass_relative_error": 0.001135075686328424,
+        "support_iou_at_0.05": 0.9334182860783689,
+        "support_dice_at_0.05": 0.9655626956665019,
+        "support_precision_at_0.05": 0.9334182860783689,
+        "support_recall_at_0.05": 1.0,
+        "support_iou_at_0.10": 0.9540799471423852,
+        "support_dice_at_0.10": 0.9765004226542688,
+        "support_precision_at_0.10": 0.9675041876046901,
+        "support_recall_at_0.10": 0.985665529010239
+      },
+      "n_patterns": null,
+      "data_shape": [
+        114,
+        48,
+        48
+      ],
+      "data_count": 262656,
+      "n_data_relative_to_sequential": 1.0,
+      "method": "born+tv",
+      "optimizer": {
+        "success": true,
+        "status": 0,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "nit": 14,
+        "nfev": 15,
+        "fun": 3.665184500495264e-08,
+        "jac_norm": 2.571474813923974e-09
+      },
+      "runtime_s": 2.373443374999624
+    },
+    "harmonic8": {
+      "metrics": {
+        "nrmse": 0.20056641539429418,
+        "nrmse_percent": 20.056641539429418,
+        "pearson_r": 0.9714035674150839,
+        "mae_density": 0.06240709109269379,
+        "truth_peak": 0.8899854524077315,
+        "recon_peak": 0.8127988693024877,
+        "truth_mass": 1373.4681583999313,
+        "recon_mass": 1493.0178305077925,
+        "mass_relative_error": 0.08704218687321785,
+        "support_iou_at_0.05": 0.6650618982118295,
+        "support_dice_at_0.05": 0.7988434531185461,
+        "support_precision_at_0.05": 0.6695130394645742,
+        "support_recall_at_0.05": 0.9901023890784983,
+        "support_iou_at_0.10": 0.8210284401034186,
+        "support_dice_at_0.10": 0.9017195141189462,
+        "support_precision_at_0.10": 0.8383690231739513,
+        "support_recall_at_0.10": 0.9754266211604096
+      },
+      "n_patterns": 8,
+      "data_shape": [
+        114,
+        8,
+        48
+      ],
+      "data_count": 43776,
+      "n_data_relative_to_sequential": 0.16666666666666666,
+      "method": "born+tv",
+      "optimizer": {
+        "success": true,
+        "status": 0,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "nit": 44,
+        "nfev": 48,
+        "fun": 3.600193542853131e-08,
+        "jac_norm": 6.544032286864792e-10
+      },
+      "runtime_s": 8.03461249999964
+    },
+    "harmonic16": {
+      "metrics": {
+        "nrmse": 0.09339173832990896,
+        "nrmse_percent": 9.339173832990896,
+        "pearson_r": 0.9910820094224273,
+        "mae_density": 0.018510856210957712,
+        "truth_peak": 0.8899854524077315,
+        "recon_peak": 0.8574335225697179,
+        "truth_mass": 1373.4681583999313,
+        "recon_mass": 1374.676433472737,
+        "mass_relative_error": 0.0008797255803973947,
+        "support_iou_at_0.05": 0.9454662794449823,
+        "support_dice_at_0.05": 0.9719688173826505,
+        "support_precision_at_0.05": 0.9454662794449823,
+        "support_recall_at_0.05": 1.0,
+        "support_iou_at_0.10": 0.9613719613719613,
+        "support_dice_at_0.10": 0.9803056027164686,
+        "support_precision_at_0.10": 0.9753378378378378,
+        "support_recall_at_0.10": 0.9853242320819112
+      },
+      "n_patterns": 16,
+      "data_shape": [
+        114,
+        16,
+        48
+      ],
+      "data_count": 87552,
+      "n_data_relative_to_sequential": 0.3333333333333333,
+      "method": "born+tv",
+      "optimizer": {
+        "success": true,
+        "status": 0,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "nit": 20,
+        "nfev": 21,
+        "fun": 3.694793531624644e-08,
+        "jac_norm": 3.4781480716623153e-09
+      },
+      "runtime_s": 4.030759624998609
+    },
+    "harmonic48": {
+      "metrics": {
+        "nrmse": 0.1034063603646419,
+        "nrmse_percent": 10.34063603646419,
+        "pearson_r": 0.9890848805068366,
+        "mae_density": 0.020721535000486596,
+        "truth_peak": 0.8899854524077315,
+        "recon_peak": 0.8533713268883054,
+        "truth_mass": 1373.4681583999313,
+        "recon_mass": 1375.02992865471,
+        "mass_relative_error": 0.0011370997174029451,
+        "support_iou_at_0.05": 0.9334182860783689,
+        "support_dice_at_0.05": 0.9655626956665019,
+        "support_precision_at_0.05": 0.9334182860783689,
+        "support_recall_at_0.05": 1.0,
+        "support_iou_at_0.10": 0.9540799471423852,
+        "support_dice_at_0.10": 0.9765004226542688,
+        "support_precision_at_0.10": 0.9675041876046901,
+        "support_recall_at_0.10": 0.985665529010239
+      },
+      "n_patterns": 48,
+      "data_shape": [
+        114,
+        48,
+        48
+      ],
+      "data_count": 262656,
+      "n_data_relative_to_sequential": 1.0,
+      "method": "born+tv",
+      "optimizer": {
+        "success": true,
+        "status": 0,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "nit": 14,
+        "nfev": 15,
+        "fun": 3.664083350372027e-08,
+        "jac_norm": 2.532791289983884e-09
+      },
+      "runtime_s": 4.5162373749990365
+    },
+    "random8": {
+      "metrics": {
+        "nrmse": 0.11992463227782114,
+        "nrmse_percent": 11.992463227782114,
+        "pearson_r": 0.9853043598914824,
+        "mae_density": 0.025191614970626525,
+        "truth_peak": 0.8899854524077315,
+        "recon_peak": 0.8562111397464253,
+        "truth_mass": 1373.4681583999313,
+        "recon_mass": 1376.2569567135188,
+        "mass_relative_error": 0.0020304790442584597,
+        "support_iou_at_0.05": 0.915625,
+        "support_dice_at_0.05": 0.9559543230016313,
+        "support_precision_at_0.05": 0.915625,
+        "support_recall_at_0.05": 1.0,
+        "support_iou_at_0.10": 0.9444625939235544,
+        "support_dice_at_0.10": 0.9714381720430108,
+        "support_precision_at_0.10": 0.9566512243547319,
+        "support_recall_at_0.10": 0.9866894197952218
+      },
+      "n_patterns": 8,
+      "data_shape": [
+        114,
+        8,
+        48
+      ],
+      "data_count": 43776,
+      "n_data_relative_to_sequential": 0.16666666666666666,
+      "method": "born+tv",
+      "optimizer": {
+        "success": true,
+        "status": 0,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "nit": 13,
+        "nfev": 14,
+        "fun": 3.679964461896405e-08,
+        "jac_norm": 3.036567561993157e-09
+      },
+      "runtime_s": 3.2397221669962164
+    },
+    "random16": {
+      "metrics": {
+        "nrmse": 0.10021806484994174,
+        "nrmse_percent": 10.021806484994174,
+        "pearson_r": 0.9897695344461618,
+        "mae_density": 0.019969098758550744,
+        "truth_peak": 0.8899854524077315,
+        "recon_peak": 0.8551322571376759,
+        "truth_mass": 1373.4681583999313,
+        "recon_mass": 1375.452687946212,
+        "mass_relative_error": 0.001444903934717079,
+        "support_iou_at_0.05": 0.9355044699872286,
+        "support_dice_at_0.05": 0.9666776641372484,
+        "support_precision_at_0.05": 0.9355044699872286,
+        "support_recall_at_0.05": 1.0,
+        "support_iou_at_0.10": 0.9576158940397351,
+        "support_dice_at_0.10": 0.9783491204330176,
+        "support_precision_at_0.10": 0.9698189134808853,
+        "support_recall_at_0.10": 0.9870307167235495
+      },
+      "n_patterns": 16,
+      "data_shape": [
+        114,
+        16,
+        48
+      ],
+      "data_count": 87552,
+      "n_data_relative_to_sequential": 0.3333333333333333,
+      "method": "born+tv",
+      "optimizer": {
+        "success": true,
+        "status": 0,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "nit": 17,
+        "nfev": 18,
+        "fun": 3.6576215685975365e-08,
+        "jac_norm": 2.4751300899619374e-09
+      },
+      "runtime_s": 4.437099333998049
+    },
+    "random24": {
+      "metrics": {
+        "nrmse": 0.10213549998971487,
+        "nrmse_percent": 10.213549998971487,
+        "pearson_r": 0.9893737524161726,
+        "mae_density": 0.020346698039004126,
+        "truth_peak": 0.8899854524077315,
+        "recon_peak": 0.8518423446038462,
+        "truth_mass": 1373.4681583999313,
+        "recon_mass": 1375.2205419567474,
+        "mass_relative_error": 0.0012758821863461112,
+        "support_iou_at_0.05": 0.9337157425111536,
+        "support_dice_at_0.05": 0.965721819380356,
+        "support_precision_at_0.05": 0.9337157425111536,
+        "support_recall_at_0.05": 1.0,
+        "support_iou_at_0.10": 0.9567371202113606,
+        "support_dice_at_0.10": 0.9778902953586498,
+        "support_precision_at_0.10": 0.967278797996661,
+        "support_recall_at_0.10": 0.9887372013651877
+      },
+      "n_patterns": 24,
+      "data_shape": [
+        114,
+        24,
+        48
+      ],
+      "data_count": 131328,
+      "n_data_relative_to_sequential": 0.5,
+      "method": "born+tv",
+      "optimizer": {
+        "success": true,
+        "status": 0,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "nit": 16,
+        "nfev": 17,
+        "fun": 3.657291329881051e-08,
+        "jac_norm": 2.5413600190120503e-09
+      },
+      "runtime_s": 3.8875812080004835
+    },
+    "focus16": {
+      "metrics": {
+        "nrmse": 0.1068200828751363,
+        "nrmse_percent": 10.682008287513629,
+        "pearson_r": 0.9883663636983557,
+        "mae_density": 0.022220445613112774,
+        "truth_peak": 0.8899854524077315,
+        "recon_peak": 0.8386646965495658,
+        "truth_mass": 1373.4681583999313,
+        "recon_mass": 1378.49542562567,
+        "mass_relative_error": 0.0036602721329885846,
+        "support_iou_at_0.05": 0.9278024065864471,
+        "support_dice_at_0.05": 0.9625492772667543,
+        "support_precision_at_0.05": 0.9278024065864471,
+        "support_recall_at_0.05": 1.0,
+        "support_iou_at_0.10": 0.9531043593130779,
+        "support_dice_at_0.10": 0.9759891782211702,
+        "support_precision_at_0.10": 0.9671581769436998,
+        "support_recall_at_0.10": 0.9849829351535836
+      },
+      "n_patterns": 114,
+      "data_shape": [
+        114,
+        16,
+        48
+      ],
+      "data_count": 87552,
+      "n_data_relative_to_sequential": 0.3333333333333333,
+      "method": "born+tv",
+      "optimizer": {
+        "success": true,
+        "status": 0,
+        "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+        "nit": 26,
+        "nfev": 27,
+        "fun": 3.671653806178196e-08,
+        "jac_norm": 2.351998806108413e-09
+      },
+      "runtime_s": 4.650397457997315
+    }
+  },
+  "focus_positions_mm": [
+    [
+      -105.0,
+      -105.0
+    ],
+    [
+      -35.0,
+      -105.0
+    ],
+    [
+      35.0,
+      -105.0
+    ],
+    [
+      105.0,
+      -105.0
+    ],
+    [
+      -105.0,
+      -35.0
+    ],
+    [
+      -35.0,
+      -35.0
+    ],
+    [
+      35.0,
+      -35.0
+    ],
+    [
+      105.0,
+      -35.0
+    ],
+    [
+      -105.0,
+      35.0
+    ],
+    [
+      -35.0,
+      35.0
+    ],
+    [
+      35.0,
+      35.0
+    ],
+    [
+      105.0,
+      35.0
+    ],
+    [
+      -105.0,
+      105.0
+    ],
+    [
+      -35.0,
+      105.0
+    ],
+    [
+      35.0,
+      105.0
+    ],
+    [
+      105.0,
+      105.0
+    ]
+  ],
+  "timings_s": {
+    "model_and_patterns_s": 7.535881374999008,
+    "total_s": 43.682469916006085
+  },
+  "files": {
+    "pattern_data": "pattern_data.npz",
+    "reconstruction": "reconstruction.npz",
+    "pattern_weights": "pattern_weights.npz",
+    "illumination_figure": "illumination_patterns.png",
+    "reconstruction_figure": "reconstruction_comparison.png"
+  },
+  "timings_total_s": 43.682469916006085
+}

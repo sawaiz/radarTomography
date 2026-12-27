@@ -2,9 +2,9 @@
 
 **How much detail can a ring of inexpensive radios recover?** RingLab is a bench project for phase-coherent microwave tomography with low-cost 2.4 GHz ESP32 radios and modular antennas. The current physical baseline is **HEX-A1b**: 48 hexagonal modules around a ring, 23 staggered rows, **1,104 modules**, with the radio in the hex annulus and a two-feed switched patch.
 
-> **Status:** A1b module/ring CAD, the 3D assembly and renders are complete; the idealised array/antenna model exists. **No HEX full-wave solve or fabricated HEX hardware exists yet**, the active PCB is not orderable, and the ring hub (power, data and phase reference) is not designed. The 28.7 mm square P2 antenna remains the last full-wave-validated antenna and is the calibration anchor for future work.
+> **Status:** A1b module/ring CAD, the 3D assembly and renders are complete; idealised array/antenna and synthetic Born tomography models exist. **No HEX full-wave solve or fabricated HEX hardware exists yet**, the active PCB is not orderable, and the ring hub (power, data and phase reference) is not designed. The 28.7 mm square P2 antenna remains the last full-wave-validated antenna and is the calibration anchor for future work.
 
-[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [Renders](#renders) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Reproduce](#reproduce-the-results)
+[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [Renders](#renders) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
 
 ## Status at a glance
 
@@ -19,6 +19,11 @@
 | Ring | **48 nodes × 23 rows = 1,104 nodes**, 915.4 mm module-centre ring diameter, 1.212 m housing envelope |
 | CAD/3D | Full ring SolidCraft, one-module-plus-cable SolidCraft, four Blender renders made on Chimera |
 | Active PCB | Draft: **19 DRC violations and 19 unconnected pads**; not orderable |
+| Synthetic 2D test | 48-node layer, seeded density phantom, 182,736 ordered channels; Born + TV recovers 10.3 % NRMSE and 0.93 support IoU |
+| Torso test | Anatomy-like torso with IT'IS/Gabriel εr/σ, eight paired empty/loaded captures; 8 captures cut nulled data error to 5.3 % and give 8.8 % 30 mm-block εr NRMSE |
+| Frequency sweep test | 4 × HT20, 3 × HT40 and one 20 MHz channel recover A5 at ~10.3 % noiseless NRMSE; extra channels give small noise gain, not resolution. Ideal 81 × 1 MHz is not native |
+| Multi-TX test | At 16 patterns, harmonic/random/focused simultaneous illumination gives 9.3–10.7 % vs 10.3 % for sequential 48-TX on A5; 8 low harmonics fail (20.1 %); needs separate RX aperture |
+| Timing/motion | One global RX snapshot per TX packet, not a full-matrix global shutter; 48-node 4 × HT20 frame ≈0.4–1.9 s, 1,104-node ≈9–44 s (best case, one pol) |
 | Hub | Not designed. Must distribute power, data and the shared phase reference/clock; a local crystal does not make the nodes coherent |
 
 ## HEX-A1b physical baseline
@@ -146,7 +151,7 @@ The two A0 antenna coupons remain DRC clean and are the first boards to order fo
 
 ## Model results
 
-All HEX results below are **first-order analytical/scalar models**, not measured hardware and not full-wave FDTD. They rank ideas and set bench targets. The P0 validation is the only archived simulation cross-check here; P2 is the only full-wave antenna validation.
+All HEX results below are **first-order analytical/scalar models**, not measured hardware and not full-wave FDTD. They rank ideas and set bench targets. The P0 validation is an archived solver cross-check; P2 is the only full-wave antenna validation. The synthetic tomography test then uses its own Born forward data; it is not a cross-check against measurement.
 
 ### Array and point-spread function
 
@@ -236,6 +241,157 @@ The ring hub must provide:
 4. **A practical RF plan**: 1,104 nodes at full TX cannot share one 2.4 GHz channel as a data network. Use Ethernet/PoE or a wired ring bus for data/power, an optional separate gateway radio at the hub, and staged or licensed coherent transmission.
 
 **Amateur licence:** coherent TX and beamforming experiments in the 2.4 GHz amateur band are possible subject to your national band, EIRP, duty-cycle, callsign/content rules and equipment authorization; this is not legal advice. Verify limits and get any required authorization before transmitting. The phase reference/clock distribution remains mandatory; a licensed radio does not remove it. See [A2](docs/hex64/A2-coherent.md) and [A4](docs/hex64/A4-usb-c.md).
+
+## Synthetic test pattern and reconstruction
+
+The first end-to-end synthetic imaging test used the chosen **one A1b layer**: 48 nodes on a 457.7 mm module-centre ring, 2.400–2.480 GHz in 1 MHz steps (81 tones), and **all 48 × 47 = 2,256 ordered TX/RX pairs**. It generated and saved the empty reference and loaded field for every pair and tone: **182,736 complex samples** per ideal or noisy dataset.
+
+The test target is a seeded irregular multi-lobe phantom inside the central 400 mm diameter. Its density varies smoothly and contains three denser inclusions and one rarefied inclusion. Density spans 0.03–0.89, corresponding to a peak relative-permittivity contrast of 13.4 % at `alpha = 0.15` per unit density. A 2.5 mm truth grid (20,108 pixels) generates the data; the inverse uses a 5 mm grid (5,024 unknowns), so it is not solving the identical fine-grid inverse problem. The forward and inverse are 2-D scalar Born models with exact line-source Green functions.
+
+![Seeded A1b one-layer test phantom and 48-node ring](results/tomography/a1b_2d/phantom_geometry.png)
+
+### Reconstruction results
+
+Born + isotropic-TV reconstruction used density bounds [0, 1], TV smoothing `delta = 0.02`, and `lambda = 1e-6` for both cases. The noisy dataset adds complex noise on the scattered field at 20 dB SNR plus static per-port amplitude/phase calibration errors of 0.5 % / 0.5° on the empty and loaded fields. The 14-iteration L-BFGS-B solutions recovered the irregular shape, the multi-lobe outline and all four inclusions:
+
+| Metric (200 mm evaluation disk) | Ideal reconstruction | Noisy reconstruction |
+|---|---:|---:|
+| NRMSE | **10.31 %** | **10.31 %** |
+| Pearson correlation | **0.9892** | **0.9891** |
+| Support IoU (x > 0.05) | **0.9334** | **0.9334** |
+| Support IoU (x > 0.10) | 0.9544 | 0.9534 |
+| Reconstructed peak (truth 0.890) | 0.854 | 0.852 |
+| Mass relative error | +0.113 % | +0.092 % |
+| Relative data residual | 0.499 % | 10.055 % |
+
+![A1b ideal and noisy Born + TV reconstructions, truth and error maps](results/tomography/a1b_2d/reconstruction_comparison.png)
+
+The ideal and noisy reconstructions are almost identical at this high channel count and 20 dB scattered-field SNR. The remaining ~10 % error is dominated by the 5 mm inverse grid versus 2.5 mm truth, TV smoothing and sub-grid detail, not by the particular noise draw. The noisy inversion's data residual (10.06 %) sits at the noise floor; the ideal residual (0.50 %) comes from the coarse/fine mismatch plus TV. The recovered density is slightly blurred at the object edge and slightly low at the densest inclusion. See the [line profiles](results/tomography/a1b_2d/profiles.png) and [channel-data figure](results/tomography/a1b_2d/channel_data.png).
+
+This test is **2-D and linearised Born**, with no multiple scattering, housing, mutual coupling, multipath or full-wave validation; it is a testbed for the data pipeline and inverse, not a prediction of measured image quality. The full setup, assumptions, data dictionary and limits are in [A5](docs/hex64/A5-synthetic-testpattern.md).
+
+![All ordered TX/RX channel data, ideal and noisy, at 2.440 GHz and example frequency responses](results/tomography/a1b_2d/channel_data.png)
+
+**Collected data:** [measurements.npz](results/tomography/a1b_2d/measurements.npz) (empty/loaded/scattered, ideal/noisy, shape `(81, 48, 48)`, axes `[frequency, TX, RX]`), [channels.csv](results/tomography/a1b_2d/channels.csv) (all 2,256 ordered pairs), [frequencies.csv](results/tomography/a1b_2d/frequencies.csv), [phantom.npz](results/tomography/a1b_2d/phantom.npz), [reconstruction.npz](results/tomography/a1b_2d/reconstruction.npz), and [summary.json](results/tomography/a1b_2d/summary.json). The generator/reconstructor is the [tomography package](tomography).
+
+## Torso slice with tissue dielectric properties
+
+The next synthetic target is an **anatomy-like torso slice with published tissue dielectric values**. It is a 320 mm × 220 mm stylised chest/upper-abdomen section with skin, fat, muscle, lungs, heart muscle, blood, ribs, a vertebral body and a sternum. It is a geometric body model, **not a segmented patient CT**.
+
+The relative permittivity and effective conductivity at 2.44 GHz come from the [IT'IS Foundation Tissue Properties Database](https://itis.swiss/virtual-population/tissue-properties/database/dielectric-properties/) (Gabriel dispersion model): skin 38.018 / 1.459 S m⁻¹, fat 10.824 / 0.267, muscle 52.742 / 1.732, lung 20.484 / 0.801, heart muscle 54.835 / 2.248, blood 58.280 / 2.536, cortical bone 11.387 / 0.392 and cancellous bone 18.560 / 0.802. The complex contrast is `χ = (εr − 1) + iσ_eff/(ωε0)`; values are held at their 2.44 GHz values over the 81-tone band.
+
+![Stylised torso slice, tissue compartments and dielectric maps](results/tomography/a1b_body_2d/body_phantom.png)
+
+### Empty-reference nulling and eight captures
+
+The acquisition uses eight paired empty/loaded captures at all 81 tones and all 2,256 ordered TX/RX pairs. Each capture has independent receiver noise at 20 dB scattered-field SNR, a static 0.5 % / 0.5° per-port calibration error, and a common per-capture amplitude/phase drift of 2 % / 2°. The empty captures are used to subtract the direct field and to estimate receiver noise; the repeated captures are coherently averaged for denoising. The estimated empty-based noise is 0.1700 versus the true per-capture sigma 0.1716.
+
+| Processing | Error vs noiseless scattered field |
+|---|---:|
+| Single capture, own-empty nulled | 14.69 % |
+| Two-capture average | 10.45 % |
+| Four-capture average | 7.44 % |
+| **Eight-capture average, empty-nulled** | **5.34 %** |
+| Eight-capture relative drift correction (tested, not selected) | 5.35 % |
+| Noiseless reference | 0.00 % |
+
+Relative per-capture drift correction (fitting each empty to the mean empty) did not improve over coherent averaging at eight captures, so plain mean-empty subtraction plus averaging is reported. A single matching empty alone adds a second noise draw: for this high-contrast body the scattered RMS is 1.716, much larger than the empty direct coupling 0.047, so the single-capture nulled data error (14.69 %) is higher than the raw loaded error (11.10 %, which still contains the direct term and is not a scattering-only dataset).
+
+![Multi-capture denoising: data error and reconstruction NRMSE](results/tomography/a1b_body_2d/multicapture_denoising.png)
+
+### Reconstruction and resolution limit
+
+The inverse reconstructs two real maps, `Δεr` and `σ`, with the same complex-contrast Born model on a 5 mm grid, joint TV between the two contrast channels (`λ = 1e-5`, `δ = 0.02`) and L-BFGS-B for 200 iterations. The forward data are generated on a 2.5 mm grid.
+
+![Torso reconstructions from single, eight-capture and noiseless data](results/tomography/a1b_body_2d/reconstruction_comparison.png)
+
+| Case | Raw εr NRMSE | Raw σ NRMSE | 30 mm-block εr NRMSE | 30 mm-block σ NRMSE |
+|---|---:|---:|---:|---:|
+| Single capture, empty-nulled | 42.01 % | 47.73 % | 10.04 % | 14.45 % |
+| **Eight captures, empty-nulled** | **39.49 %** | **41.69 %** | **8.76 %** | **11.23 %** |
+| Noiseless reference | 39.19 % | 40.15 % | 8.34 % | 9.63 % |
+
+![30 mm resolution-matched torso comparison](results/tomography/a1b_body_2d/resolution_matched.png)
+
+The torso support is recovered (IoU 0.912 at εr > 2), with the high-permittivity heart/mediastinum and smoothed lung regions visible, but skin, fat, ribs and organ boundaries are below the resolution of one 48-node layer. Even noiseless data leave ~39–40 % raw 5 mm error; the 32.2 mm FWHM single-layer PSF sets the limit. At 30 mm resolution the eight-capture reconstruction is within 0.4 percentage points of the noiseless εr error and 1.6 points for σ.
+
+**Repeated captures improve denoising, not anti-aliasing.** Identical captures add no new spatial or frequency samples; they only reduce receiver noise. The ring pitch is 59.87 mm versus a free-space half-wavelength of 60.44–62.46 mm, and the 1 MHz tone step has a 149.9 m unambiguous range, so the outside field is not range- or ring-aliased at this geometry. The 32.2 mm single-layer PSF is the limiting resolution; more nodes/rows, mechanical scanning or higher bandwidth would be required to improve it.
+
+**This remains a high-contrast linearised Born test.** Real tissue multiple scattering and attenuation are not included; the 13–57 permittivity contrast is far outside the weak-scattering regime. It is a data-processing and geometry stress test, not a clinical result. Full details, tissue table and limits are in [A6](docs/hex64/A6-body-slice.md).
+
+**Collected torso data:** [measurements.npz](results/tomography/a1b_body_2d/measurements.npz) (8 empty + 8 loaded captures, shape `(8, 81, 48, 48)`, plus single/multi/drift-corrected nulled data), [body_phantom.npz](results/tomography/a1b_body_2d/body_phantom.npz), [reconstruction.npz](results/tomography/a1b_body_2d/reconstruction.npz), [summary.json](results/tomography/a1b_body_2d/summary.json), [tissue_properties_2440MHz.csv](results/tomography/a1b_body_2d/tissue_properties_2440MHz.csv), and [channels.csv](results/tomography/a1b_body_2d/channels.csv). The profile plot is [profiles.png](results/tomography/a1b_body_2d/profiles.png).
+
+## Frequency sweep constraints
+
+The 81-tone, 1 MHz-spaced grid used above is a **synthetic ideal**, not a native ESPARGOS WiFi mode. The practical options are:
+
+- **Native WiFi CSI:** 20 MHz HT20 (56 measured tones) or 40 MHz HT40 (114 tones) at a channel centre. ESPARGOS One uses channels 1–13 (centres 2.412–2.472 GHz); switching channel is a separate acquisition and requires re-calibration. A realistic coverage plan is four non-overlapping HT20 channels (1, 5, 9, 13) or three overlapping HT40 channels near 2.422/2.442/2.462 GHz.
+- **ESP-SDR raw I/Q:** accepts arbitrary whole-MHz tuning, and the C3 vendor tests received from 1850 through 2650 MHz, so an 81 × 1 MHz stepped sweep is technically possible. It is low-duty, receive-only in the open path, and calibration must be repeated at each frequency; returning to an earlier frequency does not restore its previous RF phase.
+
+So frequency sweeping is possible as a **series of calibrated frequency/channel acquisitions**, but not as a seamless phase-coherent 1 MHz sweep. Every step also needs the shared clock/reference from the hub; the local-crystal fallback cannot supply it. Closing the 80 MHz gap by adding subcarriers (312.5 kHz spacing) does not increase total bandwidth and therefore does not, by itself, improve diffraction-limited resolution.
+
+The Born-only frequency-plan test is now complete on the weak A5 phantom ([A9](docs/hex64/A9-frequency-sweep-multitx.md)):
+
+| Plan | Channel captures | Unique tones | Span | PSF FWHM | 20 dB noisy NRMSE | 48-node frame, 100–500 slots/s |
+|---|---:|---:|---:|---:|---:|---:|
+| Ideal 81 × 1 MHz | 1 (not native) | 81 | 80.0 MHz | 32.22 mm | 10.31 % | 7.8–38.9 s as raw-IQ steps |
+| HT20 channel 7 only | 1 | 56 | 17.5 MHz | 32.19 mm | 10.35 % | 0.10–0.48 s |
+| 4 × HT20 | 4 | 224 | 77.5 MHz | 32.19 mm | 9.93 % | 0.38–1.92 s |
+| HT40 one channel | 1 | 114 | 36.25 MHz | 32.19 mm | 9.99 % | 0.10–0.48 s |
+| 3 × HT40 | 3 | 242 (342 raw) | 76.25 MHz | 32.19 mm | 9.90 % | 0.29–1.44 s |
+
+For this weak phantom, WiFi channelisation works: even one 20 MHz channel gives essentially the same reconstruction as the synthetic 81-tone ideal. The multi-channel plans recover a small noise/robustness gain (noisy NRMSE 9.9 % vs 10.35 %), but the PSF is unchanged at ~32.2 mm — extra tones do not add resolution at this fractional bandwidth. The ideal 81 × 1 MHz plan is also much slower if implemented as raw-IQ steps, so channel-wise captures are the practical choice. The comparison used noiseless plus 20 dB noisy data with per-port 0.5 % / 0.5° calibration errors.
+
+![Frequency plans and WiFi channel coverage](results/tomography/a1b_frequency_plans/frequency_plans.png)
+
+![A5 reconstructions from the ideal and WiFi-channelised plans](results/tomography/a1b_frequency_plans/reconstruction_comparison.png)
+
+![Noiseless and noisy NRMSE for each frequency plan](results/tomography/a1b_frequency_plans/frequency_metrics.png)
+
+Data: [frequency-plan measurements](results/tomography/a1b_frequency_plans) and [summary](results/tomography/a1b_frequency_plans/summary.json).
+
+## Coherent multi-TX illumination
+
+“Multiple channels at once” was tested as **simultaneous coherent transmit antennas on one bonded 40 MHz HT40 channel** (two bonded 20 MHz channels, 114 tones at 2.442 GHz centre). Each of 48 TX nodes gets a complex phase/amplitude weight; all TX fields interfere at the object and form the more complex incident patterns below. The 48 RX ports record the combined field.
+
+![Incident fields for coherent multi-TX illumination](results/tomography/a1b_multitx/illumination_patterns.png)
+
+This is an idealised full-duplex/bistatic test. The current one-ring A1b node is half-duplex with one radio; it cannot transmit and receive at once. A separate receive aperture, or a TDD split that records only cross-links per snapshot, is required. HT40 itself uses two bonded 20 MHz channels simultaneously; a single C3 RF chain still cannot generate different WiFi channel centres (1/5/9/13) at once.
+
+| Illumination | Data count | Patterns | 5 mm NRMSE | Support IoU |
+|---|---:|---:|---:|---:|
+| Sequential 48 TX | 262,656 | 48 | 10.32 % | 0.933 |
+| 8 angular harmonics | 43,776 | 8 | 20.06 % | 0.665 |
+| 16 angular harmonics | 87,552 | 16 | 9.34 % | 0.945 |
+| 48 harmonics (full rank) | 262,656 | 48 | 10.34 % | 0.933 |
+| 8 random phases | 43,776 | 8 | 11.99 % | 0.916 |
+| **16 random phases** | **87,552** | **16** | **10.02 %** | **0.936** |
+| 24 random phases | 131,328 | 24 | 10.21 % | 0.934 |
+| 16 phase-conjugate focuses | 87,552 | 16 | 10.68 % | 0.928 |
+
+![Sequential and simultaneous multi-TX reconstructions](results/tomography/a1b_multitx/reconstruction_comparison.png)
+
+The illumination fields show the expected interference: concentric all-in-phase fringes, an angular-momentum vortex, random speckle-like patterns and a focused spot. Eight low-order harmonics are not enough (20.1 % NRMSE), while eight random patterns — which contain high angular modes — already reach 12.0 %. **Sixteen simultaneous patterns need one-third of the sequential data and recover A5 at roughly the sequential quality**: random 16 gives 10.02 %, focus 16 gives 10.68 %, and harmonic 16 gives 9.34 %. The harmonic-16 case being slightly lower than the full baseline at this fixed TV weight is a regularization effect, not super-resolution. The full-rank 48-mode basis gives 10.34 %, essentially the sequential baseline. A separate RX aperture with 16 simultaneous pattern slots could reduce the 48-slot acquisition by ~3× (32–160 ms versus 96–480 ms at 100–500 slots/s), but that hardware path is not current A1b.
+
+Complex multi-TX patterns are therefore useful for shaped illumination, coding and compressed acquisition; they do not create new k-space or exceed the ~32 mm PSF. This test is noiseless and uses the weak A5 phantom. Noise and high-contrast tissue remain to be tested. Data: [multi-TX outputs](results/tomography/a1b_multitx) and [summary](results/tomography/a1b_multitx/summary.json).
+
+## Capture timing, motion and superresolution
+
+The current architecture is half-duplex per node, so a full channel matrix is a **rolling sequence of TX slots**: one node transmits while all other nodes receive the same packet and its 20/40 MHz OFDM tones simultaneously. That one-TX/all-RX packet is the only true global snapshot. A 48-node layer needs 48 such slots; the 1,104-node ring needs 1,104. A 1,104-node all-TX global shutter is not a current A1b capability. A separate bistatic TX/RX aperture could capture cross-links synchronously, but that is a different architecture and does not produce the within-TX/within-RX pairs.
+
+Using an optimistic **100–500 TX slots/s** planning envelope (to be replaced by an ESPARGOS `speedtest` measurement), and ignoring TX-role switching and backhaul:
+
+| Frame, one polarization | 48-node layer | 1,104-node ring |
+|---|---:|---:|
+| One channel (20/40 MHz) | 0.10–0.48 s → 2.1–10.4 Hz | 2.2–11 s → 0.091–0.45 Hz |
+| 4 × HT20, ~80 MHz | 0.38–1.9 s → 0.52–2.6 Hz | 8.8–44 s → 0.023–0.11 Hz |
+| 4 × HT20, both polarizations | 0.77–3.8 s → 0.26–1.3 Hz | 17.6–88 s → 0.011–0.057 Hz |
+
+The full matrix at one HT40 channel is about 2.06 MB for the 48-node layer and 1.11 GB for 1,104 nodes at complex32, single polarization; backhaul and channel-switch time can dominate. The A1b hub is not designed yet.
+
+For a 48-node multi-channel frame (0.4–1.9 s), the torso can move significantly within one frame; the full 1,104-node frame spans several breaths. Breathing of 5–10 mm gives roughly **0.5–1.0 rad** of two-way phase change at 2.44 GHz, so motion must be gated, segmented or motion-corrected. A 5 mm shift is only about 15 % of the 32 mm PSF, but its phase effect is large.
+
+**Sub-pixel motion is not free super-resolution.** A rigid translation in the linearised Born model only adds a phase ramp to the object's spatial spectrum; it does not add k-space support beyond the 32 mm PSF. Multiple frames can help SNR, motion estimation, gating and motion-compensated averaging. Non-rigid motion could in principle be exploited with a 4D motion-resolved model, but unknown natural breathing/heart motion is more likely to create artifacts than beat the diffraction limit. Motion also does not remove *static* standing waves from the ring/room (use empty reference, calibration and frequency diversity); body-related standing waves get only partial decorrelation from mm-scale motion. The current Born torso model has no multiple scattering/standing waves, so their removal needs a later high-contrast full-wave or explicit multipath model. The detailed timing table, phase calculations and proposed Born motion test are in [A8](docs/hex64/A8-timing-motion.md).
 
 ## Earlier P0/P2/P3 work
 
@@ -329,6 +485,29 @@ The active-board DRC report is generated with KiCad 10:
 kicad-cli pcb drc --refill-zones --exit-code-violations -o cad/hex-a1b-active.txt cad/HEX-A1b-active.kicad_pcb
 ```
 
+Regenerate and validate the synthetic 2-D test (about 31 s on the local Mac):
+
+```sh
+.venv/bin/python -m tomography.run_a1b_2d --out results/tomography/a1b_2d
+.venv/bin/python -m tomography.check
+```
+
+Regenerate and validate the torso eight-capture test (about 95–105 s on the local Mac):
+
+```sh
+.venv/bin/python -m tomography.run_a1b_body_2d --out results/tomography/a1b_body_2d
+.venv/bin/python -m tomography.check_body
+```
+
+Regenerate and validate the Born channelized frequency-plan and coherent multi-TX tests (about 5–6 min):
+
+```sh
+.venv/bin/python -m tomography.run_a1b_frequency_plans --out results/tomography/a1b_frequency_plans
+.venv/bin/python -m tomography.run_a1b_multitx --out results/tomography/a1b_multitx
+.venv/bin/python -m tomography.check_frequency_plans
+.venv/bin/python -m tomography.check_multitx
+```
+
 ## What to build and validate next
 
 1. **Finish the A1b active board**: route D+/D−, CC1/CC2, VBUS and GND to the tangent USB-C; fix the hex-edge clearances and dangling copper; add the schematic/ERC; confirm the crystal load capacitors and BOM. Re-run DRC and order the DRC-clean tile/passive coupons for bench characterization.
@@ -336,6 +515,9 @@ kicad-cli pcb drc --refill-zones --exit-code-violations -o cad/hex-a1b-active.tx
 3. **Validate coherence on the bench**: two radios first, then an 8-node cluster, then one 48-node ring. Measure phase drift over the scan, calibrate with a reference target, compare measured PSF and array gain against the scalar model. Use an ESPARGOS One Core Kit as a reference for coherent CSI/TX if possible.
 4. **Full-wave the 31.1/31.1/6 mm stack and two-probe feed** with mesh convergence, housing and switch/feed loads. Do not run the full 23-layer ring in FDTD.
 5. **Only then scale** to 23 rows (1,104 nodes) and full coherent transmit. The local crystal fallback gives normal USB-C operation now; shared reference + calibration is the gate for coherent imaging.
+6. **Extend the synthetic test** from this 48-node 2-D layer to multi-layer 3-D data/reconstruction, replace the stylised torso with a licensed segmented body model, and add a nonlinear/full-wave forward for the high-contrast tissue case. The openEMS installation on Chimera makes a reduced full-wave comparison possible; the current torso result is linearised Born and resolution-limited.
+7. **Extend the Born frequency/multi-TX tests before EM**: add 20 dB noise, phase drift and per-pattern calibration error to the coherent multi-TX case; repeat it on the torso; test the raw-IQ stepped 1 MHz sweep that A9 did not simulate; and decide the separate-RX-aperture or TDD group-split hardware path. Only then use full-wave EM for the high-contrast tissue stack and shielding.
+8. **Run a Born-only motion model** with a 48-node layer: per-slot respiratory/cardiac displacement (rolling shutter), frame-to-frame drift, motion-compensated averaging and gating. Check that the PSF stays ~32 mm and that only noise/motion artifacts improve. Static standing-wave removal should be tested separately with a clutter model or full-wave.
 
 The [original reference package](RingLab/README.md), [updated handoff](ringlab_export/README.md) and [historical purchasing estimates](ringlab_export/purchasing.md) are preserved for context. Earlier passive VNA boards and their fabrication previews are separate from the C3 and HEX designs.
 

@@ -1,0 +1,409 @@
+{
+  "geometry": {
+    "model": "HEX-A1b one layer, module-centre ring",
+    "ring_radius_mm": 457.71155064796625,
+    "nodes": 48,
+    "node_angle_step_deg": 7.5,
+    "frequencies_ghz": [
+      2.4,
+      2.401,
+      2.402,
+      2.403,
+      2.404,
+      2.405,
+      2.406,
+      2.407,
+      2.408,
+      2.409,
+      2.41,
+      2.411,
+      2.412,
+      2.413,
+      2.414,
+      2.415,
+      2.416,
+      2.417,
+      2.418,
+      2.419,
+      2.42,
+      2.421,
+      2.422,
+      2.423,
+      2.424,
+      2.425,
+      2.426,
+      2.427,
+      2.428,
+      2.429,
+      2.43,
+      2.431,
+      2.432,
+      2.433,
+      2.434,
+      2.435,
+      2.436,
+      2.437,
+      2.438,
+      2.439,
+      2.44,
+      2.441,
+      2.442,
+      2.443,
+      2.444,
+      2.445,
+      2.446,
+      2.447,
+      2.448,
+      2.449,
+      2.45,
+      2.451,
+      2.452,
+      2.453,
+      2.454,
+      2.455,
+      2.456,
+      2.457,
+      2.458,
+      2.459,
+      2.46,
+      2.461,
+      2.462,
+      2.463,
+      2.464,
+      2.465,
+      2.466,
+      2.467,
+      2.468,
+      2.469,
+      2.47,
+      2.471,
+      2.472,
+      2.473,
+      2.474,
+      2.475,
+      2.476,
+      2.477,
+      2.478,
+      2.479,
+      2.48
+    ],
+    "n_frequencies": 81,
+    "truth_step_mm": 2.5,
+    "reconstruction_step_mm": 5.0,
+    "target_radius_mm": 200.0,
+    "reconstruction_unknowns": 5024,
+    "truth_unknowns": 20108,
+    "ordered_pairs_per_frequency": 2256,
+    "n_captures": 8,
+    "complex_measurements_per_capture_field": 182736
+  },
+  "phantom": {
+    "type": "stylised anatomy-like torso slice; not a segmented patient image",
+    "geometry": {
+      "body_ellipse_semi_axes_mm": [
+        160.0,
+        110.0
+      ],
+      "skin_thickness_mm": 2.5,
+      "fat_outer_semi_axes_mm": [
+        157.5,
+        107.5
+      ],
+      "fat_inner_semi_axes_mm": [
+        141.0,
+        91.0
+      ],
+      "muscle_inner_semi_axes_mm": [
+        128.0,
+        78.0
+      ],
+      "positive_y": "anterior",
+      "heart": "ellipse (-18, 10) mm, semi-axes 38/30 mm, rotation -15 deg",
+      "lungs": "ellipses (+/-72, 2) mm, semi-axes 49/65 mm",
+      "spine": "vertebral body (0, -50) mm, semi-axes 30/22 mm",
+      "ribs": "8 bone sections around the chest wall at R 25-335 deg"
+    },
+    "dielectric": {
+      "frequency_ghz": 2.44,
+      "source": "IT'IS Foundation/Gabriel tissue properties database",
+      "source_url": "https://itis.swiss/virtual-population/tissue-properties/database/dielectric-properties/",
+      "tissues": {
+        "air": {
+          "epsilon_r": 1.0,
+          "sigma_s_per_m": 0.0
+        },
+        "skin": {
+          "epsilon_r": 38.018,
+          "sigma_s_per_m": 1.459
+        },
+        "fat": {
+          "epsilon_r": 10.824,
+          "sigma_s_per_m": 0.267
+        },
+        "muscle": {
+          "epsilon_r": 52.742,
+          "sigma_s_per_m": 1.732
+        },
+        "lung": {
+          "epsilon_r": 20.484,
+          "sigma_s_per_m": 0.801
+        },
+        "heart_muscle": {
+          "epsilon_r": 54.835,
+          "sigma_s_per_m": 2.248
+        },
+        "blood": {
+          "epsilon_r": 58.28,
+          "sigma_s_per_m": 2.536
+        },
+        "bone_cortical": {
+          "epsilon_r": 11.387,
+          "sigma_s_per_m": 0.392
+        },
+        "bone_cancellous": {
+          "epsilon_r": 18.56,
+          "sigma_s_per_m": 0.802
+        }
+      },
+      "loss_convention": "epsilon = eps_r + i*sigma/(omega*eps0), exp(-i*omega*t)"
+    },
+    "tissue_pixel_counts": {
+      "air": 16756,
+      "skin": 328,
+      "fat": 3183,
+      "muscle": 1062,
+      "lung": 2936,
+      "heart_muscle": 422,
+      "blood": 243,
+      "bone_cortical": 396,
+      "bone_cancellous": 274
+    },
+    "support_pixels": 8844,
+    "support_area_mm2": 55275.0,
+    "density_or_contrast": "complex tissue contrast at 2.44 GHz; not a patient scan",
+    "coarse_support_pixels": 2268,
+    "truth_epsilon_r_range": [
+      1.0,
+      58.28
+    ],
+    "truth_sigma_range": [
+      0.0,
+      2.5360000000000005
+    ]
+  },
+  "acquisition": {
+    "snr_db_scattered_field": 20.0,
+    "noise_sigma": 0.17161491688159544,
+    "scattered_rms": 1.7161491688159545,
+    "static_amplitude_error_std": 0.005,
+    "static_phase_error_std_deg": 0.5,
+    "per_capture_drift_amplitude_std": 0.02,
+    "per_capture_drift_phase_std_deg": 2.0,
+    "seeds": {
+      "calibration": 20261229,
+      "drift": 20261230,
+      "noise": 20261228
+    },
+    "empty_capture_noise_estimate": 0.16994888977243605
+  },
+  "processing": {
+    "null_correction": "empty reference subtracted from the paired loaded field; for averaging, mean empty is subtracted from mean loaded",
+    "denoising": "coherent averaging of repeated empty and loaded captures",
+    "drift_correction_tested": true,
+    "drift_correction_method": "per-capture scalar complex drift estimated from the empty field against the mean empty, then divided out",
+    "drift_correction_used_for_reported_reconstruction": false,
+    "drift_correction_note": "At 8 captures the relative drift correction did not improve over plain coherent averaging; it is retained in code/data for comparison.",
+    "data_error_vs_noiseless_scatter": {
+      "raw_loaded_single_vs_scatter": 0.1110460873686066,
+      "single_empty_nulled_vs_scatter": 0.14693735241652522,
+      "multicapture_mean_vs_scatter": 0.05341700406309941,
+      "multicapture_drift_corrected_vs_scatter": 0.05349325871515628,
+      "noiseless_reference_vs_scatter": 0.0
+    },
+    "data_error_by_capture_count": {
+      "1": {
+        "relative_rms_to_true_scatter": 0.14693735241652522,
+        "relative_rms_percent": 14.693735241652522
+      },
+      "2": {
+        "relative_rms_to_true_scatter": 0.10452862349023224,
+        "relative_rms_percent": 10.452862349023224
+      },
+      "4": {
+        "relative_rms_to_true_scatter": 0.07437585697816816,
+        "relative_rms_percent": 7.437585697816816
+      },
+      "8": {
+        "relative_rms_to_true_scatter": 0.05341700406309941,
+        "relative_rms_percent": 5.341700406309942
+      }
+    }
+  },
+  "anti_aliasing": {
+    "repeated_captures_add_spatial_samples": false,
+    "repeated_captures_add_new_frequencies": false,
+    "ring_spacing_mm": 59.87153539431622,
+    "half_wavelength_air_mm_at_2p400GHz": 62.45676208333334,
+    "half_wavelength_air_mm_at_2p480GHz": 60.44202782258065,
+    "frequency_step_mhz": 1.0,
+    "range_unambiguous_m_at_1MHz_step": 149.896229,
+    "single_layer_psf_fwhm_mm_x": 32.21983089270129,
+    "interpretation": "Repeating the same 81-tone scan does not add spatial or frequency samples. Repeats reduce receiver noise by coherent averaging; they do not remove spatial aliasing or improve diffraction resolution. The 48-node ring and 1 MHz tone grid already sample the outside field above Nyquist; the single-layer in-plane PSF is the limiting resolution."
+  },
+  "reconstruction": {
+    "method": "linearised Born + joint isotropic TV on complex contrast; L-BFGS-B; normalised variables",
+    "lambda": 1e-05,
+    "tv_delta": 0.02,
+    "maxiter": 200,
+    "single": {
+      "metrics": {
+        "epsilon_r": {
+          "nrmse": 0.4201298673423406,
+          "nrmse_percent": 42.01298673423406,
+          "pearson_r": 0.85175163755446,
+          "mae": 4.045409840351213,
+          "truth_min": 1.0,
+          "truth_max": 58.28,
+          "recon_min": 1.0,
+          "recon_max": 66.00211973616868
+        },
+        "sigma": {
+          "nrmse": 0.47734028883973517,
+          "nrmse_percent": 47.734028883973515,
+          "pearson_r": 0.8253628440908028,
+          "mae": 0.17088298913351577,
+          "truth_min": 0.0,
+          "truth_max": 2.5360000000000005,
+          "recon_min": 0.0,
+          "recon_max": 2.977256471153269
+        },
+        "support_iou_eps_gt_2": 0.9220183486238532,
+        "support_dice_eps_gt_2": 0.9594272076372315,
+        "support_precision_eps_gt_2": 0.9444681759931653,
+        "support_recall_eps_gt_2": 0.9748677248677249,
+        "resolution_matched_30mm": {
+          "block_size_mm": 30.0,
+          "n_blocks": 121,
+          "epsilon_r_nrmse": 0.10041394246602661,
+          "epsilon_r_nrmse_percent": 10.04139424660266,
+          "sigma_nrmse": 0.1444809820297086,
+          "sigma_nrmse_percent": 14.448098202970861
+        }
+      },
+      "data_residual_relative": 0.14558077280565793,
+      "optimizer": {
+        "success": false,
+        "status": 1,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "nit": 200,
+        "nfev": 201,
+        "fun": 0.010597466638127434,
+        "jac_norm": 2.5618769043363016e-05
+      }
+    },
+    "multicapture": {
+      "metrics": {
+        "epsilon_r": {
+          "nrmse": 0.39489379082418125,
+          "nrmse_percent": 39.489379082418125,
+          "pearson_r": 0.869606446251705,
+          "mae": 3.802973194042756,
+          "truth_min": 1.0,
+          "truth_max": 58.28,
+          "recon_min": 1.0,
+          "recon_max": 69.57729739500151
+        },
+        "sigma": {
+          "nrmse": 0.4169389451777991,
+          "nrmse_percent": 41.69389451777991,
+          "pearson_r": 0.8666078243480001,
+          "mae": 0.14682699670628202,
+          "truth_min": 0.0,
+          "truth_max": 2.5360000000000005,
+          "recon_min": 0.0,
+          "recon_max": 2.8563263820668316
+        },
+        "support_iou_eps_gt_2": 0.9124647035094796,
+        "support_dice_eps_gt_2": 0.9542290655979752,
+        "support_precision_eps_gt_2": 0.914678528103518,
+        "support_recall_eps_gt_2": 0.9973544973544973,
+        "resolution_matched_30mm": {
+          "block_size_mm": 30.0,
+          "n_blocks": 121,
+          "epsilon_r_nrmse": 0.08763269843492243,
+          "epsilon_r_nrmse_percent": 8.763269843492242,
+          "sigma_nrmse": 0.11228444483618187,
+          "sigma_nrmse_percent": 11.228444483618187
+        }
+      },
+      "data_residual_relative": 0.05338441015469842,
+      "optimizer": {
+        "success": false,
+        "status": 1,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+        "nit": 200,
+        "nfev": 201,
+        "fun": 0.0014254441626896657,
+        "jac_norm": 8.396926662336868e-06
+      }
+    },
+    "ideal": {
+      "metrics": {
+        "epsilon_r": {
+          "nrmse": 0.39193400577998727,
+          "nrmse_percent": 39.19340057799873,
+          "pearson_r": 0.8716821535010296,
+          "mae": 3.76948838791962,
+          "truth_min": 1.0,
+          "truth_max": 58.28,
+          "recon_min": 1.0,
+          "recon_max": 68.91332120572625
+        },
+        "sigma": {
+          "nrmse": 0.4014960045533992,
+          "nrmse_percent": 40.149600455339915,
+          "pearson_r": 0.8767409362501264,
+          "mae": 0.14142944678300945,
+          "truth_min": 0.0,
+          "truth_max": 2.5360000000000005,
+          "recon_min": 0.0,
+          "recon_max": 2.947329398957545
+        },
+        "support_iou_eps_gt_2": 0.9101123595505618,
+        "support_dice_eps_gt_2": 0.9529411764705882,
+        "support_precision_eps_gt_2": 0.9101123595505618,
+        "support_recall_eps_gt_2": 1.0,
+        "resolution_matched_30mm": {
+          "block_size_mm": 30.0,
+          "n_blocks": 121,
+          "epsilon_r_nrmse": 0.08342877126771735,
+          "epsilon_r_nrmse_percent": 8.342877126771734,
+          "sigma_nrmse": 0.09630275346887546,
+          "sigma_nrmse_percent": 9.630275346887545
+        }
+      },
+      "data_residual_relative": 0.00014733999877664962
+    },
+    "validation_note": "The Noisy/Multi cases are still linearised Born; high tissue contrast makes multiple scattering significant in reality."
+  },
+  "timings_s": {
+    "phantom_s": 0.0037251249959808774,
+    "capture_generation_s": 21.411301792002632,
+    "null_and_drift_processing_s": 0.03353558399976464,
+    "reconstructions_s": 71.79331674999412,
+    "total_s": 94.20067433299846
+  },
+  "files": {
+    "phantom": "body_phantom.npz",
+    "measurements": "measurements.npz",
+    "reconstruction": "reconstruction.npz",
+    "tissues": "tissue_properties_2440MHz.csv",
+    "channels": "channels.csv",
+    "frequencies": "frequencies.csv",
+    "phantom_figure": "body_phantom.png",
+    "reconstruction_figure": "reconstruction_comparison.png",
+    "profiles_figure": "profiles.png",
+    "denoising_figure": "multicapture_denoising.png",
+    "resolution_matched_figure": "resolution_matched.png"
+  }
+}
