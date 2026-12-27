@@ -182,11 +182,13 @@ Results from [summary.json](../../results/c3_iq_align/summary.json):
 | Data-only correlation range after full clock + phase alignment | **0.98493–0.98588** |
 | Max residual pilot phase after alignment | 0.235° |
 | Max relative clock error after correction | 0.00246 ppm |
-| Equivalent relative timing error over one capture | **0.00050 ns** |
+| Clock-drift-equivalent relative timing error over one capture | **0.00050 ns** |
 
 The full-correlation limit is dominated by the simulated additive noise and pilot removal, not by residual clock error. The phase-only baseline is worse at the lower rates, where the same ppm error produces a larger fraction of a sample over the longer capture. These numbers are host-model results at the stated SNR; they are **not hardware measurements**.
 
 The raw no-correction correlation is low in this model because the two nodes also have independent LO phase, which is precisely what the pilot measurement removes. The phase-only and full-correction columns separate the contribution of timing resampling.
+
+The 0.235° residual pilot phase corresponds to about **0.27 ps** at 2.41325 GHz. That is a simulated carrier-phase residual at one common-start pair, not an absolute trigger timing accuracy or an imaging-resolution result.
 
 ## 5. What is still missing
 
