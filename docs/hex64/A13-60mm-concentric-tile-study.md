@@ -2,6 +2,8 @@
 
 **Source:** [SAWAIZ_60mm.pdf](SAWAIZ_60mm.pdf) (supplied 27 December 2026). The PDF is an **antenna/coil study only**: it explicitly omits feed routing, matching, ground clearances, components and mounting. This note is a first-order calculation check, not a full-wave result and not an adopted design. The current selected C5 desktop baseline remains [A12](A12-c5-desktop.md).
 
+> **Corrected by [A16](A16-ideal-c5-unit.md).** This note originally (i) treated the 2.59 GHz ring pair as a broadside candidate and (ii) used the full trace width as a half-width, which doubled the turn pitch. The vector PDF has TX/RX pitches of 0.54/0.32 mm. The corrected coil geometry has a 0.64 mm **gap**, not an overlap; its area gains and clearances are updated below. The 2.59 GHz pair is azimuthally n=2 and has a **broadside null**; the ring's usable dual-polarised broadside mode is n=1 and needs A16's air-suspended stack.
+
 The PDF proposes a 60 mm-across-flats tile with:
 
 - a **14 mm central 5 GHz hex patch**;
@@ -19,10 +21,10 @@ The PDF's own clearances check out:
 
 | Coil | Turns | Trace / gap (mm) | Outer edge AF (mm) | Board clearance (mm) | Inner edge AF (mm) |
 |---|---:|---:|---:|---:|---:|
-| TX | 3 | 0.38 / 0.16 | 58.38 | **0.81** | 55.46 |
-| RX | 5 | 0.18 / 0.14 | 56.18 | **1.91** | 53.26 |
+| TX | 3 | 0.38 / 0.16 | 58.19 | **0.905** | 56.73 |
+| RX | 5 | 0.18 / 0.14 | 56.09 | **1.955** | 54.63 |
 
-The TX and RX envelopes **overlap in projection by 0.72 mm across flats**; they therefore cannot share one layer. The PDF puts TX on L1 and RX on L4, which makes the overlap possible. This is a real benefit of the layer split, but it also means the two concentric coils are separated by only the 1.6 mm board and will have direct mutual coupling to characterise.
+The full trace width extends `trace/2` either side of a turn centreline, and adjacent centrelines differ by `trace + gap`. The corrected geometry therefore leaves **0.64 mm between the TX inner edge and the RX outer edge**—they do **not** overlap. The PDF still places TX on L1 and RX on L4; that now serves coil routing, ground and independent drive rather than a geometric clearance requirement. The 1.6 mm board separation still matters for mutual coupling.
 
 The 5 GHz patch is 14 mm; the 2.4 ring inner edge is 22 mm, leaving `(22−14)/2 = 4 mm` radial gap as stated.
 
@@ -30,17 +32,17 @@ The 5 GHz patch is 14 mm; the 2.4 ring inner edge is 22 mm, leaving `(22−14)/2
 
 Using the same scalar cavity/eigenmode calibration as the existing 31.1 mm solid-patch model, the 42/22 ring has these low-mode pairs:
 
-| Ring mode pair | k (mm⁻¹) | Scaled frequency |
-|---|---:|---:|
-| Lowest pair | 0.0589 / 0.0592 | **1.31 / 1.32 GHz** |
-| Next pair | 0.1166 / 0.1170 | **2.59 / 2.60 GHz** |
-| Next pairs | 0.1639 / 0.1829 | 3.65 / 4.07 GHz |
+| Ring mode pair | Azimuthal n | k (mm⁻¹) | Scaled frequency |
+|---|---:|---:|---:|
+| Lowest pair | **1** | 0.0589 / 0.0592 | **1.31 / 1.32 GHz** |
+| Next pair | **2** | 0.1166 / 0.1170 | **2.59 / 2.60 GHz** |
+| Next pairs | 3 | 0.1639 / 0.1829 | 3.65 / 4.07 GHz |
 
-So the 42/22 ring is **not a fundamental 2.4 GHz patch**. The intended 2.4 GHz broadside mode would be the next higher-order degenerate pair; at the PDF size this scalar model places that pair near **2.6 GHz**. Holding the inner 22 mm and scaling the outer diameter to the existing 2.48 GHz solid-patch reference suggests an outer diameter around **45 mm**; keeping a 2.44 GHz centre suggests about **46 mm** (first-order only). That would make the ring 11.5–12 mm wide while still leaving room before the coils.
+So the 42/22 ring is **not a fundamental 2.4 GHz patch at all**: its n=1 broadside pair is near 1.3 GHz. The next pair is n=2, which has a **broadside null** because the integral of its cos(2φ) magnetic-edge current vanishes on axis. It is not a target-facing broadside mode. A 90° H/V feed pair also leaves the n=2 pair effectively rank one; n=2 excitation would need 45° feed separation, which still does not make it broadside. The scalar "tune outer to 46 mm" calculation in the original version was scaling this unusable n=2 pair and must not be used as a 2.44 GHz broadside design.
 
-The lowest ring pair is near 1.3 GHz. In a quick eigenvector sampling at the PDF's H `(16,0)` and V `(0,18.5)` feed points, both lower and upper mode families have nonzero field there. A feed/matching network tuned for 2.4 GHz may suppress the lower mode, but that is not established. The PDF itself says "Check the 2.4 GHz broadside mode and both H/V patterns with the coils terminated." This is the largest risk in the proposal.
+[A16](A16-ideal-c5-unit.md) resolves the mode by putting the ring on an **air-suspended 0.8 mm carrier**: 5 mm of air plus the circuit-board dielectric lower the effective permittivity from 4.3 to about 1.20, moving the n=1 broadside pair to the 2.4 GHz region. The PDF itself says "Check the 2.4 GHz broadside mode and both H/V patterns with the coils terminated."
 
-**Required before adoption:** a full-wave eigenmode/impedance/pattern study of the annular ring with the 14 mm patch, both H/V feeds, the coil copper and the chosen stack. Do not treat the 42/22 ring as a drop-in 2.4 GHz replacement for the 31.1 mm solid patch.
+**Required before adoption:** a full-wave study with the 5 GHz patch, both H/V feeds, the coil copper and the chosen stack. Do not treat the 42/22 ring on a directly grounded FR4 tile as a drop-in 2.4 GHz replacement.
 
 ## 3. 5 GHz patch
 
@@ -65,21 +67,21 @@ Thus the PDF's 14 mm patch is a **5.4 GHz-range** element on the current stack, 
 | 5 GHz patch | 13 mm: 146.4 mm² | 14 mm: 169.7 mm² | **+16.0 %** |
 | Main board | 56 mm AF: 2,715 mm² | 60 mm AF: 3,118 mm² | **+14.8 %** |
 
-Copper area is not gain or bandwidth. The larger 2.4 ring may support a larger effective aperture and the larger 5 GHz patch may improve its aperture, but the ring is a higher-order-mode design and the final gain/bandwidth is uncalculated. The 16-node array PSF is set mainly by the ring geometry: growing a 16-node ring from 60 mm to 64 mm module pitch leaves the scalar PSF at ~33.1 mm (2.4 GHz) and ~13.9 mm (5.8 GHz) in this model.
+Copper area is not gain or bandwidth. The larger 2.4 ring has more copper, but on a directly grounded FR4 board the 2.4 GHz pair is n=2 and not broadside; A16's air stack is what makes it usable. The 16-node array PSF is set mainly by the ring geometry: growing a 16-node ring from 60 mm to 64 mm module pitch leaves the scalar PSF at ~33.1 mm (2.4 GHz) and ~13.9 mm (5.8 GHz) in this model.
 
 ### 4.2 Magnetic coils
 
 Using the same turn counts and comparing mean hexagonal turn areas:
 
-- TX loop area/moment: **+18 %** versus the current C5 3-turn set.
-- RX loop area/moment: **+46 %** versus the current C5 5-turn set (and the PDF drops the 1-turn loop).
-- Both coils are pushed to the rim (TX outer edge 58.38 mm, RX 56.18 mm on a 60 mm board), with the official clearances above.
+- TX loop area/moment: **+20.2 %** versus the current C5 3-turn set.
+- RX loop area/moment: **+49.8 %** versus the current C5 five-turn set, or **+21.0 %** against the current five-turn **plus** one-turn combination (the PDF drops the 1-turn loop).
+- Both coils are pushed to the rim (TX outer edge 58.19 mm, RX outer edge 56.09 mm on a 60 mm board), with 0.905 / 1.955 mm clearances.
 
-Those are geometric sensitivity indicators (`N` and loop area), not measured nT or µV. The larger coils and the TX/RX overlap will change direct coupling, self-field subtraction, eddy-current loss and noise; only bench/EM work can establish net benefit. The optional passive stacked antenna PCB does not affect these coil numbers.
+Those are geometric sensitivity indicators (`N` and loop area), not measured nT or µV. The larger coils and the close TX/RX spacing will change direct coupling, self-field subtraction, eddy-current loss and noise; only bench/EM work can establish net benefit. A16 also shows why trace width matters: the 0.18 mm RX has 2.46 Ω DC resistance against 0.54 Ω for a 0.8 mm RX in the same area. Area alone is not SNR. The optional passive stacked antenna PCB does not affect these coil numbers.
 
 ### 4.3 Component space
 
-The PDF omits components, feeds, matching and mounting. The annulus between the 42 mm ring and the RX inner edge is about **929 mm²**; the corresponding current 31.1-patch-to-loop annulus is about **719 mm²**. So the larger board/ring does not obviously eliminate component space, but C5, switches, USB-C, magnetometer, H-bridge, feeds and matching still need a real placement/keepout study. The PDF's L1 RF+TX and L4 RX allocation also has to be reconciled with component placement.
+The PDF omits components, feeds, matching and mounting. The annulus between the 42 mm ring and the corrected RX inner edge is about **1,057 mm²**; the corresponding current 31.1-patch-to-loop annulus is about **719 mm²**. So the larger board/ring does not obviously eliminate component space, but C5, switches, USB-C, magnetometer, H-bridge, feeds and matching still need a real placement/keepout study. The PDF's L1 RF+TX and L4 RX allocation also has to be reconciled with component placement.
 
 ## 5. Two identical broadband SPDT switches
 
@@ -108,18 +110,20 @@ Starting from the current selected 16-node C5 ring ($130.59–$136.01 at C5 pric
 | **Result before optional/uncertain items** | **$130.10–$135.53 per 16-node ring** |
 | Same, with BGS12WN6 at $0.19–$0.46 each | **$126.58–$140.65** |
 
-All are planning estimates: they use area scaling, not a JLC quote. Excluded are the optional passive stacked antenna PCB, any separate active board/connections, feed/matching parts, hubs, cables, shipping, taxes, labour and assembly. The larger board/housing may also change the hub/mechanical design. The main conclusion is that the tile geometry itself is not a large BOM increase; the uncertainty is in switches, optional boards, separate-board needs and mechanical redesign.
+All are planning estimates: they use area scaling, not a JLC quote. This table assumes the separate passive patch PCB is dropped. [A16](A16-ideal-c5-unit.md) instead keeps a **required** 0.8 mm suspended antenna/coil carrier, so its BOM retains that board and adds the larger board/housing and switch deltas separately. Excluded here are the optional stacked board, any separate active board/connections, feed/matching parts, hubs, cables, shipping, taxes, labour and assembly. The tile geometry itself is not a large BOM increase; the uncertainty is in switches, carrier/stack needs and mechanical redesign.
 
 ## 8. Recommendation
 
-Do not adopt the 42/22 ring exactly as drawn for 2.4 GHz without EM/measurement. First:
+Do not adopt the 42/22 ring on a directly grounded FR4 board. The usable n=1 mode is at 1.3 GHz, and the 2.6 GHz pair is n=2 with a broadside null. Do not tune that pair to 2.44 GHz and expect a broadside dual-polarised antenna.
 
-1. **Tune/verify the 2.4 ring** for the chosen centre (roughly 46 mm outer with 22 mm inner for 2.44 GHz in this scalar model), and confirm the desired higher-order broadside pair, H/V isolation, lower-mode rejection and feed impedance with the 14 mm patch and coils present.
-2. **Choose the 5 GHz target.** For 5.8 GHz use the ~13 mm patch; for a 5.4 GHz design the 14 mm patch is the starting point. Covering the full 5.18–5.885 GHz range needs a broadband element.
-3. **Decide the physical stack.** A 60 mm antenna board requires a ~64 mm housing (or a larger custom housing); otherwise the tile must be an optional stacked antenna PCB with a different active-board arrangement. The PDF's L1/L4 coil allocation and omitted components need a real placement/keepout/stackup study.
-4. **Use the BGS12WN6 SPDT pair deliberately.** It gives two identical broadband SPDT switches, but reduces the switch to two feed throws: add a separate calibration provision and verify the 2.4/5 GHz throws.
-5. **Bench/EM first:** ring mode/impedance, TX/RX mutual coupling with the overlapping L1/L4 coils, magnetometer self-field, and a full-wave 2.4/5 GHz pattern with the coils terminated.
+[A16](A16-ideal-c5-unit.md) is the follow-up:
 
-The geometry has real potential benefits—larger 2.4 aperture, larger 5 GHz patch and substantially larger magnetic coils—but the 42/22 ring is a higher-order-mode candidate with a lower mode near 1.3 GHz, and the 60 mm board changes the housing/module size. Those must be resolved before it replaces the current baseline.
+1. Put the ring on an **air-suspended 0.8 mm passive carrier** 5 mm above the active-board ground. That moves the n=1 pair to 2.46 GHz in the first openEMS validation; a 2.44/2.47 GHz target is obtained by trimming the gap or outer dimension.
+2. Use a **5.8 GHz 13 mm patch on the active board**, inside the carrier's 22 mm aperture. For 5.4 GHz, the 14 mm PDF patch is the starting point, but the whole frequency plan must change.
+3. Use the **60 mm board / 64 mm housing** as the signal-first choice, or 56 mm / 60 mm as the compact fallback. The 2.4 GHz ring and 5 mm air gap are unchanged; only the rim coils and array diameter differ.
+4. For 80 MHz at 2.4 GHz, add the second, correctly coupled ring about 8.1 mm in front. For the single-ring base, matched −10 dB bandwidth is only about 50 MHz.
+5. Use the **BGS12WN6 SPDT pair** deliberately: two feed throws, no CAL throw; add a separate calibration provision.
+
+The geometry retains the PDF's real benefits—the 42/22 aperture, central 5 GHz patch and larger coils—but the ring's mode and the TX/RX trace widths both required correction. The full geometry, openEMS validation, coil SNR comparison and cost are in [A16](A16-ideal-c5-unit.md).
 
 Files: [study summary](../../results/sawaiz_60mm_study/summary.json) · [calculation script](../../sawaiz_60mm_study.py) · [source PDF](SAWAIZ_60mm.pdf).

@@ -66,11 +66,15 @@ def target_outer_for_inner(inner, target_k, hg=0.15):
 
 
 def coil_geometry(outer_centreline_af, turns, trace, gap, board_af=60.0):
+    # The trace and gap are full radial dimensions, not half-widths.  Adjacent
+    # turn centrelines therefore differ by trace+gap, and a turn's copper
+    # extends trace/2 to either side of its centreline.  This matches the
+    # vector geometry in the supplied PDF (0.54 mm TX and 0.32 mm RX pitch).
     spacing_radial = trace + gap
     rows = []
     for i in range(turns):
-        cl = outer_centreline_af - 2 * i * spacing_radial
-        rows.append((cl, cl + trace, cl - trace))
+        cl = outer_centreline_af - i * spacing_radial
+        rows.append((cl, cl + trace / 2, cl - trace / 2))
     return {
         "outer_centreline_af_mm": outer_centreline_af,
         "turns": turns,
@@ -79,7 +83,7 @@ def coil_geometry(outer_centreline_af, turns, trace, gap, board_af=60.0):
         "turn_centrelines_af_mm": [round(r[0], 3) for r in rows],
         "outer_edges_af_mm": [round(r[1], 3) for r in rows],
         "inner_edges_af_mm": [round(r[2], 3) for r in rows],
-        "outer_clearance_to_board_mm": round((board_af - (outer_centreline_af + trace)) / 2, 3),
+        "outer_clearance_to_board_mm": round((board_af - (outer_centreline_af + trace / 2)) / 2, 3),
         "inner_radius_mm": round(rows[-1][2] / 2, 3),
         "mean_area_mm2": float(np.mean([hex_area(r[0]) for r in rows])),
     }
@@ -143,8 +147,9 @@ def main():
         "coil_geometry": {
             "tx": tx_ref,
             "rx": rx_ref,
-            "radial_overlap_af_mm": round(rx_ref["outer_edges_af_mm"][0] - tx_ref["inner_edges_af_mm"][-1], 3),
-            "note": "TX and RX overlap in projection; the PDF places TX on L1 and RX on L4, so they must be on opposite outer layers.",
+            "radial_gap_af_mm": round(tx_ref["inner_edges_af_mm"][-1] - rx_ref["outer_edges_af_mm"][0], 3),
+            "radial_overlap_af_mm": 0.0,
+            "note": "No projected overlap: TX inner edge 56.73 mm, RX outer edge 56.09 mm AF, 0.64 mm gap. The PDF still places TX on L1 and RX on L4 for routing, ground and independent coil drive; that is a choice, not an overlap requirement.",
             "tx_mean_area_gain_vs_current": tx_moment_ratio,
             "rx_mean_area_gain_vs_current": rx_moment_ratio,
         },
@@ -155,15 +160,16 @@ def main():
             "current_5g_patch_copper_mm2": hex_area(13.0),
             "reference_5g_patch_copper_mm2": hex_area(14.0),
             "five_g_change_pct": (hex_area(14.0) / hex_area(13.0) - 1) * 100,
-            "note": "Copper area is not gain; the larger 2.4 ring is a higher-order-mode candidate, not a drop-in larger fundamental patch.",
+            "note": "Copper area is not gain. On directly grounded FR4 the 42/22 ring's 2.4 GHz-region pair is azimuthally n=2 and has a broadside null; A14's air-suspended carrier moves the usable n=1 broadside pair into band.",
         },
         "ring_mode_check": {
             "method": "same scalar cavity solver/calibration as the 31.1 mm solid patch; first-order only",
             "solid_31p1_k_per_mm": ks,
             "ring42_22_k_per_mm": ring_ks,
             "ring42_22_mode_centre_frequencies_ghz": [round(f, 3) for f in ring_f],
-            "note": "The 42/22 ring's lowest pair is ~1.31 GHz; the next pair is ~2.59 GHz. It is a higher-order 2.4 GHz broadside candidate, not a fundamental mode. Both feed points can couple to lower modes in this scalar model.",
-            "tuned_outer_for_inner22_at_2p44GHz_mm": None if tuned_outer is None else round(tuned_outer, 2),
+            "note": "The 42/22 ring's lowest pair is n=1 at ~1.31 GHz; the next pair is n=2 at ~2.59 GHz. An n=2 mode has a broadside null; 90 degree H/V feeds do not give two orthogonal n=2 polarisations (45 degree separation would be required). The 2.59 GHz pair is therefore not a usable target-facing 2.4 GHz broadside mode. A14 resolves the mode by air-suspending the ring.",
+            "n2_tuned_outer_for_inner22_at_2p44GHz_mm": None if tuned_outer is None else round(tuned_outer, 2),
+            "n2_tuned_outer_note": "This scales the n=2 pair, not the broadside n=1 mode; do not use it as a 2.44 GHz broadside design.",
         },
         "five_g_patch_resonance_on_current_stack_ghz": patch5,
         "five_g_note": "14 mm is near the 5.39 GHz range, not the 5.8 GHz band on the current 1.2906 mm FR4 stack; 13 mm is the current 5.8 GHz estimate. The PDF's layer/stack and target 5 GHz channel are not specified.",

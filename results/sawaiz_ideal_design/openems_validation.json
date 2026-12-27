@@ -1,0 +1,62 @@
+{
+  "method": "OpenEMS FDTD on Chimera, 50 ohm lumped probe, antenna-only; no C5, SPDT, matching, coils, housing or feed transition",
+  "ring_validation": {
+    "openems_version": "v0.0.36-93-g7b9cd51",
+    "mesh_in_plane_mm": 1.0,
+    "board_AF_mm": 60.0,
+    "ring_outer_inner_AF_mm": [
+      42.0,
+      22.0
+    ],
+    "FR4_thickness_mm": 0.8,
+    "air_gap_to_active_ground_mm": 5.0,
+    "FR4_er": 4.3,
+    "FR4_tan_delta": 0.018,
+    "H_feed_xy_mm": [
+      16.0,
+      0.0
+    ],
+    "V_feed_xy_mm": [
+      0.0,
+      18.5
+    ],
+    "parallel_resonance_GHz": 2.460901,
+    "Q_fit": 32.183,
+    "R_resonance_ohm": 882.42,
+    "S11_H_at_2p44GHz_dB_unmatched": -0.919,
+    "H_to_V_probe_coupling_at_2p44GHz_dB": -52.59,
+    "note": "The high-impedance parallel resonance is the n=1 ring mode. S11 minima are not used because the 50 ohm probe is unmatched. The V probe is at the PDF radius 18.5 mm; the recommended symmetric V feed is (0,16), not yet separately run."
+  },
+  "calibration_run": {
+    "FR4_thickness_mm": 1.6,
+    "air_gap_mm": 5.0,
+    "parallel_resonance_GHz": 2.308742,
+    "Q_fit": 33.743,
+    "R_resonance_ohm": 817.9
+  },
+  "patch_validation": {
+    "width_AF_mm": 13.0,
+    "FR4_thickness_mm": 1.2906,
+    "ground_plane": true,
+    "ring_present": false,
+    "meshes": {
+      "1.0mm": {
+        "parallel_resonance_GHz": 5.137012,
+        "Q_fit": 35.24,
+        "S11_2p44_dB": null
+      },
+      "0.5mm": {
+        "parallel_resonance_GHz": 5.514374,
+        "Q_fit": 27.643,
+        "R_resonance_ohm": 139.89
+      }
+    },
+    "note": "Probe-loaded and not mesh-converged. Refinement moves the apparent parallel resonance from 5.14 to 5.51 GHz, toward the 5.79 GHz scalar estimate. This run is a feed/coupling check, not a final 5.8 GHz validation. The analytical scalar model remains the sizing model."
+  },
+  "limitations": [
+    "No central 22 mm cutout in the passive FR4 slab in this simulation; it is removed only as copper, not dielectric.",
+    "No 5 GHz patch, feed transition, coils, switches, C5, matching or housing in the ring run.",
+    "OpenEMS port is 50 ohm and unmatched; the quoted Q and resonance are obtained from a parallel-RLC fit to the extracted input impedance.",
+    "S11 minima in earlier exploratory runs are not used as resonance frequencies."
+  ]
+}

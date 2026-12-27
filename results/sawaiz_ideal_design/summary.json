@@ -1,0 +1,396 @@
+{
+  "status": "equation-first concept study; openEMS validates the suspended ring mode only; not adopted in CAD and not a dual-band full-wave result",
+  "source_pdf": "docs/hex64/SAWAIZ_60mm.pdf",
+  "recommendation": {
+    "selected_for_signal": "60 mm board / 64 mm housing",
+    "compact_fallback": "56 mm board / 60 mm housing",
+    "c5_only": true,
+    "nodes": 16,
+    "required_layers_active": 4,
+    "required_suspended_carrier": "0.8 mm FR4, annular, 60 mm outer / 22 mm inner, 5 mm air gap",
+    "optional_bandwidth_stack": "second identical 2.4 GHz ring about 8.1 mm in front for the full 2.4 GHz band; a 13 mm 5.8 GHz parasitic patch about 3 mm above the driven patch for margin",
+    "switches": "two BGS12WN6 SPDT (0.05-9 GHz, 26 dBm); no CAL throw"
+  },
+  "geometry": {
+    "housing_AF_mm": 64.0,
+    "active_board_AF_mm": 60.0,
+    "suspended_carrier_AF_mm": 60.0,
+    "carrier_central_aperture_AF_mm": 22.0,
+    "carrier_FR4_thickness_mm": 0.8,
+    "air_gap_to_active_target_face_mm": 5.0,
+    "ring_outer_inner_AF_mm": [
+      42.0,
+      22.0
+    ],
+    "ring_copper_area_mm2": 1108.5125168440813,
+    "five_g_patch_AF_mm": 13.0,
+    "patch_to_ring_flat_gap_mm": 4.5,
+    "ring_to_rx_coil_gap_AF_mm": 9.920000000000009,
+    "ring_16_diameter_mm": 328.0531773109128,
+    "active_patch_height_to_ground_mm": 1.2906,
+    "B_Cu_ground": "solid ground on the active target face outside a clearance around the 5.8 GHz patch; this is the 2.4 GHz air-ring image plane",
+    "ring_feeds_xy_mm": {
+      "H": [
+        16.0,
+        0.0
+      ],
+      "V": [
+        0.0,
+        16.0
+      ]
+    },
+    "patch_feeds_xy_mm": {
+      "H": [
+        3.0,
+        0.0
+      ],
+      "V": [
+        0.0,
+        3.0
+      ]
+    }
+  },
+  "ring_modes": {
+    "method": "scalar Neumann annular-ring eigenproblem, calibrated on the 31.1 mm solid patch (2.479 GHz)",
+    "solid_reference_k_per_mm": 0.11151929743241848,
+    "ring_k_per_mm": [
+      0.05890887977669994,
+      0.05921828267110313,
+      0.11659338574728208,
+      0.11696447537204141,
+      0.16394634394367388,
+      0.18290572744716593
+    ],
+    "ring_frequencies_GHz": [
+      1.3097514518526392,
+      1.31663056569232,
+      2.5922807705353414,
+      2.6005313972089152,
+      3.6451034686130654,
+      4.066637202815077
+    ],
+    "feed_coupling": [
+      {
+        "mode_pair": [
+          1,
+          2
+        ],
+        "azimuthal_n": [
+          1,
+          1
+        ],
+        "H_V_feed_singular_values": [
+          0.006352280517927485,
+          0.006278983348670878
+        ],
+        "rank": 2,
+        "condition": 1.0116734135426753
+      },
+      {
+        "mode_pair": [
+          3,
+          4
+        ],
+        "azimuthal_n": [
+          2,
+          2
+        ],
+        "H_V_feed_singular_values": [
+          0.008636696010201301,
+          8.18565090641192e-05
+        ],
+        "rank": 1,
+        "condition": 105.51019227360493
+      },
+      {
+        "mode_pair": [
+          5,
+          6
+        ],
+        "azimuthal_n": [
+          3,
+          3
+        ],
+        "H_V_feed_singular_values": [
+          0.006452812053781986,
+          0.005306138102404475
+        ],
+        "rank": 2,
+        "condition": 1.216103299470833
+      }
+    ],
+    "interpretation": "lowest pair is n=1 and is the only low-order dual-polarised broadside pair; the 2.59 GHz pair is n=2 and has a broadside null. n=2 would require feeds 45 degrees apart, not 90 degrees, and is not selected.",
+    "n1_frequency_on_1.2906mm_FR4_GHz": 1.3097514518526392,
+    "required_eps_eff_for_2.44GHz": 1.2389865160926858
+  },
+  "suspended_stack": {
+    "quasistatic_eps_t0p8_gap5": 1.203571225781788,
+    "quasistatic_eps_t1p6_gap5": 1.3408608608891126,
+    "quasistatic_prediction_t0p8_gap5_GHz": 2.4756384436969916,
+    "quasistatic_prediction_t1p6_gap5_GHz": 2.3454774358588706,
+    "openems_t0p8_gap5_resonance_GHz": 2.460901,
+    "openems_t0p8_gap5_Q": 32.183,
+    "openems_t1p6_gap5_resonance_GHz": 2.308742,
+    "gap_table_t0p8": [
+      {
+        "air_gap_mm": 4.0,
+        "eps_eff_quasistatic": 1.2369110754147488,
+        "predicted_f_GHz": 2.4420462072229365
+      },
+      {
+        "air_gap_mm": 5.0,
+        "eps_eff_quasistatic": 1.203571225781788,
+        "predicted_f_GHz": 2.4756384436969916
+      },
+      {
+        "air_gap_mm": 6.0,
+        "eps_eff_quasistatic": 1.1785677006575115,
+        "predicted_f_GHz": 2.501761177991602
+      },
+      {
+        "air_gap_mm": 7.0,
+        "eps_eff_quasistatic": 1.15897001314775,
+        "predicted_f_GHz": 2.522824364946807
+      },
+      {
+        "air_gap_mm": 8.0,
+        "eps_eff_quasistatic": 1.1408014490127756,
+        "predicted_f_GHz": 2.542834436474531
+      }
+    ],
+    "design_note": "the 2.46 GHz openEMS ring is already near the 2.474 GHz stacked-band target; trim the gap/outer or retune both rings once the final carrier is laid out"
+  },
+  "bandwidth": {
+    "2g4": {
+      "band_GHz": [
+        2.4,
+        2.48
+      ],
+      "single_matched_Q": 32.183,
+      "single_-10dB_edges_GHz": [
+        [
+          2.4149999999999765,
+          2.465399999999971
+        ]
+      ],
+      "two_pole": {
+        "f1_GHz": 2.474482907131425,
+        "f2_GHz": 2.4741734181704143,
+        "coupling_pF": 1.2139689156074063,
+        "worst_in_band_dB": -10.400653612155814,
+        "coverage_fraction_below_m10dB": 1.0,
+        "minimum_dB": -12.033100542517005,
+        "equivalent_parallel_plate_gap_mm": 8.085032401399026
+      }
+    },
+    "5g8": {
+      "band_GHz": [
+        5.725,
+        5.875
+      ],
+      "single_matched_Q": 27.643,
+      "single_-10dB_edges_GHz": [
+        [
+          5.730499999999872,
+          5.869999999999795
+        ]
+      ],
+      "two_pole": {
+        "f1_GHz": 5.883259255399035,
+        "f2_GHz": 5.882068966569209,
+        "coupling_pF": 0.4381864214142461,
+        "worst_in_band_dB": -12.336968714058447,
+        "coverage_fraction_below_m10dB": 1.0,
+        "minimum_dB": -12.985351265800901,
+        "equivalent_parallel_plate_gap_mm": 2.9573801308619907
+      }
+    }
+  },
+  "five_g_patch": {
+    "width_AF_mm": 13.0,
+    "scalar_frequency_GHz": 5.7877,
+    "openems_mesh_limited_Q": 27.643,
+    "openems_meshes_GHz": {
+      "1.0mm": 5.137012,
+      "0.5mm": 5.514374
+    },
+    "note": "13 mm is sized for 5.8 GHz. Mesh refinement is converging toward the scalar frequency; 50 ohm probe loading and coarse mesh make the openEMS number provisional. A 14 mm patch would be a 5.39 GHz design, not 5.8 GHz."
+  },
+  "magnetic_front_end": {
+    "baseline": {
+      "board_AF_mm": 56.0,
+      "housing_AF_mm": 60.0,
+      "tx_centrelines_AF_mm": [
+        53.6,
+        52.4,
+        51.2
+      ],
+      "rx_five_turn_centrelines_AF_mm": [
+        47.6,
+        46.4,
+        45.2,
+        44.0,
+        42.8
+      ],
+      "rx_one_turn_centreline_AF_mm": 49.4,
+      "tx_trace_mm": 0.4,
+      "rx_trace_mm": 0.4,
+      "tx_R_ohm": 0.6690268936481475,
+      "rx_R_ohm": 1.172073832765266,
+      "target_z_TX_mm": 146.1049268644904,
+      "target_z_RX_mm": 146.1049268644904,
+      "tx_B_per_A_at_target_T": 4.341120494012438e-10,
+      "rx_turn_area_m2": 0.010972507224932686,
+      "snr_fom_current": 4.399772600890213e-12,
+      "snr_fom_power": 5.3790854440826816e-12
+    },
+    "designs": {
+      "compact_56_60": {
+        "board_AF_mm": 56.0,
+        "housing_AF_mm": 60.0,
+        "ring_radius_mm": 153.7749268644904,
+        "tx_centrelines_AF_mm": [
+          54.190000000000005,
+          53.650000000000006,
+          53.11000000000001
+        ],
+        "tx_inner_edge_AF_mm": 52.92000000000001,
+        "rx_centrelines_AF_mm": [
+          52.32000000000001,
+          51.32000000000001,
+          50.32000000000001,
+          49.32000000000001,
+          48.32000000000001
+        ],
+        "rx_inner_edge_AF_mm": 47.92000000000001,
+        "ring_to_rx_annulus_AF_mm": 5.920000000000009,
+        "tx_trace_mm": 0.38,
+        "rx_trace_mm": 0.8,
+        "tx_trace_gap_mm": 0.16,
+        "rx_trace_gap_mm": 0.2,
+        "tx_copper_to_board_mm": 0.81,
+        "tx_R_ohm": 0.7210384259586805,
+        "rx_R_ohm": 0.5353917507693191,
+        "tx_B_per_A_at_target_T": 4.3744558114929207e-10,
+        "rx_turn_area_m2": 0.010972985270955578,
+        "snr_fom_current_A_to_Vm2_per_sqrtOhm": 6.560138258024662e-12,
+        "snr_fom_power_A_to_Vm2_per_sqrtOhm": 7.725627911542604e-12,
+        "assumptions": "1 oz copper; exact hex axial field; target on each module axis; coils at 5.8 mm (TX) and 5.0 mm (RX) in front of the active-board target face",
+        "fom_ratio_vs_current": 1.491017571384789,
+        "power_fom_ratio_vs_current": 1.4362344662216253,
+        "preamp_limited_tx_rx_product_ratio_vs_current": 1.007722868359516
+      },
+      "signal_60_64": {
+        "board_AF_mm": 60.0,
+        "housing_AF_mm": 64.0,
+        "ring_radius_mm": 164.0265886554564,
+        "tx_centrelines_AF_mm": [
+          58.190000000000005,
+          57.650000000000006,
+          57.11000000000001
+        ],
+        "tx_inner_edge_AF_mm": 56.92000000000001,
+        "rx_centrelines_AF_mm": [
+          56.32000000000001,
+          55.32000000000001,
+          54.32000000000001,
+          53.32000000000001,
+          52.32000000000001
+        ],
+        "rx_inner_edge_AF_mm": 51.92000000000001,
+        "ring_to_rx_annulus_AF_mm": 9.920000000000009,
+        "tx_trace_mm": 0.38,
+        "rx_trace_mm": 0.8,
+        "tx_trace_gap_mm": 0.16,
+        "rx_trace_gap_mm": 0.2,
+        "tx_copper_to_board_mm": 0.81,
+        "tx_R_ohm": 0.7747971156853295,
+        "rx_R_ohm": 0.5779507134695829,
+        "tx_B_per_A_at_target_T": 4.1293274578793815e-10,
+        "rx_turn_area_m2": 0.01278540323599565,
+        "snr_fom_current_A_to_Vm2_per_sqrtOhm": 6.944617839541149e-12,
+        "snr_fom_power_A_to_Vm2_per_sqrtOhm": 7.88958853292641e-12,
+        "assumptions": "1 oz copper; exact hex axial field; target on each module axis; coils at 5.8 mm (TX) and 5.0 mm (RX) in front of the active-board target face",
+        "fom_ratio_vs_current": 1.5784038107187708,
+        "power_fom_ratio_vs_current": 1.4667155996946346,
+        "preamp_limited_tx_rx_product_ratio_vs_current": 1.1083732551004843
+      }
+    },
+    "rx_trace_trade_at_60_64": [
+      {
+        "rx_trace_mm": 0.18,
+        "rx_R_ohm": 2.6419658289597123,
+        "rx_moment_m2": 0.013517555401774175,
+        "coil_noise_fom_ratio_vs_current": 0.7805193123941359,
+        "preamp_limited_signal_ratio_vs_current": 1.1718439070802469
+      },
+      {
+        "rx_trace_mm": 0.3,
+        "rx_R_ohm": 1.5766677048357747,
+        "rx_moment_m2": 0.013373705118103969,
+        "coil_noise_fom_ratio_vs_current": 0.9996103638938583,
+        "preamp_limited_signal_ratio_vs_current": 1.1593734511849028
+      },
+      {
+        "rx_trace_mm": 0.4,
+        "rx_R_ohm": 1.177180908289298,
+        "rx_moment_m2": 0.013254615799766058,
+        "coil_noise_fom_ratio_vs_current": 1.1465543117282946,
+        "preamp_limited_signal_ratio_vs_current": 1.1490495362502318
+      },
+      {
+        "rx_trace_mm": 0.8,
+        "rx_R_ohm": 0.5779507134695829,
+        "rx_moment_m2": 0.01278540323599565,
+        "coil_noise_fom_ratio_vs_current": 1.5784038107187708,
+        "preamp_limited_signal_ratio_vs_current": 1.1083732551004843
+      }
+    ],
+    "note": "The PDF's 0.18 mm RX gives the largest turn area but the highest resistance. 0.8 mm RX is the robust coil-noise compromise; 0.38 mm TX is kept narrow for target field at the planned current-limited drive. The current A12 copper is 0.4 mm wide, not 0.8 mm.",
+    "measurement_gate": "measure the low-frequency receive preamplifier input noise before freezing RX trace width; with a dominant voltage-noise preamplifier the 0.18 mm max-area variant can regain a few percent of signal but loses coil-noise sensitivity"
+  },
+  "cost_planning": {
+    "current_selected_usd": {
+      "ten_plus": 136.01440000000002,
+      "thirty_plus": 130.5856
+    },
+    "assumption": "retain a separate antenna/coil carrier; grow main board and housing; substitute two BGS12WN6 SPDTs for two $0.30 SP3Ts; C5 prices retained",
+    "bgs12wn6_price_each_usd": [
+      0.19,
+      0.46
+    ],
+    "compact_56_60_usd": [
+      127.07,
+      141.13
+    ],
+    "signal_60_64_usd": [
+      130.58,
+      144.65
+    ],
+    "board_extra_16_usd": 3.077551020408161,
+    "housing_extra_16_usd": 0.4408888888888889,
+    "switch_delta_16_usd": [
+      -3.5199999999999996,
+      5.120000000000001
+    ],
+    "excluded": "optional second parasitic ring board, separate calibration provision, feed/matching parts, hubs, cables, shipping, taxes, labour, assembly"
+  },
+  "checks_and_limits": {
+    "validated": [
+      "annular ring n=1/n=2 mode identity",
+      "air-gap n=1 resonance",
+      "H-to-V probe coupling",
+      "parallel-RLC Q and input resistance"
+    ],
+    "unresolved": [
+      "no 5 GHz patch in the ring run; no ring or coils in the patch run",
+      "no feed transition, matching network, SPDT, C5, housing or magnetometer in any openEMS run",
+      "no full-wave gain/pattern or dual-band coexistence result",
+      "no TX-RX mutual coupling or eddy-current calculation",
+      "no calibration throw with two SPDT switches",
+      "the optional broadband stack was not simulated"
+    ]
+  },
+  "openems_validation_file": "results/sawaiz_ideal_design/openems_validation.json",
+  "figure": "renders/sawaiz_A16_ideal_stack.png"
+}

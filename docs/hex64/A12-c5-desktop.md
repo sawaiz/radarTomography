@@ -9,6 +9,8 @@ Current acquisition decision is calibrated sequential TX. Preserve clock, synchr
 
 > **Reference tile under review:** the supplied [SAWAIZ_60mm.pdf](SAWAIZ_60mm.pdf) (60 mm board, 42/22 2.4 GHz ring, 14 mm 5 GHz patch, rim coils) is assessed in [A13](A13-60mm-concentric-tile-study.md). It is not adopted; the A12 geometry remains the selected C5 desktop baseline.
 
+> **Next unit candidate:** [A16](A16-ideal-c5-unit.md) recommends a 60 mm board / 64 mm housing (56/60 compact fallback) with a **required 0.8 mm 2.4 GHz ring carrier suspended 5 mm above ground**, a 13 mm 5.8 GHz patch on the active board inside its aperture, and optimized 0.38/0.8 mm TX/RX traces. It is equation-first and validated only for the suspended ring; it is not yet in CAD. The A12 geometry remains the selected baseline until that revision.
+
 ## 1. What the C5 changes
 
 The ESP32-C5 series is a dual-band 2.4/5 GHz Wi-Fi 6 SoC with Bluetooth LE 5 and 802.15.4/Thread. The relevant differences from the C3 are:
