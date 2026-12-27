@@ -25,18 +25,26 @@ The ESP32-C5 series is a dual-band 2.4/5 GHz Wi-Fi 6 SoC with Bluetooth LE 5 and
 
 ### ESP32-C5 memory variants
 
-The selected part remains **ESP32-C5HF4-V1.2**. It has 4 MB in-package flash and no PSRAM. The similar-looking **C5HR8** is not “HF4 plus PSRAM”: `R8` means 8 MB in-package PSRAM and **no flash**. It therefore needs an external Quad-SPI flash on the GPIO16–22/VDD_SPI group. The [ESP32-C5 datasheet v1.5](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf), Table 1-1, gives:
+The A12 baseline used **ESP32-C5HF4-V1.2**. It has 4 MB in-package flash and no PSRAM. The similar-looking **C5HR8** is not “HF4 plus PSRAM”: `R8` means 8 MB in-package PSRAM and **no flash**. It therefore needs an external Quad-SPI flash on the GPIO16–22/VDD_SPI group. The user selected the **HR8 + 16 MB external flash** configuration for the successor A16 build. The [ESP32-C5 datasheet v1.5](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf), Table 1-1, gives:
 
 | Part | In-package flash | In-package PSRAM | Ambient | Package | Usable GPIOs* |
 |---|---:|---:|---:|---|---:|
-| **ESP32-C5HF4** (selected) | **4 MB QSPI** | — | −40…105 °C | LGA48 | **22** |
+| ESP32-C5HF4 (A12) | 4 MB QSPI | — | −40…105 °C | LGA48 | 22 |
 | ESP32-C5HR2 | — | 2 MB QSPI | −40…105 °C | QFN48 | 21 |
-| ESP32-C5HR8 | **—** | **8 MB QSPI** | −40…105 °C | QFN48 | 21 |
+| **ESP32-C5HR8** (A16 selected) | **—** | **8 MB QSPI** | −40…105 °C | QFN48 | 21 |
 | ESP32-C5NF8R2LA | 8 MB QSPI | 2 MB QSPI | −40…85 °C | LGA48 | 21 |
 
 \* Default flash/PSRAM pin allocation, excluding the memory bus and VDD_SPI. The memory interface is Quad SPI, not Octal; PSRAM is specified to 80 MHz. HF4 exposes GPIO15 because its flash is already in-package. HR8 uses GPIO15 for its in-package PSRAM and must also bring out the external flash bus. NF8R2LA has both memories in-package but is normal-temperature and listed as not yet in mass production in datasheet v1.5. Antenna pin numbers are unchanged (ANT_2G 42, ANT_5G 48), but QFN48 and LGA48 do not share a footprint.
 
-For the present SAWAIZ use, the standard open [ESP-SDR firmware](https://github.com/ESPARGOS/esp-sdr) lists a **2 MB minimum flash** and C5HF4 4 MB/no-PSRAM hardware was used for the [4/8 MS/s continuous-capture tests](https://github.com/ESPARGOS/esp-sdr/pull/24). The tomography acquisition is CSI/stepped-tone data (tens of kB per node per scan), not a continuous raw-IQ stream. PSRAM would help only if decimated raw-IQ bursts, on-node processing, larger protocol stacks or more firmware/OTA space become requirements. An 8 MB PSRAM does not make 80 MS/s × 32-bit raw IQ streamable: it holds about 25 ms of that stream, and the 80 MHz Quad interface cannot sustain the 2.56 Gbit/s sample rate. It would also add a required external flash, a new package and one fewer GPIO. The C5HR8 is therefore a conditional upgrade, not the better default.
+For the present SAWAIZ use, the standard open [ESP-SDR firmware](https://github.com/ESPARGOS/esp-sdr) lists a **2 MB minimum flash** and C5HF4 4 MB/no-PSRAM hardware was used for the [4/8 MS/s continuous-capture tests](https://github.com/ESPARGOS/esp-sdr/pull/24). The tomography acquisition is CSI/stepped-tone data (tens of kB per node per scan), not a continuous raw-IQ stream. An 8 MB PSRAM does not make 80 MS/s × 32-bit raw IQ streamable: it holds about 25 ms of that stream, and the 80 MHz Quad interface cannot sustain the 2.56 Gbit/s sample rate. It does add memory for decimated bursts, on-node processing, larger stacks and firmware/OTA. A16 takes that headroom and the external flash:
+
+| C5HR8 external QIO flash | Part | A16 16-node ring planning range |
+|---:|---|---:|
+| 8 MB | GD25Q64ESIG | $141.75–156.89 |
+| **16 MB (selected)** | **GD25Q128ESIG** | **$148.07–164.06** |
+| 32 MB | W25Q256JVFIQ | $181.48–199.76 |
+
+The selected 16 MB choice costs about $17.49–19.41 more per 16-node ring than the HF4 60/64 baseline. C5 external flash maximum is 32 MB; 16 MB is the recommended balance. The C5HR8 adds a new QFN48 footprint, an external SOIC/SOP flash and reduces usable GPIOs by one (21 vs 22). [A16](A16-ideal-c5-unit.md) carries the selected part, pin/package caveat, cost range and CAD envelope.
 
 ## 2. Desktop geometry
 

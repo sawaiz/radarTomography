@@ -85,6 +85,13 @@ def main():
     assert cost["signal_60_64_usd"][1] > cost["compact_56_60_usd"][1]
     assert abs(cost["signal_60_64_usd"][0] - 130.58) < .03
     assert abs(cost["signal_60_64_usd"][1] - 144.65) < .03
+    assert "C5HR8" in s["recommendation"]["mcu"]
+    assert "GD25Q128ESIG" in s["recommendation"]["external_flash"]
+    hr8 = cost["signal_60_64_hr8_memory_options_usd"]
+    assert set(hr8) == {"GD25Q64ESIG_8MB", "GD25Q128ESIG_16MB", "W25Q256JVFIQ_32MB"}
+    assert hr8["GD25Q64ESIG_8MB"][0] < hr8["GD25Q128ESIG_16MB"][0] < hr8["W25Q256JVFIQ_32MB"][0]
+    assert abs(cost["selected_hr8_16mb_usd"][0] - 148.07) < .03
+    assert abs(cost["selected_hr8_16mb_usd"][1] - 164.06) < .03
 
     assert oe["ring_validation"]["parallel_resonance_GHz"] == st["openems_t0p8_gap5_resonance_GHz"]
     assert abs(oe["ring_validation"]["Q_fit"] - st["openems_t0p8_gap5_Q"]) < 1e-9

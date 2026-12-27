@@ -553,21 +553,51 @@ def main():
     board_extra = 1.30 * (board_scale - 1) * 16
     house_extra = 0.20 * (house_scale - 1) * 16
     switch_delta = (16 * (2 * .19 - .60), 16 * (2 * .46 - .60))
+    base_selected = (cur["thirty_plus"] + board_extra + house_extra + switch_delta[0],
+                     cur["ten_plus"] + board_extra + house_extra + switch_delta[1])
+    # C5HR8 replaces C5HF4; it has 8 MB PSRAM but needs an external QIO flash.
+    # Price tiers: 30+ uses the lower tier, 10+ the higher, as in A12.
+    hf4 = {"ten_plus": 3.3629, "thirty_plus": 3.0236}
+    hr8 = {"ten_plus": 2.958, "thirty_plus": 2.6508}
+    flash = {
+        "GD25Q64ESIG_8MB": {"ten_plus": 1.0695, "thirty_plus": .9706},
+        "GD25Q128ESIG_16MB": {"ten_plus": 1.5178, "thirty_plus": 1.3659},
+        "W25Q256JVFIQ_32MB": {"ten_plus": 3.7491, "thirty_plus": 3.4536},
+    }
+    flash_support = .10
+    memory_cost = {}
+    for part, prices in flash.items():
+        low = base_selected[0] + 16 * ((hr8["thirty_plus"] - hf4["thirty_plus"]) +
+                                       prices["thirty_plus"] + flash_support)
+        high = base_selected[1] + 16 * ((hr8["ten_plus"] - hf4["ten_plus"]) +
+                                        prices["ten_plus"] + flash_support)
+        memory_cost[part] = [round(low, 2), round(high, 2)]
     cost = {
         "current_selected_usd": cur,
-        "assumption": "retain a separate antenna/coil carrier; grow main board and housing; substitute two BGS12WN6 SPDTs for two $0.30 SP3Ts; C5 prices retained",
+        "assumption": "retain a separate antenna/coil carrier; grow main board and housing; substitute two BGS12WN6 SPDTs for two $0.30 SP3Ts; change C5HF4 to C5HR8 plus external QIO flash and $0.10/node support",
         "bgs12wn6_price_each_usd": [.19, .46],
         "compact_56_60_usd": [round(cur["thirty_plus"] + switch_delta[0], 2),
                               round(cur["ten_plus"] + switch_delta[1], 2)],
         "signal_60_64_usd": [round(cur["thirty_plus"] + board_extra + house_extra + switch_delta[0], 2),
                              round(cur["ten_plus"] + board_extra + house_extra + switch_delta[1], 2)],
+        "signal_60_64_hf4_reference_usd": [round(base_selected[0], 2), round(base_selected[1], 2)],
+        "signal_60_64_hr8_memory_options_usd": memory_cost,
+        "selected_hr8_16mb_usd": memory_cost["GD25Q128ESIG_16MB"],
+        "uc_price_snapshot_usd": {
+            "C5HF4": hf4, "C5HR8": hr8,
+            "GD25Q64ESIG_8MB": flash["GD25Q64ESIG_8MB"],
+            "GD25Q128ESIG_16MB": flash["GD25Q128ESIG_16MB"],
+            "W25Q256JVFIQ_32MB": flash["W25Q256JVFIQ_32MB"],
+            "flash_support_per_node": flash_support,
+            "note": "LCSC listing snapshot, variable tiers and stock; planning only",
+        },
         "board_extra_16_usd": board_extra, "housing_extra_16_usd": house_extra,
         "switch_delta_16_usd": list(switch_delta),
         "excluded": "optional second parasitic ring board, separate calibration provision, feed/matching parts, hubs, cables, shipping, taxes, labour, assembly",
     }
 
     summary = {
-        "status": "selected 60/64 geometry with concept CAD and renders; 56/60 is the retained compact fallback; openEMS validates the suspended ring mode only and this is not a dual-band full-wave result",
+        "status": "selected 60/64 C5HR8+16MB concept with CAD/renders; 56/60 is the retained compact fallback; openEMS validates the suspended ring mode only and this is not a dual-band full-wave result",
         "source_pdf": "docs/hex64/SAWAIZ_60mm.pdf",
         "selected_cad": {
             "module": "cad/SAWAIZ-C5-60-module.solidcraft",
@@ -582,6 +612,9 @@ def main():
         },
         "recommendation": {
             "selection_status": "60 mm board / 64 mm housing accepted as the selected A16 geometry",
+            "mcu": "ESP32-C5HR8-V1.2 (QFN48, 8 MB in-package PSRAM)",
+            "external_flash": "16 MB GigaDevice GD25Q128ESIG, 3.3 V, QIO, SOP-8",
+            "memory_note": "C5HR8 has no in-package flash. C5 external flash maximum is 32 MB; 8/16/32 MB options are costed.",
             "selected_for_signal": "60 mm board / 64 mm housing",
             "compact_fallback": "56 mm board / 60 mm housing",
             "c5_only": True, "nodes": N, "required_layers_active": 4,

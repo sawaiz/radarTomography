@@ -12,7 +12,9 @@ A16 unit cell:
 * 3-turn TX on the target-facing carrier face and 5-turn RX on the rear face;
   the corrected radial widths are 0.38 mm TX and 0.8 mm RX, with no projected
   TX/RX overlap;
-* ESP32-C5HF4, two BGS12WN6 SPDT switches, MMC5983MA and H-bridge envelopes.
+* ESP32-C5HR8-V1.2 (8 MB in-package PSRAM) plus a 16 MB GD25Q128ESIG
+  external QIO flash, two BGS12WN6 SPDT switches, MMC5983MA and H-bridge
+  envelopes.
   The SPDTs have no CAL throw; a separate calibration provision is unresolved.
 
 The ring carrier, copper, coil and housing parts are geometric envelopes.
@@ -35,7 +37,8 @@ from hex_solidcraft import CLI, base, prism
 N = 16
 BASE = [
     'ActivePcb', 'Patch5G', 'AntennaCarrier', 'Ring2G4',
-    'FrontHousing', 'RearHousing', 'C5', 'Selector2G', 'Selector5G',
+    'FrontHousing', 'RearHousing', 'C5HR8', 'ExternalFlash',
+    'Selector2G', 'Selector5G',
     'USBC', 'Mag', 'HBridge',
     'Feed5GH', 'Feed5GV', 'Feed2GH', 'Feed2GV',
     'TxCoil1', 'TxCoil2', 'TxCoil3',
@@ -117,12 +120,19 @@ def module_commands():
                          "operation": "new", "name": "USBC",
                          "body_name": "USBC"}})
 
-    # C5, two identical BGS12WN6 SPDT switches, magnetometer and H-bridge on
-    # the outward radio face.  The switches have no CAL throw.
+    # C5HR8, external 16 MB QIO flash, two identical BGS12WN6 SPDT switches,
+    # magnetometer and H-bridge on the outward radio face.  The switches have
+    # no CAL throw.
     c.append({"command": "solid.box",
               "params": {"length": 6, "width": 0.9, "height": 6,
                          "center": [22.2, "Radius + 2.05", 0],
-                         "operation": "new", "name": "C5", "body_name": "C5"}})
+                         "operation": "new", "name": "C5HR8",
+                         "body_name": "C5HR8"}})
+    c.append({"command": "solid.box",
+              "params": {"length": 5.3, "width": 0.8, "height": 5.3,
+                         "center": [24.0, "Radius + 2.0", -9.5],
+                         "operation": "new", "name": "ExternalFlash",
+                         "body_name": "ExternalFlash"}})
     c.append({"command": "solid.box",
               "params": {"length": 1.1, "width": 0.5, "height": 1.1,
                          "center": [18.2, "Radius + 1.85", 0],

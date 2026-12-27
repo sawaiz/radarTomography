@@ -21,26 +21,28 @@
 |---|---|
 | Prototype | **A16 C5 16-node one-ring desktop**, 64 mm housing, 60 mm active board, **328.05 mm** module-centre diameter |
 | Geometry decision | **60/64 selected**; A12 56/60 retained as compact historical baseline. The 60/64 cell fits the wide RX trace and has more magnetic margin; A12 remains the compact fallback and the previous 31.1 mm solid-stack study |
-| MCU / RF ports | **ESP32-C5HF4-V1.2**: 4 MB in-package flash, no PSRAM, LGA48, 22 usable GPIOs; ANT_2G pin 42, ANT_5G pin 48; separate antennas time-division multiplexed, not simultaneous |
+| MCU / memory / RF ports | **C5HR8-V1.2**: QFN48, 8 MB in-package PSRAM, no in-package flash; 16 MB GD25Q128ESIG QIO flash on GPIO16–22/VDD_SPI; 21 usable GPIOs. ANT_2G pin 42, ANT_5G pin 48; separate antennas time-division multiplexed |
 | 2.4 GHz RF | **42/22 mm hex ring on the 0.8 mm carrier, 5 mm above the active-board target face**; 5 mm air gap is part of the mode. OPENEMS: 2.461 GHz n=1, Q≈32.2. Feed transition/matching open |
 | 5.8 GHz antenna | **13 mm hex patch on the active-board target face**, inside the carrier's 22 mm aperture. Two BGS12WN6 SPDTs select band polarisations; no CAL throw. Feed/return and coexistence unresolved |
 | Magnetic front end | **MMC5983MA** 3-axis every node; three-turn TX on the carrier front, five-turn RX on its rear, and TC118S/DRV8837 H-bridge envelopes |
 | Magnetic count | 16 magnetometers = **48 axes**, 16 H-bridges and 16 coil/pickup sets |
 | PSF | Scalar horizontal FWHM **33.1 mm at 2.4 GHz / 13.9 mm at 5.8 GHz**; vertical resolution undefined for one ring |
-| CAD/renders | A16 60/64 desktop and module SolidCraft, four Blender renders, 24 envelope bodies per module; A12 56/60 files retained |
+| CAD/renders | A16 60/64 desktop and module SolidCraft, four Blender renders, 25 envelope bodies per module; A12 56/60 files retained |
 | Active PCB | **No C5 board yet.** The historical A1b board is a draft with 19 DRC violations / 19 unconnected pads and is not orderable |
-| Cost planning | A16 60/64 planning range **$130.58–144.65** for 16 nodes with two BGS12WN6 SPDTs and the required carrier; A12 compact range $127.07–141.13. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/labour/assembly |
+| Cost planning | Selected A16 60/64 with **C5HR8 + 16 MB external QIO flash** planning range **$148.07–164.06** for 16 nodes; A16 HF4 reference $130.58–144.65; A12 compact $127.07–141.13. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/labour/assembly |
 | Timing/data | 16-node one pol: 0.032–0.16 s per channel; four pol: 0.128–0.64 s; 4 × HT20 with four pol: 0.512–2.56 s. 1.2288 Mbit/s/node at 64 bins, 4 B, 10 scans/s |
 | Hub/power | Not designed. 16 nodes at 100 mA coil current would draw 1.6 A / 8 W at 5 V before electronics and losses |
 | Earlier tests | A5–A9 used the 48-node A1b layer/1,104-node ring models; the C3 64-node ring is the scale-up geometry. Neither is the C5 desktop |
 
 ## Selected A16 60/64 desktop
 
-The **60 mm board / 64 mm housing** envelope is selected. It gives a closer-to-ideal 0.8 mm RX trace, a 1.73 mm ring-to-RX carrier strip and the 13 mm 5.8 GHz patch inside the 22 mm carrier aperture. The concept uses an ESP32-C5HF4, two identical BGS12WN6 SPDTs (no CAL throw), MMC5983MA, H-bridge and the 3-turn TX / 5-turn RX pair. It is a **concept CAD**: no routed RF feeds, matching, via transitions, calibration provision or full-wave dual-band solve exists.
+The **60 mm board / 64 mm housing** envelope is selected. It gives a closer-to-ideal 0.8 mm RX trace, a 1.73 mm ring-to-RX carrier strip and the 13 mm 5.8 GHz patch inside the 22 mm carrier aperture. The concept uses **C5HR8-V1.2** (8 MB in-package PSRAM) plus a **16 MB GD25Q128ESIG external QIO flash**, two identical BGS12WN6 SPDTs (no CAL throw), MMC5983MA, H-bridge and the 3-turn TX / 5-turn RX pair. It is a **concept CAD**: no routed RF feeds, matching, via transitions, calibration provision or full-wave dual-band solve exists.
 
 ![SAWAIZ C5 60/64 16-node desktop ring](renders/sawaiz_c5_60_desktop_ring.png)
 
 The 16-node ring is **328.05 mm** across module centres. The two-piece PETG housing is 64 mm AF; the A16 carrier is 0.8 mm thick and suspended above a solid active-board ground. The [A16 study](docs/hex64/A16-ideal-c5-unit.md) gives the mode, stack, bandwidth and coil calculations.
+
+**Memory choice:** C5HR8 has 8 MB in-package PSRAM and no flash. External QIO flash options are 8 MB, 16 MB (selected) and 32 MB (the C5 maximum). The 16-node planning increment over the HF4 60/64 baseline is about **$17.49–19.41 per ring** for 16 MB; 8 MB is about $6–7 lower, while 32 MB costs roughly another $33–36 per ring. The selected 16 MB gives firmware/OTA and data headroom without the 32 MB premium. The external flash uses GPIO16–22/VDD_SPI and costs one usable GPIO versus HF4. Prices and options are in [A16 §2](docs/hex64/A16-ideal-c5-unit.md).
 
 **Target-facing carrier (front housing removed)** — 42/22 mm 2.4 GHz ring and 3-turn TX on any carrier front face; the 13 mm 5.8 GHz patch is seen through the central aperture. The RX turns are on the rear:
 
@@ -74,7 +76,7 @@ The 5.8 GHz patch is sized first-order at **13.0 mm across flats** for the 5.8 G
 
 Scalar horizontal PSF for both the A16 64 mm-pitch ring and the A12 60 mm compact ring: **33.1 mm at 2.4 GHz** (80 MHz) and **13.9 mm at 5.8 GHz** (5.725–5.875 GHz; essentially the same at 20/40 MHz channel bandwidths in this model). A single ring has no vertical resolution. The 5 GHz result is a scalar model, not a full-wave or two-target measurement; 64 mm module pitch is ~1.2λ at 5.8 GHz and the actual array-pattern/grating-lobe behaviour needs checking.
 
-C5 facts used here: 5.180–5.885 GHz coverage, 802.11n 20/40 MHz (802.11ax 20 MHz only), separate ANT_2G/ANT_5G ports, 29 GPIOs and six 12-bit ADC1 channels in the series, 6 × 6 mm package, USB Serial/JTAG. The selected C5HF4 is LGA48 with 4 MB in-package flash and no PSRAM; with the flash bus committed it exposes 22 usable GPIOs. C5HR8 is the **8 MB PSRAM, flashless** variant and needs an external QIO flash; it exposes 21 usable GPIOs. The only listed part with both memories in-package is C5NF8R2LA (8 MB flash, 2 MB PSRAM, 85 °C ambient, not yet mass production in datasheet v1.5). The HF4 choice is unchanged; details are in [A12](docs/hex64/A12-c5-desktop.md#esp32-c5-memory-variants). LCSC labels its HF4 listing C54951939. See the [ESP32-C5 datasheet](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf), [C5 hardware design guidelines](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c5/esp-hardware-design-guidelines-en-master-esp32c5.pdf) and [ESP-SDR chip table](https://github.com/ESPARGOS/esp-sdr).
+C5 facts used here: 5.180–5.885 GHz coverage, 802.11n 20/40 MHz (802.11ax 20 MHz only), separate ANT_2G/ANT_5G ports, 29 GPIOs in the series (21 usable on the selected HR8), six 12-bit ADC1 channels, 6 × 6 mm package, USB Serial/JTAG. The selected **C5HR8-V1.2** is QFN48 with **8 MB in-package PSRAM and no flash**; the external QIO flash is **16 MB GD25Q128ESIG**. The C5 external-flash limit is 32 MB. The previous A12 C5HF4 is LGA48 with 4 MB in-package flash, no PSRAM and 22 usable GPIOs; C5NF8R2LA has both memories in-package but only 2 MB PSRAM and is not mass production in datasheet v1.5. The SDR/CSI firmware does not require PSRAM; the HR8 choice adds memory headroom at the cost of one external flash and one GPIO. See [A16 §2](docs/hex64/A16-ideal-c5-unit.md), [A12 memory variants](docs/hex64/A12-c5-desktop.md#esp32-c5-memory-variants), the [ESP32-C5 datasheet](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf), [C5 hardware design guidelines](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c5/esp-hardware-design-guidelines-en-master-esp32c5.pdf) and [ESP-SDR chip table](https://github.com/ESPARGOS/esp-sdr).
 
 Cost planning: the supplied C3 BOM is $6.588/node. Replacing the $1.75 C3 line with C5HF4 (LCSC C54951939, seen at $3.02–3.36 depending on tier) and adding a second $0.30-class SP3T gives about **$130.59–$136.01 for 16 nodes**, before 5 GHz match/feed hardware, extra layers, hubs, cables, shipping, taxes, labour and optional amplifiers. This is a planning snapshot, not a quote.
 
@@ -105,7 +107,7 @@ The supplied [SAWAIZ_60mm.pdf](docs/hex64/SAWAIZ_60mm.pdf) is an antenna/coil st
 | Aperture | 2.4 ring copper area +32.3 % vs the 31.1 mm solid patch; 5 GHz patch area +16.0 %; RX five-turn area +46 % vs the old five-turn (or +21 % vs the old five-turn plus one-turn), TX +18 % |
 | Component/mechanical | 60 mm board does not fit the current 60 mm housing (56 mm PCB opening); a 2 mm wall gives 64 mm module and **≈328 mm** 16-node ring diameter. Annulus inside the RX inner edge ≈929 mm², but the PDF omits C5/switches/mounting placement |
 | Switches | two identical **BGS12WN6** 0.05–9 GHz SPDT switches are active parts; SPDT has no CAL throw, so a separate calibration provision is required |
-| Cost planning | selected A16 60/64 with required carrier and two BGS12WN6: **$130.58–$144.65** for 16 nodes; A12 compact $127.07–$141.13. The A13 60 mm study (dropping the passive board) was $130.10–$135.53 before SPDT price differences. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/assembly |
+| Cost planning | selected A16 60/64 with C5HR8 + 16 MB flash: **$148.07–$164.06** for 16 nodes; HF4 60/64 reference $130.58–$144.65; A12 compact $127.07–$141.13. The A13 60 mm study (dropping the passive board) was $130.10–$135.53 before SPDT price differences. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/assembly |
 
 **Assessment:** the PDF is not a drop-in module. Its 2.4 ring must be air-suspended to use n=1, and the 14 mm patch is a lower-5 GHz element. [A16](docs/hex64/A16-ideal-c5-unit.md) is now the selected 60/64 geometry: a required 0.8 mm suspended ring carrier, a 13 mm 5.8 GHz patch on the active board, and a 0.8 mm RX baseline (with 0.4 mm as the raw-signal/coil-noise compromise). The A12 56/60 design remains the compact historical baseline. A16 is in concept CAD, not a fabrication release.
 
@@ -366,7 +368,9 @@ Approximate prices and stock at the time of research; verify before ordering. Fu
 | Function | Part / LCSC | Approx. price | Notes |
 |---|---|---:|---|
 | MCU | ESP32-C3FH4 / C2858491 | $1.38–1.71 | ~22k stock; native USB FS |
-| MCU for C5 desktop | ESP32-C5HF4-V1.2 / C54951939 | $3.02–3.36 | LGA48 (datasheet; LCSC labels QFN-48); separate ANT_2G/ANT_5G; 5 GHz |
+| MCU (A16 selected) | ESP32-C5HR8-V1.2 / C54951940 | $2.66–2.96 | QFN48; 8 MB PSRAM; no flash; 21 usable GPIOs; needs external QIO flash |
+| External flash (A16 selected) | GD25Q128ESIG, 16 MB QIO | $1.37–1.52 | 3.3 V SOP-8; +$0.10/node decoupling; 8/16/32 MB options in A16 |
+| Historical A12 MCU | ESP32-C5HF4-V1.2 / C54951939 | $3.02–3.36 | LGA48; 4 MB in-package flash, no PSRAM; 22 usable GPIOs |
 | RF switch (A16 selected) | BGS12WN6 (two per node) | ~$0.19–0.46 each | 0.05–9 GHz SPDT, H/V only, **no CAL throw**; external calibration provision unresolved |
 | Historical A12 RF switch | BGS13SN8E6327 / C3312946 | ~$0.26–0.36 | 0.1–6 GHz SP3T with CAL; stock was low; not in the selected A16 CAD |
 | Magnetometer | MMC5983MA (LCSC C404329) | $1.56 in the SAWAIZ snapshot | New concept: 3-axis, ±8 gauss, I²C/SPI, 3 × 3 mm; not yet in a board |
@@ -728,7 +732,7 @@ Regenerate and validate the Born channelized frequency-plan and coherent multi-T
 
 ## What to build and validate next
 
-1. **Design the A16 C5 active board.** Re-lay the 60 mm board for the 6 × 6 mm ESP32-C5HF4, its two ANT_2G/ANT_5G matching networks, two BGS12WN6 SPDTs, MMC5983MA/I²C, H-bridge control, pickup-loop ADC1 inputs, current limit/shunt/gain and coil return. Add the required **separate calibration provision** (the SPDTs have no CAL throw) and the 0.8 mm suspended 42/22 ring carrier with its feed transitions. Confirm the HF4 exposed GPIOs and produce a real schematic/ERC/DRC. Do not order the historical C3 board.
+1. **Design the A16 C5 active board.** Re-lay the 60 mm board for the 6 × 6 mm ESP32-C5HR8-V1.2, its 16 MB external GD25Q128ESIG QIO flash, two ANT_2G/ANT_5G matching networks, two BGS12WN6 SPDTs, MMC5983MA/I²C, H-bridge control, pickup-loop ADC1 inputs, current limit/shunt/gain and coil return. Add the required **separate calibration provision** (the SPDTs have no CAL throw) and the 0.8 mm suspended 42/22 ring carrier with its feed transitions. Confirm the HR8 exposed GPIOs (21), the QFN48 centre-pad footprint, flash decoupling and produce a real schematic/ERC/DRC. Do not order the historical C3 board.
 2. **Design and validate the 5.8 GHz patch/feed.** Model and measure the 13 mm 5.8 GHz patch on the active target face with the A16 ring carrier, 22 mm aperture and rim coils present; solve the feed through the active stack and the 2.4 GHz coexistence. The openEMS patch check is mesh-limited and probe-loaded, not a final match. Use 5.8 GHz 20/40 MHz WiFi channels; covering the full 5.18–5.885 GHz range needs a broadband element.
 3. **Prove coherent C5 operation.** ESP-SDR's open C5 path is 5 GHz receive; there is no open multi-node coherent C5 transmit/phase-reference stack. Establish the shared reference, calibration and a permitted 5 GHz TX method before claiming imaging.
 4. **Bring up one node magnetically and electrically.** Measure sensor offset/noise with USB, Wi-Fi and bridge on; measure coil current, decay, heating and ground eddy-current pickup; compare direct field and target-induced change above drift; decide whether the amplifier is needed. The 0.56 nT vs 40 nT sensitivity case remains the go/no-go.

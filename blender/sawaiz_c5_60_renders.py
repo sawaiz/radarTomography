@@ -7,8 +7,10 @@ Geometry: 16 hex modules, 64 mm housing, 60 mm active PCB, 0.8 mm suspended
 2.4 GHz carrier with a 22 mm aperture, 5 mm air gap, 328.05 mm module-centre
 diameter.  The 13 mm 5.8 GHz patch is on the active target face; the 42/22
 2.4 GHz ring is on the carrier.  Concept coils are 3-turn TX and 5-turn RX.
-The C5 has two BGS12WN6 SPDT switches (no CAL throw).  Router/feed, matching,
-via, current limit and magnetic calibration details are not represented.
+The C5HR8 has 8 MB in-package PSRAM and is accompanied by a 16 MB external
+QIO flash envelope.  It has two BGS12WN6 SPDT switches (no CAL throw).
+Router/feed, matching, via, current limit and magnetic calibration details
+are not represented.
 """
 import bpy
 import bmesh
@@ -161,8 +163,11 @@ def base_meshes(mats):
     ms['RearHousing'] = hex_prism_mesh(
         'RearHousing', AF_HOUSE, R + 1.6 * MM, R + 9.6 * MM, mats['petg'],
         inner_af=AF_PCB)
-    ms['C5'] = box_mesh('C5', (22.2 * MM, R + 2.05 * MM, 0),
-                        (6 * MM, 0.9 * MM, 6 * MM), mats['silicon'])
+    ms['C5HR8'] = box_mesh('C5HR8', (22.2 * MM, R + 2.05 * MM, 0),
+                           (6 * MM, 0.9 * MM, 6 * MM), mats['silicon'])
+    ms['ExternalFlash'] = box_mesh(
+        'ExternalFlash', (24.0 * MM, R + 2.0 * MM, -9.5 * MM),
+        (5.3 * MM, 0.8 * MM, 5.3 * MM), mats['silicon'])
     ms['Selector2G'] = box_mesh('Selector2G', (18.2 * MM, R + 1.85 * MM, 0),
                                 (1.1 * MM, 0.5 * MM, 1.1 * MM), mats['silicon'])
     ms['Selector5G'] = box_mesh('Selector5G', (18.2 * MM, R + 1.85 * MM, 8.0 * MM),

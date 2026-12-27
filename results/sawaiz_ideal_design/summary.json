@@ -1,5 +1,5 @@
 {
-  "status": "selected 60/64 geometry with concept CAD and renders; 56/60 is the retained compact fallback; openEMS validates the suspended ring mode only and this is not a dual-band full-wave result",
+  "status": "selected 60/64 C5HR8+16MB concept with CAD/renders; 56/60 is the retained compact fallback; openEMS validates the suspended ring mode only and this is not a dual-band full-wave result",
   "source_pdf": "docs/hex64/SAWAIZ_60mm.pdf",
   "selected_cad": {
     "module": "cad/SAWAIZ-C5-60-module.solidcraft",
@@ -14,6 +14,9 @@
   },
   "recommendation": {
     "selection_status": "60 mm board / 64 mm housing accepted as the selected A16 geometry",
+    "mcu": "ESP32-C5HR8-V1.2 (QFN48, 8 MB in-package PSRAM)",
+    "external_flash": "16 MB GigaDevice GD25Q128ESIG, 3.3 V, QIO, SOP-8",
+    "memory_note": "C5HR8 has no in-package flash. C5 external flash maximum is 32 MB; 8/16/32 MB options are costed.",
     "selected_for_signal": "60 mm board / 64 mm housing",
     "compact_fallback": "56 mm board / 60 mm housing",
     "c5_only": true,
@@ -366,7 +369,7 @@
       "ten_plus": 136.01440000000002,
       "thirty_plus": 130.5856
     },
-    "assumption": "retain a separate antenna/coil carrier; grow main board and housing; substitute two BGS12WN6 SPDTs for two $0.30 SP3Ts; C5 prices retained",
+    "assumption": "retain a separate antenna/coil carrier; grow main board and housing; substitute two BGS12WN6 SPDTs for two $0.30 SP3Ts; change C5HF4 to C5HR8 plus external QIO flash and $0.10/node support",
     "bgs12wn6_price_each_usd": [
       0.19,
       0.46
@@ -379,6 +382,52 @@
       130.58,
       144.65
     ],
+    "signal_60_64_hf4_reference_usd": [
+      130.58,
+      144.65
+    ],
+    "signal_60_64_hr8_memory_options_usd": {
+      "GD25Q64ESIG_8MB": [
+        141.75,
+        156.89
+      ],
+      "GD25Q128ESIG_16MB": [
+        148.07,
+        164.06
+      ],
+      "W25Q256JVFIQ_32MB": [
+        181.48,
+        199.76
+      ]
+    },
+    "selected_hr8_16mb_usd": [
+      148.07,
+      164.06
+    ],
+    "uc_price_snapshot_usd": {
+      "C5HF4": {
+        "ten_plus": 3.3629,
+        "thirty_plus": 3.0236
+      },
+      "C5HR8": {
+        "ten_plus": 2.958,
+        "thirty_plus": 2.6508
+      },
+      "GD25Q64ESIG_8MB": {
+        "ten_plus": 1.0695,
+        "thirty_plus": 0.9706
+      },
+      "GD25Q128ESIG_16MB": {
+        "ten_plus": 1.5178,
+        "thirty_plus": 1.3659
+      },
+      "W25Q256JVFIQ_32MB": {
+        "ten_plus": 3.7491,
+        "thirty_plus": 3.4536
+      },
+      "flash_support_per_node": 0.1,
+      "note": "LCSC listing snapshot, variable tiers and stock; planning only"
+    },
     "board_extra_16_usd": 3.077551020408161,
     "housing_extra_16_usd": 0.4408888888888889,
     "switch_delta_16_usd": [

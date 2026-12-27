@@ -39,7 +39,8 @@ def main():
     bodies = {c["params"].get("body_name") for c in m_detail["commands"]
               if c["command"] in ("solid.extrude", "solid.box", "solid.cylinder")}
     required = {
-        "ActivePcb", "Patch5G", "AntennaCarrier", "Ring2G4", "C5",
+        "ActivePcb", "Patch5G", "AntennaCarrier", "Ring2G4", "C5HR8",
+        "ExternalFlash",
         "Selector2G", "Selector5G", "Mag", "HBridge",
         "Feed5GH", "Feed5GV", "Feed2GH", "Feed2GV",
         "TxCoil1", "TxCoil2", "TxCoil3",
@@ -49,6 +50,7 @@ def main():
     assert required <= bodies, required - bodies
     assert "RxLoop1Turn" not in bodies
     assert "PassivePcb" not in bodies and "PassivePatch" not in bodies
+    assert "C5" not in bodies
     assert not any(b and "BGS13" in b for b in bodies)
     assert any(c["command"] == "solid.pattern.circular"
                and c["params"].get("count") == "N" for c in m_ring["commands"])
@@ -84,7 +86,7 @@ def main():
     assert d["tx_centrelines_AF_mm"] == [58.0, 56.92, 55.84]
     assert abs(d["rx_centrelines_AF_mm"][0] - 54.26) < 1e-9
     assert d["rx_trace_mm"] == .8
-    print("Passed: selected A16 60/64 CAD/renders, 24 module bodies, ring pattern "
+    print("Passed: selected A16 60/64 CAD/renders, 25 module bodies, ring pattern "
           "of 16, suspended carrier/air gap, corrected coils and geometry links.")
 
 

@@ -1,6 +1,6 @@
 # A16 — Ideal C5 unit cell: air-suspended 2.4 GHz ring, concentric 5.8 GHz patch and rim coils
 
-**Decision:** **60 mm across-flats board / 64 mm housing is selected** as the A16 geometry, **16 nodes**, ESP32-C5 only, with the 2.4 GHz ring on a **required 0.8 mm suspended passive carrier** and the 5.8 GHz patch driven on the active board inside the ring aperture. The retained compact fallback is **56 mm board / 60 mm housing**; it fits the same RF apertures but must use a narrower RX trace for the magnetic coil, so it gives less magnetic signal. Both use the current housing rule of a 2 mm radial wall.
+**Decision:** **60 mm across-flats board / 64 mm housing is selected** as the A16 geometry, **16 nodes**, ESP32-C5 only, with the 2.4 GHz ring on a **required 0.8 mm suspended passive carrier** and the 5.8 GHz patch driven on the active board inside the ring aperture. The selected MCU is **ESP32-C5HR8-V1.2 with 8 MB in-package PSRAM plus a 16 MB GD25Q128ESIG external QIO flash**. The retained compact fallback is **56 mm board / 60 mm housing**; it fits the same RF apertures but must use a narrower RX trace for the magnetic coil, so it gives less magnetic signal. Both use the current housing rule of a 2 mm radial wall.
 
 **Status:** selected 60/64 geometry with a **concept SolidCraft CAD and renders** at the A16 values. The air-suspended ring has one openEMS validation; there is no combined dual-band full-wave model, gain/pattern result, feed matching/transition design, TX/RX mutual-coupling solve or bench data. The supplied [60 mm PDF](SAWAIZ_60mm.pdf) is **not** adoptable as drawn. The previous 56/60 A12 design is retained as the compact historical baseline.
 
@@ -37,7 +37,8 @@ What the PDF got right: the **42/22 aperture** is useful, the central patch can 
 | TX / RX | 3-turn / 5-turn hex coils on opposite carrier faces | same turn counts |
 | Switches | two **BGS12WN6** SPDT, one per band | same |
 | Calibration | **no CAL throw**; separate provision required | same |
-| MCU / magnetometer | ESP32-C5HF4 / MMC5983MA | same |
+| MCU / memory | **ESP32-C5HR8-V1.2, 8 MB PSRAM in-package, 16 MB external QIO flash** | A12 compact: C5HF4, 4 MB flash, no PSRAM |
+| Magnetometer | MMC5983MA | same |
 
 The active stack is the existing inverted four-layer radio arrangement:
 
@@ -59,6 +60,26 @@ The 5.8 GHz patch is **1.2906 mm above In1**, as in A12. Its feed and coplanar c
 
 The **0.8 mm carrier is not optional** for this specification: without it there is no broadside 2.4 GHz ring at this aperture. The user's "optional passive stacked antenna PCB" can be the **second** parasitic ring (and/or a small 5.8 GHz parasitic patch) described in §4.
 
+### C5HR8 + external QIO flash
+
+The selected A16 MCU is **C5HR8-V1.2**: the high-temperature QFN48 part with **8 MB in-package PSRAM** and no in-package flash. It therefore needs an external 3.3 V QIO flash. The [C5 datasheet v1.5](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf) allows up to **32 MB** of external flash. Options, with the A16 60/64 16-node planning cost:
+
+| C5HR8 external flash | Flash part | In-package PSRAM | 60/64 ring planning cost | Increment vs HF4 baseline |
+|---:|---|---:|---:|---:|
+| 8 MB | GD25Q64ESIG | 8 MB | $141.75–156.89 | +$11.17–12.24 |
+| **16 MB (selected)** | **GD25Q128ESIG** | **8 MB** | **$148.07–164.06** | **+$17.49–19.41** |
+| 32 MB | W25Q256JVFIQ | 8 MB | $181.48–199.76 | +$50.90–55.11 |
+
+Prices are LCSC listing snapshots for planning: [C5HR8](https://www.lcsc.com/product-detail/C54951940.html) $2.958 at 10+ / $2.6508 at 30+, [C5HF4](https://www.lcsc.com/product-detail/C54951939.html) $3.3629 / $3.0236, [GD25Q128ESIG](https://www.lcsc.com/product-detail/C2758105.html) $1.5178 / $1.3659 and [W25Q256JVFIQ](https://www.lcsc.com/product-detail/C779876.html) $3.7491 / $3.4536; add $0.10/node for flash decoupling. They exclude the RF/matching, calibration and optional-stack items listed in §7. The flash addon is cheap per node but not negligible: 16 MB adds about **$1.09–1.21 per node** net of the cheaper HR8 and support passives. The 32 MB option is the maximum supported but costs roughly three times the 16 MB increment for headroom this acquisition does not need.
+
+The HR8 trade against HF4 is:
+
+- **+8 MB PSRAM** and an external flash of 8/16/32 MB instead of 4 MB fixed in-package flash.
+- **One fewer usable GPIO** under the default memory allocation: HR8/NF8R2LA expose 21, HF4 exposes 22. HR8 also changes the footprint from LGA48 to QFN48 with a centre ground pad. Both are −40…105 °C.
+- The PSRAM is **Quad SPI, 80 MHz**, and is not a replacement for the flash or for high-speed 80 MS/s streaming. It is useful for decimated raw-IQ bursts, on-node processing, larger protocol stacks and 16 MB class firmware/OTA; it is not required for the current CSI/stepped-tone acquisition.
+
+The HF4 remains the minimum-cost option. A16 deliberately takes the HR8 +16 MB option for memory headroom; the board/pin map must be regenerated for QFN48, the external flash and the one-GPIO reduction.
+
 ### Selected CAD renders
 
 These are concept-envelope renders of the selected 60/64 files, not fabrication drawings and not EM results.
@@ -75,7 +96,7 @@ Carrier rear from the active-board side: five-turn 0.8 mm RX, 22 mm aperture and
 
 ![Selected A16 radio/outward face](../../renders/sawaiz_c5_60_module_rear.png)
 
-Outward face: C5HF4, two BGS12WN6 SPDTs, MMC5983MA, H-bridge, USB-C and PETG housing.
+Outward face: C5HR8, external 16 MB QIO flash, two BGS12WN6 SPDTs, MMC5983MA, H-bridge, USB-C and PETG housing.
 
 ## 3. 2.4 GHz ring: mode, suspension and validation
 
@@ -198,10 +219,11 @@ Keeping the **required** separate antenna/coil carrier (the A13 table dropped it
 | Option | 16-node ring planning range |
 |---|---:|
 | Previous A12, 56/60, two SP3T | $130.59–$136.01 |
-| Compact A16, 56/60, two SPDT | **$127.07–$141.13** |
-| Selected A16, 60/64, two SPDT | **$130.58–$144.65** |
+| Compact A16, 56/60, two SPDT, HF4 | **$127.07–$141.13** |
+| A16 60/64, two SPDT, HF4 reference (no PSRAM) | **$130.58–$144.65** |
+| **Selected A16 60/64, C5HR8 + 16 MB flash** | **$148.07–$164.06** |
 
-Assumptions: existing A12 BOM, C5 price tiers, 1.30 $/board area, 0.20 $/housing area, BGS12WN6 $0.19–$0.46 each, 0.8 mm annular carrier treated as cost-neutral against the old passive board. Excluded: optional second ring/parasitic patch, separate calibration provision, feed/matching parts, hubs, cables, shipping, taxes, labour, assembly. It is planning arithmetic, not a JLC quote.
+Assumptions: existing A12 BOM; LCSC snapshot C5HF4 $3.3629 at 10+ / $3.0236 at 30+, C5HR8 $2.958 / $2.6508, GD25Q128ESIG 16 MB $1.5178 / $1.3659 and $0.10/node flash support; 1.30 $/board area, 0.20 $/housing area, BGS12WN6 $0.19–$0.46 each, 0.8 mm annular carrier treated as cost-neutral against the old passive board. The 8 MB and 32 MB HR8 options are in §2. Excluded: optional second ring/parasitic patch, separate calibration provision, feed/matching parts, hubs, cables, shipping, taxes, labour, assembly. It is planning arithmetic, not a JLC quote.
 
 ## 8. What is established and what is not
 
