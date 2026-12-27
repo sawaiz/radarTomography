@@ -18,8 +18,23 @@ The ESP32-C5 series is a dual-band 2.4/5 GHz Wi-Fi 6 SoC with Bluetooth LE 5 and
 - **Separate RF ports:** `ANT_2G` is pin 42 and `ANT_5G` is pin 48. Each has its own 50 Ω feed/CLC matching. With separate antennas the bands are **time-division multiplexed**, not simultaneous; the alternative is a single dual-band antenna through a duplexer (Espressif cites the LFD182G45DCHD481). The current two-feed 2.4 GHz path stays on ANT_2G through the BGS13SN8 SP3T. The new 5 GHz patch uses ANT_5G through a **second BGS13SN8 SP3T**, giving two orthogonal 5 GHz feed throws plus CAL. BGS13SN8 is specified over 0.1–6 GHz, so the same switch type can serve both bands; the two switches can share SEL1/SEL2 because the C5 ports are time-shared. No extra diplexer is used, and the two polarities of a band are selected sequentially—not received simultaneously.
 - **Frequency coverage:** 2.412–2.484 GHz and **5.180–5.885 GHz**. ESP-SDR's C5 receive support includes 5 GHz. ESP-SDR is receive-focused and open; there is no open multi-node coherent C5 transmit/phase-reference stack comparable to the C3 ESPARGOS work. Standard 802.11 transmit for CSI is a separate firmware/bench question.
 - **Bandwidth:** 802.11n supports 20/40 MHz; 802.11ax is **20 MHz only**. Native CSI should therefore be planned channel-by-channel, with 5.8 GHz 20/40 MHz experiments rather than assuming a seamless 5 GHz sweep.
-- **Package and I/O:** C5 is 6 × 6 mm (LGA48 for the HF4 variant; LCSC labels its C54951939 listing QFN-48). The C5 series has 29 GPIOs and six 12-bit ADC1 channels. The internal-flash HF4 variant has fewer exposed pins than external-flash variants, so a final C5 pin map is required. The larger package and two RF ports mean the 56 mm PCB must be re-laid out; the C3 board is not reused.
+- **Package and I/O:** C5 is 6 × 6 mm. HF4 is LGA48; HR2/HR8 are QFN48 with a centre ground pad (pin 49). The C5 series has 29 GPIOs and six 12-bit ADC1 channels. Under the normal memory-pin allocation, HF4 exposes **22** usable GPIOs and HR8/NF8R2LA expose **21**: GPIO16–18 and GPIO20–22 are the flash bus, with VDD_SPI/GPIO19 also committed to memory. HF4 keeps GPIO15 because it has only the in-package flash; HR8 spends GPIO15 on its in-package PSRAM *and* still needs the external flash bus. The A12 and A16 footprints and pin maps must therefore be redone for either package; the historical C3 board is not reused.
 - **Changeover cost:** the supplied SAWAIZ cost used ESP32-C3FH4 at $1.75. LCSC showed ESP32-C5HF4-V1.2 (C54951939) at roughly **$3.36 at 10+ and $3.02 at 30+** on 27 December 2026. This is a planning price, not a quote.
+
+### ESP32-C5 memory variants
+
+The selected part remains **ESP32-C5HF4-V1.2**. It has 4 MB in-package flash and no PSRAM. The similar-looking **C5HR8** is not “HF4 plus PSRAM”: `R8` means 8 MB in-package PSRAM and **no flash**. It therefore needs an external Quad-SPI flash on the GPIO16–22/VDD_SPI group. The [ESP32-C5 datasheet v1.5](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf), Table 1-1, gives:
+
+| Part | In-package flash | In-package PSRAM | Ambient | Package | Usable GPIOs* |
+|---|---:|---:|---:|---|---:|
+| **ESP32-C5HF4** (selected) | **4 MB QSPI** | — | −40…105 °C | LGA48 | **22** |
+| ESP32-C5HR2 | — | 2 MB QSPI | −40…105 °C | QFN48 | 21 |
+| ESP32-C5HR8 | **—** | **8 MB QSPI** | −40…105 °C | QFN48 | 21 |
+| ESP32-C5NF8R2LA | 8 MB QSPI | 2 MB QSPI | −40…85 °C | LGA48 | 21 |
+
+\* Default flash/PSRAM pin allocation, excluding the memory bus and VDD_SPI. The memory interface is Quad SPI, not Octal; PSRAM is specified to 80 MHz. HF4 exposes GPIO15 because its flash is already in-package. HR8 uses GPIO15 for its in-package PSRAM and must also bring out the external flash bus. NF8R2LA has both memories in-package but is normal-temperature and listed as not yet in mass production in datasheet v1.5. Antenna pin numbers are unchanged (ANT_2G 42, ANT_5G 48), but QFN48 and LGA48 do not share a footprint.
+
+For the present SAWAIZ use, the standard open [ESP-SDR firmware](https://github.com/ESPARGOS/esp-sdr) lists a **2 MB minimum flash** and C5HF4 4 MB/no-PSRAM hardware was used for the [4/8 MS/s continuous-capture tests](https://github.com/ESPARGOS/esp-sdr/pull/24). The tomography acquisition is CSI/stepped-tone data (tens of kB per node per scan), not a continuous raw-IQ stream. PSRAM would help only if decimated raw-IQ bursts, on-node processing, larger protocol stacks or more firmware/OTA space become requirements. An 8 MB PSRAM does not make 80 MS/s × 32-bit raw IQ streamable: it holds about 25 ms of that stream, and the 80 MHz Quad interface cannot sustain the 2.56 Gbit/s sample rate. It would also add a required external flash, a new package and one fewer GPIO. The C5HR8 is therefore a conditional upgrade, not the better default.
 
 ## 2. Desktop geometry
 
