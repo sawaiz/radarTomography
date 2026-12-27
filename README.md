@@ -2,6 +2,11 @@
 
 **Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** SAWAIZ is a bench project for phase-coherent 2.4/5 GHz microwave tomography with low-cost ESP32 radios and a per-node magnetic front end. The selected prototype is now a **C5 16-node one-ring desktop**: 60 mm hexagonal modules at **307.55 mm** module-centre diameter. It retains the already-optimised two-feed 2.4 GHz hex patch stack and full magnetic front end, and adds a dedicated **two-polarisation 5.8 GHz patch** on the ESP32-C5's separate ANT_5G port.
 
+
+**Acquisition decision.** Use calibrated sequential transmission for the first prototype, with one transmitting node per slot and the other nodes receiving. Retain H/V/CAL switching, common-clock and capture-sync provisions, RF reference distribution and a same-burst TX monitor interface for later simultaneous coherent transmission. The reference hardware and connector routing remain to be designed.
+
+[Calibration and bring-up plan](docs/hex64/A15-sequential-calibration.md) · [Acquisition design contract](cad/acquisition_design.json). Calibration covers receive-chain offsets, each transmit/feed state, frequency changes and empty/loaded scene alignment. A separate reference receiver must track burst phase while scene receivers capture. Start with two receivers and a controlled source before expanding to sixteen nodes.
+
 > **Status (27 December 2026):** C5 desktop SolidCraft, module SolidCraft, three Blender renders and analytical summary exist. **The magnetic hardware and the 5.8 GHz patch are concept envelopes, not laid-out circuits.** There is no C5 board/schematic/ERC, no dual-band/HEX full-wave solve, no 5 GHz feed design, no magnetic model or bench measurement, and no fabricated ring. The ring hub (power, data and shared phase reference) is not designed. No elevation resolution exists in a single ring; stacking is deferred.
 >
 > **Previous prototypes:** the C3 64-node one-ring SAWAIZ at 1.221 m remains the scale-up geometry; HEX-A1b (48 × 23 = 1,104 nodes at 915.4 mm) and its Born/imaging tests remain the last completed RF/array reference. Neither is the selected desktop build.

@@ -1,0 +1,22 @@
+{
+  "mode": "calibrated_sequential_tx",
+  "array_nodes": 16,
+  "max_active_array_transmitters": 1,
+  "bands_sequential": true,
+  "polarizations_sequential": true,
+  "reference_interface": {
+    "per_band_switch_throws": [
+      "H",
+      "V",
+      "CAL"
+    ],
+    "retain_common_clock": true,
+    "retain_capture_sync": true,
+    "retain_rf_reference": true,
+    "tx_monitor": "same-burst known wired tap to reference receiver",
+    "usb_c": "standard power/data only",
+    "physical_implementation": "reserved requirement; connector, levels and routing not designed"
+  },
+  "future_mode": "simultaneous coherent TX after separate validation",
+  "calibration_plan": "docs/hex64/A15-sequential-calibration.md"
+}

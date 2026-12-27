@@ -1,5 +1,9 @@
 """SAWAIZ C5 16-node desktop prototype.
 
+Acquisition uses calibrated sequential TX. Preserve H/V/CAL switches and
+clock/sync/RF-reference interface requirements in acquisition_design.json.
+Physical reference routing is not represented by these concept envelopes.
+
 The prior 64-node SAWAIZ ring used an ESP32-C3 and remains the scale-up case.
 This desktop variant keeps the same 60 mm housing / 56 mm PCB / 31.1 mm
 two-feed patch stack and full magnetic front end, but:
