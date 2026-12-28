@@ -1,0 +1,112 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A16 • RF receiver lab</title>
+<style>
+body{background:#071423;color:#f2f7ff;font:15px system-ui;margin:2.5% auto;padding:0 3%;max-width:1280px}
+header,nav,footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:clamp(24px,3vw,36px);margin:8px 0} h3{margin:10px 0 16px}
+small,p,label,footer{color:#abc3d9}p{line-height:1.55}small{font-size:13px}
+select,button{display:block;color:white;background:#19334c;border:1px solid #335471;padding:8px 12px;border-radius:6px;margin-top:5px;font:inherit}
+main{display:grid;grid-template-columns: minmax(0,40fr) minmax(0,60fr);gap:18px;margin:22px 0}
+section{border:1px solid #253e55;padding:16px;border-radius:12px;background:#0d2032;min-width:0}
+canvas{display:block;width:100%}#plane{max-width:440px;margin:auto}#time{width:100%;accent-color:#66d7cc}
+#readout{font:14px monospace;line-height:1.6;color:#edfaff}
+@media(max-width:750px){main{grid-template-columns:100%}}
+</style>
+<small>A16 &nbsp; / &nbsp; 128 NODES &nbsp; / &nbsp; SYNTHETIC IQ</small>
+<h1>Interference and received fields</h1>
+<nav>
+<label>Experiment<select id="experiment"><option>Chirps · TX 48 and 52</option><option>In phase · from TX 48</option></select></label>
+<label id="modeLabel">TX A and B<select id="mode"><option>Up + down</option><option>Up + fixed</option><option>Up + up</option><option>Down + down</option><option>Fixed + fixed</option></select></label>
+<label id="groupLabel" hidden>Active nodes<select id="group"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
+<label>Band<select id="band"><option>2.400–2.480 GHz</option><option>5.725–5.875 GHz</option></select></label>
+<label>TX → RX<select id="pol"><option>HH</option><option>HV</option><option>VH</option><option>VV</option></select></label>
+<label>Receiver<select id="rx"></select></label></nav>
+<main><section><h3 id="leftTitle"></h3><canvas width="495" height="495" id="plane"></canvas>
+<p id="mapLegend"></p><input id="time" type="range" min="0" max="2000" value="317" step="1">
+<footer><button id="play">Play slowly</button><span id="stamp"></span></footer></section>
+<section><h3 id="waveTitle"></h3><canvas id="wave" width="860" height="330"></canvas>
+<footer><span style="color:#65dfd6">Through</span><span style="color:#ffb75a">Scatter</span><span style="color:#ccacff">Total</span></footer>
+<h3>Interference relative to incoherent power</h3><canvas id="relative" width="860" height="200"></canvas>
+<div id="readout"></div></section></main>
+<p id="note"></p>
+<script>
+const $=id=>document.getElementById(id),raw=SWEEP_DATA, groups=GROUP_DATA;
+function unpack(obj){for(const k in obj){const s=atob(obj[k]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);obj[k]=new Float32Array(a.buffer)}}
+raw.forEach(unpack);Object.values(groups).forEach(unpack);
+const modes=[[1,-1],[1,0],[1,1],[-1,-1],[0,0]], pi=Math.PI;
+const add=([a,b],[c,d])=>[a+c,b+d],mul=([a,b],[c,d])=>[a*c-b*d,b*c+a*d],pwr=([a,b])=>a*a+b*b,db=x=>10*Math.log10(Math.max(1e-16,x)),cis=a=>[Math.cos(a),Math.sin(a)],read=(a,i)=>[a[i*2],a[i*2+1]];
+let sweep,N,pol,rx,band,T,B,cache,run=null;
+function setup(){
+ sweep=$('experiment').selectedIndex===0;N=+$('group').value;band=$('band').selectedIndex;B=band?.150:.080;
+ $('modeLabel').hidden=!sweep;$('groupLabel').hidden=sweep;
+ const old=+$('rx').value||($('rx').value==='0'?0:74);$('rx').innerHTML='';
+ for(let i=0;i<128;i++)if(!(sweep?[48,52].includes(i):i>=48&&i<48+N))$('rx').add(new Option(i+' · row '+Math.floor(i/16),i));
+ $('rx').value=Array.from($('rx').options).some(o=>+o.value===old)?old:74;
+ rx=+$('rx').value;pol=$('pol').selectedIndex;T=sweep?2000:200;
+ $('time').max=T;if(+$('time').value>T)$('time').value=T/2;
+ $('leftTitle').textContent=sweep?'H-feed illumination · bore slice':'All receivers · selected tone';
+ $('waveTitle').textContent='RX '+rx+'   /   Envelope level in dB';
+ $('mapLegend').textContent=sweep?'Blue cancels, red reinforces. ±3 dB scale. White circle marks the receiver azimuth. The map always uses H feeds, independent of the waveform selector.':'Columns are 16 positions around the scanner. Rows run from 0 to 7, bottom to top. Blue cancels and red reinforces. Gray marks active nodes. White marks the receiver.';
+ $('note').textContent=sweep?'TX 48 and 52 start in phase and split the power. The display interpolates 65 simulated tones. Through and scattered contributions are model components. Total is ideal coherent IQ. Times are slowed for display.':'The same-row group starts at node 48. Through and scattered traces are ideal model components. Total includes synthetic drift and noise. The periodic envelope is synthesized from separate tones. The map uses the tone closest to the band center.';
+ const vals=[];const a=raw[band],g=groups[N],r=rx+128*(pol%2),p=pol>>1;
+ let ref=0;
+ for(let k=0;k<(band?7:5);k++)ref+=pwr(read(g.empty,((k+(band?5:0))*2+p)*256+r))/(band?7:5);
+ if(sweep){ref=0;for(let j=0;j<2;j++)ref+=pwr(read(a.empty,(32*4+p*2+j)*256+r))/2}
+ const nullRef=ref<1e-25; if(nullRef){ref=0;for(let j=0;j<128;j++){const v=sweep?read(a.empty,(32*4+p*2)*256+j):read(g.empty,(((band?8:2)*2+p)*256+j));ref+=pwr(v)/128}ref=Math.max(ref,1e-25)}$("waveTitle").textContent="RX "+rx+"   /   Envelope level in dB"+(nullRef?" · array reference (empty link null)":"");
+ for(let i=0;i<=2000;i++){
+ const t=i*T/2000;
+ let h=[0,0],s=[0,0],v=[0,0],pow=0;
+ if(sweep){
+ for(let j=0;j<2;j++){
+ const [l,f,c]=drive(j,i),at=k=>((k*4+p*2+j)*256+r);
+ const val=key=>mul(c,interp(a[key],at(l),at(l+1),f));
+ const th=val('through'),sc=val('scatter');h=add(h,th);s=add(s,sc);pow+=pwr(add(th,sc))
+ }v=add(h,s);
+ }else{
+ const m=band?7:5;
+ for(let j=0;j<m;j++){
+ const idx=((j+(band?5:0))*2+p)*256+r,c=cis(-2*pi*(band?.025:.020)*(j-(m-1)/2)*t).map(x=>x/Math.sqrt(m));
+ h=add(h,mul(c,read(g.transmitted,idx)));s=add(s,mul(c,read(g.scatter,idx)));v=add(v,mul(c,read(g.received,idx)));
+ }
+ }
+ vals.push([db(pwr(h)/ref),db(pwr(s)/ref),db(pwr(v)/ref),sweep?db(pwr(v)/Math.max(pow,1e-30)):0,v]);
+ }
+ cache=vals;paint()
+}
+function interp(a,i,j,f){return [a[2*i]*(1-f)+a[2*j]*f,a[2*i+1]*(1-f)+a[2*j+1]*f]}
+function drive(j,t){const d=modes[$('mode').selectedIndex][j], k=32+d*32*(t/1000-1),l=Math.min(63,Math.floor(k));return [l,k-l,cis(-2*pi*B*d*(t*t/4000-t/2)).map(v=>v/Math.sqrt(2))]}
+function color(v){const c=Math.min(1,Math.abs(v)/3);return v>0?'rgb('+(35+220*c)+','+(52+62*c)+','+(65+10*c)+')':'rgb('+(35+10*c)+','+(52+114*c)+','+(65+180*c)+')'}
+function plot(id,rows,colors,min,max,end,stamp,unit){
+ const c=$(id).getContext('2d'),h=c.canvas.height;c.clearRect(0,0,860,h);c.lineWidth=1;c.font='16px system-ui';
+ for(let i=0;i<5;i++){const y=18+(h-53)*i/4;c.fillStyle='#b8cfe1';c.fillText(Math.round(max-(max-min)*i/4),4,y+5);c.fillRect(54+196*i,h-32,1,3);c.fillText(Math.round(end*i/4)+unit,42+190*i,h-7);c.fillStyle='#25425a';c.fillRect(54,y,785,1)}
+ rows.forEach((v,j)=>{c.strokeStyle=colors[j];c.lineWidth=1.6;c.beginPath();v.forEach((n,i)=>c.lineTo(54+i*785/(v.length-1),18+(h-53)*Math.min(1,Math.max(0,(max-n)/(max-min)))));c.stroke()});
+ if(stamp>=0){c.fillStyle='white';c.fillRect(54+785*stamp/end,12,1,h-45)}
+}
+function rel(k,j){const g=groups[N],idx=((k+(band?5:0))*2+(pol>>1))*256+j+128*(pol%2);return db(pwr(add(read(g.transmitted,idx),read(g.scatter,idx)))/Math.max(1e-30,g.incoherent_power[idx]))}
+function paint(){
+ const t=+$('time').value,i=Math.round(t*2000/T),c=$('plane').getContext('2d');c.clearRect(0,0,495,495);
+ if(sweep){
+ const a=raw[band].plane,dr=[drive(0,t),drive(1,t)];
+ for(let q=0;q<3481;q++){
+ const x=q%59,y=Math.floor(q/59);if((x-29)**2+(y-29)**2>841)continue;
+ let sum=0,p=0;
+ for(let k=0;k<3;k++){
+ const [v,w]=dr.map(([l,f,rot],j)=>{const s=((l*2+j)*3481+q)*3+k;return mul(rot,interp(a,s,s+20886,f))});
+ sum+=pwr(add(v,w));p+=pwr(v)+pwr(w)
+ }c.fillStyle=color(db(sum/Math.max(p,1e-30)));c.fillRect(29+x*7.4,29+(58-y)*7.4,7.6,7.6)
+ }
+ for(const j of [48,52,rx]){const angle=(j%16+.5*(Math.floor(j/16)%2))*pi/8;c.beginPath();c.arc(247.5+232*Math.cos(angle),247.5-232*Math.sin(angle),7,0,pi*2);c.strokeStyle=j===rx?'white':'#ffb75a';c.lineWidth=3;c.stroke()}
+ }else{
+ for(let j=0;j<128;j++){let x=10+j%16*30,y=60+(7-Math.floor(j/16))*45;c.fillStyle=j>=48&&j<48+N?'#727982':color(rel(band?3:2,j));c.fillRect(x,y,27,42);if(j===rx){c.strokeStyle='white';c.strokeRect(x,y,27,42)}}
+ }
+ plot('wave',[0,1,2].map(k=>cache.map(v=>v[k])),['#65dfd6','#ffb75a','#ccacff'],-105,15,T,t,' ns');
+ const z=sweep?cache.map(v=>v[3]):Array.from({length:band?7:5},(_,k)=>rel(k,rx));
+ plot('relative',[z],['#f5d477'],-17,7,sweep?T:z.length-1,sweep?t:-1,sweep?' ns':'');
+ const f=modes[$('mode').selectedIndex].map(d=>((band?5800:2440)+B*500*d*(t/1000-1)).toFixed(2));
+ $('stamp').textContent=t+' ns'+(sweep?'   /   '+f.join(' and ')+' MHz':'   /   tone index on lower axis');
+ $('readout').textContent='I '+cache[i][4][0].toExponential(3)+'    Q '+cache[i][4][1].toExponential(3)+'   •   Levels relative to empty RMS'+(sweep?'   •   Beat '+Math.abs(f[0]-f[1]).toFixed(2)+' MHz':'');
+}
+for(const id of ['experiment','mode','group','band','pol','rx'])$(id).onchange=setup;
+$('time').oninput=paint;$('play').onclick=()=>{if(run){clearInterval(run);run=null;$('play').textContent='Play slowly'}else{run=setInterval(()=>{$('time').value=(+$('time').value+1)%(T+1);paint()},45);$('play').textContent='Pause'}};
+setup()
+</script>

@@ -1,0 +1,193 @@
+{
+  "status": "planning estimate only; 64 x 32 array is not simulated, reconstructed, fabricated or measured",
+  "geometry": {
+    "nodes": 2048,
+    "rings": 32,
+    "nodes_per_ring": 64,
+    "ports": 4096,
+    "housing_pitch_mm": 64.4,
+    "housing_print_clearance_mm": 0.4,
+    "row_pitch_mm": 55.77203600371785,
+    "ring_front_diameter_mm": 1312.4730463129897,
+    "module_centre_diameter_mm": 1345.2130463129897,
+    "outer_housing_diameter_mm": 1372.4130463129898,
+    "row_centre_span_mm": 1728.9331161152534,
+    "outer_envelope_height_mm": 1803.295830786877,
+    "front_clear_diameter_mm": 1312.4730463129897
+  },
+  "data": {
+    "ordered_cross_node_links_per_tone_four_paths": 16769024,
+    "reciprocal_links_per_tone": 8384512,
+    "tones": {
+      "current_12_tone": {
+        "complex_readings_ordered": 201228288,
+        "complex_readings_reciprocal_modelled": 100614144,
+        "GB_ordered_complex64": 1.609826304,
+        "GB_reciprocal_complex64": 0.804913152,
+        "GB_three_synthetic_arrays_ordered": 4.829478912,
+        "GB_three_synthetic_arrays_reciprocal": 2.414739456
+      },
+      "one_band_81_tone": {
+        "complex_readings_ordered": 1358290944,
+        "complex_readings_reciprocal_modelled": 679145472,
+        "GB_ordered_complex64": 10.866327552,
+        "GB_reciprocal_complex64": 5.433163776,
+        "GB_three_synthetic_arrays_ordered": 32.598982656,
+        "GB_three_synthetic_arrays_reciprocal": 16.299491328
+      },
+      "both_bands_162_tone": {
+        "complex_readings_ordered": 2716581888,
+        "complex_readings_reciprocal_modelled": 1358290944,
+        "GB_ordered_complex64": 21.732655104,
+        "GB_reciprocal_complex64": 10.866327552,
+        "GB_three_synthetic_arrays_ordered": 65.197965312,
+        "GB_three_synthetic_arrays_reciprocal": 32.598982656
+      }
+    }
+  },
+  "fast_synthetic_forward_model": {
+    "basis": "current local 12-tone 32 x 8 sweep; N^2 scaling, same code and host",
+    "scenes": {
+      "torso": {
+        "current_nodes": 256,
+        "current_seconds": 0.8997274590074085,
+        "node_squared_factor": 64.0,
+        "estimated_seconds": 57.58255737647414,
+        "estimated_reading_count": 200540160.0
+      },
+      "arm32": {
+        "current_nodes": 256,
+        "current_seconds": 1.7926648339926032,
+        "node_squared_factor": 64.0,
+        "estimated_seconds": 114.7305493755266,
+        "estimated_reading_count": 200540160.0
+      },
+      "arm16": {
+        "current_nodes": 128,
+        "current_seconds": 0.5340078750014072,
+        "node_squared_factor": 256.0,
+        "estimated_seconds": 136.70601600036025,
+        "estimated_reading_count": 199753728.0
+      }
+    },
+    "total_three_scene_estimate_s": 309.019122752361
+  },
+  "native_fdtd_estimate": {
+    "mesh_estimate": {
+      "low": {
+        "current_grid_extents_mm": [
+          486.44,
+          484.44,
+          343.44
+        ],
+        "new_extents_with_same_margins_mm": [
+          814.1625231564949,
+          812.1625231564949,
+          1012.9379153934385
+        ],
+        "cell_ratio": 8.275928493319068,
+        "estimated_cells": 25402921.13060041
+      },
+      "high": {
+        "current_grid_extents_mm": [
+          435.708,
+          434.708,
+          293.208
+        ],
+        "new_extents_with_same_margins_mm": [
+          763.4305231564949,
+          762.4305231564949,
+          962.7059153934385
+        ],
+        "cell_ratio": 10.090076346552348,
+        "estimated_cells": 156028289.09788975
+      }
+    },
+    "low_band": {
+      "torso": {
+        "estimated_cells": 25402921.13060041,
+        "estimated_steps": 616,
+        "estimated_solve_s": 480.6659268919714,
+        "estimated_total_s": 1609.2443495159857,
+        "estimate_note": "solver and operator times scaled with cell count"
+      },
+      "empty": {
+        "estimated_cells": 25402921.13060041,
+        "estimated_steps": 632,
+        "estimated_solve_s": 480.7486861769047,
+        "estimated_total_s": 580.1899935605322,
+        "estimate_note": "solver and operator times scaled with cell count"
+      }
+    },
+    "low_band_torso_plus_empty_s": 2189.434343076518,
+    "low_band_full_H_torso_plus_empty_hours": 1245.5448707279747,
+    "high_band": {
+      "current_timing_run_valid": false,
+      "cell_scaled_operator_s": 5844.966482480641,
+      "cell_scaled_step_s": 3.268632935232759,
+      "minimum_steps_for_full_pulse_plus_decay": 1488,
+      "minimum_single_torso_s": 10708.692290106987,
+      "minimum_single_torso_hours": 2.9746367472519406,
+      "note": "lower-bound planning only; no high-band empty run exists"
+    },
+    "interpretation": "these are extrapolations from one 32 x 8 column; they are not measured 64 x 32 FDTD timings or a full-wave accuracy claim"
+  },
+  "scan_time": {
+    "suites": {
+      "current_12_tone": {
+        "channels": 12,
+        "slots": 98304,
+        "range_s_at_500_to_100_slots_per_s": [
+          196.608,
+          983.04
+        ],
+        "range_min_at_500_to_100_slots_per_s": [
+          3.2768,
+          16.384
+        ]
+      },
+      "both_bands_162_tone": {
+        "channels": 162,
+        "slots": 1327104,
+        "range_s_at_500_to_100_slots_per_s": [
+          2654.208,
+          13271.04
+        ],
+        "range_min_at_500_to_100_slots_per_s": [
+          44.2368,
+          221.18400000000003
+        ]
+      }
+    },
+    "note": "planning slot rate; excludes retunes, calibration, comms and motion"
+  },
+  "render_estimate": {
+    "body_height_mm": 1800.0,
+    "body_width_mm": 600.0,
+    "body_depth_mm": 360.0,
+    "voxels_at_10mm_ellipsoid": 303537,
+    "voxels_at_5mm_ellipsoid": 2442165,
+    "full_generator_modules": 2048,
+    "full_generator_bodies_at_27_per_module": 55296,
+    "illustrative_blender_render": {
+      "image": "renders/sawaiz_fullbody_64x32_concept.png",
+      "raw_image_pixels": [
+        1600,
+        2000
+      ],
+      "labelled_poster_pixels": [
+        1600,
+        2624
+      ],
+      "samples": 64,
+      "device": "Apple M3 Metal GPU, Cycles",
+      "node_objects": 2048,
+      "visible_in_cutaway": 1280,
+      "hidden_for_cutaway_only": 768,
+      "render_internal_s": 57.153,
+      "wall_s": 60,
+      "note": "This is a stylised visualisation of an array and mannequin, not a reconstructed scan. The 57-60 s timing covers Blender rendering only, not electromagnetic simulation or inversion."
+    },
+    "note": "displaying a reconstructed ~0.3M-voxel volume is cheap; producing it is the hard part. A simplified illustrative Blender render is generated separately and labelled as a concept."
+  }
+}

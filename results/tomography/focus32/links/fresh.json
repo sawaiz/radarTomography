@@ -1,0 +1,40 @@
+{
+  "host": "arm64",
+  "import_s": 1.5057452920009382,
+  "arm16": {
+    "nodes": 128,
+    "scenes": "arm16",
+    "complex_readings": 780288,
+    "cached": false,
+    "path_s": 0.34142583300126716,
+    "rf_s": 0.045866542001022026,
+    "archive_s": 0.14671549999911804,
+    "total_s": 0.5340078750014072,
+    "with_checks_s": 0.5410357500077225
+  },
+  "arm32": {
+    "nodes": 256,
+    "scenes": "arm32",
+    "complex_readings": 3133440,
+    "cached": false,
+    "path_s": 1.295984166994458,
+    "rf_s": 0.11353758300538175,
+    "archive_s": 0.3831430839927634,
+    "total_s": 1.7926648339926032,
+    "with_checks_s": 1.8257636670023203
+  },
+  "torso32": {
+    "nodes": 256,
+    "scenes": "torso32",
+    "complex_readings": 3133440,
+    "cached": false,
+    "path_s": 0.2622407090093475,
+    "rf_s": 0.12116145799518563,
+    "archive_s": 0.5163252920028754,
+    "total_s": 0.8997274590074085,
+    "with_checks_s": 0.9272279170108959
+  },
+  "total_three_s": 4.800552000000607,
+  "arm_scalar_both_s": 2.105795459006913,
+  "all_s": 6.906397333994391
+}

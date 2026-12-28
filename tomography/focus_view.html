@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RF tomography • Array comparison</title>
+<style>
+body{background:#091727;color:#edf5ff;margin:3% auto;padding:0 4%;max-width:1260px;font:16px system-ui}
+h1{font-size:clamp(23px,3vw,34px);margin-top:5px}
+small,p,label{color:#abc3d9}p{line-height:1.55}
+section{margin:2em 0;border-top:1px solid #28405a}
+nav,main{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+figure{margin:15px 0;flex:1;min-width:190px;text-align:center}
+select,input{font:inherit;background:#17334b;color:white;padding:6px;border:0;border-radius:4px;accent-color:#68ddd2}
+canvas{width:100%;image-rendering:pixelated;display:block;margin:10px auto}
+output{color:#68ddd2}#legend{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:13px}i{display:inline-block;width:10px;height:10px;margin-right:6px}
+</style>
+<small>RF TOMOGRAPHY &nbsp; / &nbsp; SYNTHETIC SCANS</small>
+<h1>Large 32 × 8 ring · 657 mm clear bore</h1>
+<section><h2>Torso • 16 tissue classes</h2>
+<nav><label>Axial slice <input id="z" type="range" min="0" max="40" value="20"></label><output id="mm"></output>
+<label>Reconstruction <select id="band"><option value="both">Both bands</option><option value="low">2.4 GHz</option><option value="high">5.8 GHz</option></select></label></nav>
+<main><figure>Reference<canvas id="labels"></canvas></figure><figure>Transmission fit<canvas id="fit"></canvas></figure><figure>Simplified control · both bands<canvas id="null"></canvas></figure></main>
+<div id="legend"></div>
+<p>The reference uses discrete material labels. Warm colors in the reconstructions indicate greater fitted attenuation. The control keeps skin and fat and fills deeper tissue classes with muscle. Images near the end rows have less angular coverage.</p></section>
+<section><h2>Arm • multiple scattering</h2>
+<nav><label>Layout and phantom <select id="scene"><option value="wide">32 × 8 · original</option><option value="wide_rot">32 × 8 · rotated bones</option><option value="wide_null">32 × 8 · no bones</option><option value="wide_fine">32 × 8 · finer mesh</option><option value="wide_null_fine">32 × 8 · finer mesh, no bones</option><option value="16">16 × 8 · original</option><option value="16_null">16 × 8 · no bones</option></select></label>
+<label>Method <select id="mode"></select></label>
+<label>Dip threshold <select id="thr"><option>0.04</option><option>0.06</option><option>0.08</option><option selected>0.10</option><option>0.12</option><option>0.15</option></select></label></nav>
+<main><figure>Reference<canvas id="ref"></canvas></figure><figure>Reconstruction<canvas id="arm"></canvas></figure><figure>Center-directed field<canvas id="beam"></canvas></figure></main>
+<nav><label>Field weights <select id="style"><option value="phase">Phase only</option><option value="adaptive">Phase and amplitude</option></select></label>
+<label>Opposing sweep time <input id="time" type="range" min="0" max="2000" value="1000"></label><output id="stamp"></output></nav>
+<p>Cyan circles mark dips in the center slice. Switch to the bone-free and rotated controls to test them. The third panel is an independent illustration of two focused banks. Its weights are recalculated at each tone, with interpolated fields between tones. The white cross is the target and the brightest pixel is the actual peak. The time slider changes illumination only.</p></section>
+<script>
+const data=DATA_JSON,body=CHEST_JSON,el=id=>document.getElementById(id);
+for(const k of Object.keys(data.wide.models))el('mode').add(new Option(k,k));
+el('mode').value='Phase chirps';
+const palette=[[8,12,30],[63,25,100],[147,43,105],[214,69,76],[251,138,63],[255,243,167]];
+function color(x){const t=Math.max(0,Math.min(4.999,x*5)),k=Math.floor(t);return 'rgb('+palette[k].map((v,i)=>Math.round(v+(t-k)*(palette[k+1][i]-v))).join(',')+')'}
+function pixels(id,a,colors,points=[]){
+ const canvas=el(id),c=canvas.getContext('2d'),n=a.length,m=a[0].length,s=id==='ref'||id==='arm'?16:6;
+ canvas.height=s*n;canvas.width=s*m;
+ a.forEach((v,j)=>v.forEach((z,i)=>{c.fillStyle=colors?body.colors[z]:color(z/1.1);c.fillRect(s*i,s*(n-1-j),s,s)}));
+ c.strokeStyle='#5eefff';c.lineWidth=3;
+ for(const [x,y] of points){c.beginPath();c.arc(s*(m/2+x/5),s*(n/2-y/5),s,0,Math.PI*2);c.stroke()}
+}
+function chest(){
+ let z=+el('z').value;el('mm').textContent=(z-20)*10+' mm';
+ pixels('labels',body.labels[z],true);pixels('fit',body[el('band').value][z],false);pixels('null',body.both_uniform[z],false);
+}
+el('legend').innerHTML=body.names.map((n,i)=>'<span><i style="background:'+body.colors[i]+'"></i>'+n+'</span>').join('');
+function beam(){
+ const t=+el('time').value,u=t/2000,d=data[el('scene').value].fields,g=d[el('style').value];
+ const f=4*u,theta=-2*Math.PI*.08*(t*t/4000-t/2),co=Math.cos(theta),si=Math.sin(theta);
+ function at(i,j,v,k){const a=Math.min(3,Math.floor(v));return (1-v+a)*g[a][i][j][k]+(v-a)*g[a+1][i][j][k]}
+ const p=d.coords.map((q,i)=>{let x=at(i,0,f,0),y=at(i,0,f,1),z=at(i,1,4-f,0),w=at(i,1,4-f,1);return ((x+z)*co+(w-y)*si)**2+((y+w)*co+(x-z)*si)**2});
+ const max=Math.max(...p),target=d.coords.findIndex(([x,y])=>x===0&&y===0);
+ const b=el('beam');b.width=b.height=432;const c=b.getContext('2d'),s=432/135,r=+el('scene').value.includes('fine')?3.2:4;
+ d.coords.forEach(([x,y],i)=>{c.fillStyle=color(1+Math.log10(Math.max(p[i]/max,1e-10))/3);c.fillRect(216+(x-r/2)*s,216-(y+r/2)*s,r*s+.6,r*s+.6)});
+ c.fillStyle='white';c.fillRect(204,215,24,2);c.fillRect(215,204,2,24);
+ el('stamp').textContent=t+' ns · '+(2400+80*u).toFixed(1)+' / '+(2480-80*u).toFixed(1)+' MHz · center '+(10*Math.log10(p[target]/max)).toFixed(1)+' dB';
+}
+function arm(){const a=data[el('scene').value],m=a.models[el('mode').value];pixels('ref',a.reference,false);pixels('arm',m.values,false,m.points[Math.round(100*el('thr').value)]);beam()}
+el('z').oninput=el('band').onchange=chest;el('time').oninput=el('style').onchange=beam;
+for(const k of ['scene','mode','thr'])el(k).onchange=arm;chest();arm();
+</script>

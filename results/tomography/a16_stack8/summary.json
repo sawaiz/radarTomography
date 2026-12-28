@@ -1,0 +1,183 @@
+{
+  "status": "ideal coherent 3-D scalar Born model; same forward operator for data and inversion; not full-wave EM or hardware",
+  "geometry": {
+    "housing_af_mm": 64.0,
+    "hex_circumradius_mm": 36.950417228136054,
+    "row_pitch_mm": 55.42562584220407,
+    "ring_radius_pcb_mm": 164.0265886554564,
+    "ring_diameter_pcb_mm": 328.0531773109128,
+    "nodes_16x1": 16,
+    "nodes_16x8": 128,
+    "ordered_pairs_16x1": 240,
+    "ordered_pairs_16x8": 16256,
+    "odd_row_rotation_deg": 11.25,
+    "stack8_row_center_span_mm": 387.9793808954285,
+    "stack8_outer_envelope_height_mm": 461.8802153517006,
+    "front_housing_radius_mm": 155.1915886554564,
+    "front_housing_horiz_chord_mm": 60.55275400997501,
+    "front_housing_horiz_interference_mm": 3.4472459900249888,
+    "front_housing_diag_center_dist_mm": 63.226190040562415,
+    "non_overlapping_front_pcb_diameter_mm": 339.41972749605435
+  },
+  "psf": {
+    "2.4GHz_80MHz": {
+      "16x1": {
+        "horiz_fwhm_mm": 45.82791208543419,
+        "vert_fwhm_mm": null,
+        "horiz_psl_db_within_130mm": -16.55427708814152,
+        "vert_psl_db_within_200mm": -0.0091505203227739,
+        "mirror_ratio_z_minus40_to_plus40": 1.0,
+        "split_h_mm": 46.0,
+        "split_v_mm": null
+      },
+      "16x8": {
+        "horiz_fwhm_mm": 53.58354060602282,
+        "vert_fwhm_mm": 56.567634853808535,
+        "horiz_psl_db_within_130mm": -19.798641683127197,
+        "vert_psl_db_within_200mm": -14.787251068352864,
+        "mirror_ratio_z_minus40_to_plus40": 0.10758669416749882,
+        "split_h_mm": 54.0,
+        "split_v_mm": 58.0
+      }
+    },
+    "2.4GHz_50MHz": {
+      "16x1": {
+        "horiz_fwhm_mm": 45.82776217474803,
+        "vert_fwhm_mm": null,
+        "horiz_psl_db_within_130mm": -16.54706732114828,
+        "vert_psl_db_within_200mm": -0.0036262692678762534,
+        "mirror_ratio_z_minus40_to_plus40": 1.0,
+        "split_h_mm": 46.0,
+        "split_v_mm": null
+      },
+      "16x8": {
+        "horiz_fwhm_mm": 53.58337542839357,
+        "vert_fwhm_mm": 56.56752550985043,
+        "horiz_psl_db_within_130mm": -19.78986269326964,
+        "vert_psl_db_within_200mm": -14.779122159727331,
+        "mirror_ratio_z_minus40_to_plus40": 0.10761298187716467,
+        "split_h_mm": 54.0,
+        "split_v_mm": 58.0
+      }
+    },
+    "5.8GHz_150MHz": {
+      "16x1": {
+        "horiz_fwhm_mm": 19.248388089754066,
+        "vert_fwhm_mm": null,
+        "horiz_psl_db_within_130mm": -16.12910941472785,
+        "vert_psl_db_within_200mm": -0.031820249558808834,
+        "mirror_ratio_z_minus40_to_plus40": 1.0,
+        "split_h_mm": 20.0,
+        "split_v_mm": null
+      },
+      "16x8": {
+        "horiz_fwhm_mm": 22.47283817050489,
+        "vert_fwhm_mm": 23.71358586345377,
+        "horiz_psl_db_within_130mm": -19.234046964822078,
+        "vert_psl_db_within_200mm": -8.001703864632312,
+        "mirror_ratio_z_minus40_to_plus40": 0.07254529065156363,
+        "split_h_mm": 24.0,
+        "split_v_mm": 24.0
+      }
+    }
+  },
+  "reconstruction": {
+    "horizontal_z0": {
+      "2.4GHz_80MHz": {
+        "16x1": {
+          "rmse": 0.06515863098499648,
+          "nrmse": 0.19045552717289618,
+          "corr": 0.9613765075428293,
+          "cosine": 0.9817641161725142,
+          "iters": 80
+        },
+        "16x8": {
+          "rmse": 0.0729963789366447,
+          "nrmse": 0.21336488538705467,
+          "corr": 0.9510063091198107,
+          "cosine": 0.9769905417596116,
+          "iters": 80
+        }
+      },
+      "5.8GHz_150MHz": {
+        "16x1": {
+          "rmse": 0.0352091344294543,
+          "nrmse": 0.10291459715608772,
+          "corr": 0.9889290531119902,
+          "cosine": 0.9947151769991821,
+          "iters": 72
+        },
+        "16x8": {
+          "rmse": 0.029609317174840846,
+          "nrmse": 0.08654660213874515,
+          "corr": 0.9921514907640137,
+          "cosine": 0.9962594440401494,
+          "iters": 74
+        }
+      }
+    },
+    "vertical_y0": {
+      "2.4GHz_80MHz": {
+        "16x1": {
+          "rmse": 0.11519701839699185,
+          "nrmse": 0.35655836793374956,
+          "corr": 0.8491497208186017,
+          "cosine": 0.9355476493661868,
+          "iters": 80
+        },
+        "16x8": {
+          "rmse": 0.06365282155309547,
+          "nrmse": 0.19701852081913415,
+          "corr": 0.9551547498651279,
+          "cosine": 0.9803998001960392,
+          "iters": 80
+        }
+      },
+      "5.8GHz_150MHz": {
+        "16x1": {
+          "rmse": 0.19254595997240548,
+          "nrmse": 0.5959691856207863,
+          "corr": 0.6131448072988643,
+          "cosine": 0.8299910165477614,
+          "iters": 80
+        },
+        "16x8": {
+          "rmse": 0.017393130531612216,
+          "nrmse": 0.05383530165892094,
+          "corr": 0.9967376429855673,
+          "cosine": 0.998551843886858,
+          "iters": 80
+        }
+      }
+    }
+  },
+  "sequential_tx_timing": {
+    "16x1": {
+      "slots_per_channel_4pol": 64,
+      "time_per_channel_s_500_to_100sps": [
+        0.128,
+        0.64
+      ],
+      "time_4ch_ht20_s_500_to_100sps": [
+        0.512,
+        2.56
+      ],
+      "ordered_pairs_per_bin_pol": 240,
+      "cost_multiplier_vs_16x1_linear": 1.0
+    },
+    "16x8": {
+      "slots_per_channel_4pol": 512,
+      "time_per_channel_s_500_to_100sps": [
+        1.024,
+        5.12
+      ],
+      "time_4ch_ht20_s_500_to_100sps": [
+        4.096,
+        20.48
+      ],
+      "ordered_pairs_per_bin_pol": 16256,
+      "cost_multiplier_vs_16x1_linear": 8.0
+    }
+  },
+  "runtime_s": 30.13
+}

@@ -1,0 +1,10 @@
+2026-12-28 01:55:38.158779 []
+{'grid': [159, 143, 135], 'cells': 3069495, 'band': 'low', 'tx': 128, 'pol': 'H', 'empty': False, 'limit': 1700}
+Finished low_128H_torso 194.44879820011556 s (5, 255, 2)
+2026-12-28 01:58:53.156077 ['--empty']
+{'grid': [159, 143, 135], 'cells': 3069495, 'band': 'low', 'tx': 128, 'pol': 'H', 'empty': True, 'limit': 1700}
+Finished low_128H_empty 70.1057282006368 s (5, 255, 2)
+2026-12-28 02:00:03.783928 ['--band', 'high', '--steps', '256', '--output', 'timing']
+{'grid': [273, 237, 239], 'cells': 15463539, 'band': 'high', 'tx': 128, 'pol': 'H', 'empty': False, 'limit': 256}
+Finished high_128H_torso 662.2087171999738 s (7, 255, 2)
+Complete 2026-12-28 02:11:06.442678

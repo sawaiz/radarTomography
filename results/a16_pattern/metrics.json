@@ -1,0 +1,20 @@
+{
+  "low": {
+    "frequency_GHz": 2.44,
+    "peak_theta_deg": 0.0,
+    "peak_phi_deg": null,
+    "inward_dB": 0.0,
+    "rear_dB": -7.954754619543386,
+    "directivity_dBi": 8.505986545012819,
+    "integrated_dBi": 8.509560028273697
+  },
+  "high": {
+    "frequency_GHz": 5.8,
+    "peak_theta_deg": 48.0,
+    "peak_phi_deg": 0.0,
+    "inward_dB": -10.5409,
+    "rear_dB": -8.122305638668609,
+    "directivity_dBi": 6.55871289520865,
+    "integrated_dBi": 6.54861032773773
+  }
+}

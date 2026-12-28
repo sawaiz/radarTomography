@@ -1,6 +1,8 @@
 # SAWAIZ · C5 16-node desktop tomography
 
-**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** SAWAIZ is a bench project for phase-coherent 2.4/5 GHz microwave tomography with low-cost ESP32 radios and a per-node magnetic front end. The selected prototype is now the **[A16](docs/hex64/A16-ideal-c5-unit.md) C5 16-node one-ring desktop**: 64 mm hexagonal modules at **328.05 mm** module-centre diameter. Each has a 60 mm active board, a 13 mm 5.8 GHz patch, a 42/22 mm 2.4 GHz ring on a required 0.8 mm carrier suspended 5 mm above ground, and 3-turn TX / 5-turn RX rim coils. The prior [A12](docs/hex64/A12-c5-desktop.md) 56/60 compact geometry is retained as the historical baseline.
+**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** SAWAIZ is a bench project for phase-coherent 2.4/5 GHz microwave tomography with low-cost ESP32 radios and a per-node magnetic front end. The selected prototype is the **[A16](docs/hex64/A16-ideal-c5-unit.md) C5 16-node one-ring desktop**: 64 mm hexagonal modules at **328.05 mm** module-centre diameter. Each has a 60 mm active board, a 13 mm 5.8 GHz patch, a 42/22 mm 2.4 GHz ring on a required 0.8 mm carrier suspended 5 mm above ground, and 3-turn TX / 5-turn RX rim coils. The prior [A12](docs/hex64/A12-c5-desktop.md) 56/60 compact geometry is retained as the historical baseline.
+
+> **Working revision, 28 December 2026 — [A19](docs/hex64/A19-working-a16-and-fullbody.md).** The working CAD adds a **second passive 2.4 GHz ring** and a two-piece PETG housing, moving the 16-node module-centre diameter to **362.844 mm** (outer housing 390.044 mm). It is **not yet a frozen replacement selection**: the second ring has no bench or matching verification. The same tree adds a concept C5HR8+16 MB KiCad layout, the first isolated two-carrier tile pattern (the 5.8 GHz lobe is 48° off the bore axis), synthetic 16 × 8/32 × 8 torso/forearm studies, one native low-band chest32 transmitter column, and a **64 × 32 = 2,048-node full-body planning estimate and concept render**. No full-body electromagnetic simulation or reconstruction exists. The 328.05 mm statements, equations and renders below remain the baseline they were computed for.
 
 
 **Acquisition decision.** Use calibrated sequential transmission for the first prototype, with one transmitting node per slot and the other nodes receiving. Retain H/V/CAL switching, common-clock and capture-sync provisions, RF reference distribution and a same-burst TX monitor interface for later simultaneous coherent transmission. The selected A16 concept uses **two BGS12WN6 SPDT switches**, which have no CAL throw; a separate calibration provision is unresolved. The reference hardware and connector routing remain to be designed.
@@ -23,31 +25,34 @@ The two-node host simulation uses the compiled C estimator at 80, 40 and 16 MS/s
 
 ![Host simulation of C3 IQ clock and phase alignment](renders/c3_iq_align_simulation.png)
 
-> **Status (27 December 2026):** the selected A16 60/64 SolidCraft ring and module, four Blender renders, equation-first summary and openEMS ring validation exist. **The magnetic hardware, switches, feeds and antennas are concept envelopes, not laid-out circuits.** There is no C5 board/schematic/ERC, no combined dual-band full-wave solve, no completed feed/match design, no magnetic simulation or bench measurement, and no fabricated ring. The ring hub (power, data and shared phase reference) is not designed. No elevation resolution exists in a single ring; aperture stacking for bandwidth is optional and not in the selected CAD.
+> **Status (28 December 2026):** the 328.05 mm A16 60/64 SolidCraft ring and module, four Blender renders, equation-first summary and openEMS ring validation exist. The working revision adds a second passive ring, PETG housing parts and a concept C5HR8+16 MB KiCad active board (34 DRC violations, 22 unconnected pads, no ERC — **not fabrication-ready**). **The magnetic hardware, switches, feeds, antenna copper and second ring remain concept envelopes, not laid-out/tested circuits.** There is no combined dual-band plus housing/neighbours full-wave solve, no completed feed/match design, no magnetic simulation or bench measurement, and no fabricated ring. The ring hub (power, data and shared phase reference) is not designed. A single ring has no elevation resolution. A19's 16 × 8/32 × 8 studies use synthetic data and one native low-band transmitter column; the high-band native timing run is invalid and the 64 × 32 array is only estimated and illustrated.
 >
 > **Previous prototypes:** the C3 64-node one-ring SAWAIZ at 1.221 m remains the scale-up geometry; HEX-A1b (48 × 23 = 1,104 nodes at 915.4 mm) and its Born/imaging tests remain the last completed RF/array reference. Neither is the selected desktop build.
 >
 > **Selected A16 geometry:** [A16](docs/hex64/A16-ideal-c5-unit.md) uses a **60 mm board / 64 mm housing** C5 cell: a 42/22 mm 2.4 GHz ring on a **required 0.8 mm carrier suspended 5 mm above ground**, a 13 mm 5.8 GHz patch on the active board inside its aperture, 3-turn/5-turn rim coils, and two BGS12WN6 SPDTs. The 56/60 A12 compact fallback fits the same RF apertures but needs a narrower RX trace. The [A13 reference study](docs/hex64/A13-60mm-concentric-tile-study.md) is corrected: the 2.59 GHz ring pair is n=2 with a broadside null; the PDF coils are a 0.72 mm overlap on L1/L4, with the across-flats pitch convention documented.
 
-[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [A10 SAWAIZ review](docs/hex64/A10-sawaiz-review.md) · [A11 C3 scale-up](docs/hex64/A11-sawaiz-prototype.md) · [A12 C5 compact](docs/hex64/A12-c5-desktop.md) · [A13 60mm study](docs/hex64/A13-60mm-concentric-tile-study.md) · [A16 ideal C5 unit](docs/hex64/A16-ideal-c5-unit.md) · [A17 I/Q + phase backlog](docs/hex64/A17-ringlab-iq-software-backlog.md) · [A18 C3 IQ alignment firmware](docs/hex64/A18-c3-iq-alignment-firmware.md) · [C5 A16 desktop](#selected-a16-6064-desktop) · [A12 compact](#a12-5660-compact-baseline) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Earlier renders](#earlier-a1b-renders) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
+[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [A10 SAWAIZ review](docs/hex64/A10-sawaiz-review.md) · [A11 C3 scale-up](docs/hex64/A11-sawaiz-prototype.md) · [A12 C5 compact](docs/hex64/A12-c5-desktop.md) · [A13 60mm study](docs/hex64/A13-60mm-concentric-tile-study.md) · [A14 review](docs/hex64/A14-independent-review.md) · [A15 calibration](docs/hex64/A15-sequential-calibration.md) · [A16 ideal C5 unit](docs/hex64/A16-ideal-c5-unit.md) · [A17 I/Q + phase backlog](docs/hex64/A17-ringlab-iq-software-backlog.md) · [A18 C3 IQ alignment firmware](docs/hex64/A18-c3-iq-alignment-firmware.md) · [A19 working revision + full body](docs/hex64/A19-working-a16-and-fullbody.md) · [C5 A16 desktop](#selected-a16-6064-desktop) · [A19 in this README](#a19-working-revision-and-full-body-estimate) · [A12 compact](#a12-5660-compact-baseline) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Earlier renders](#earlier-a1b-renders) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
 
 ## Status at a glance
 
 | Area | Current SAWAIZ state |
 |---|---|
-| Prototype | **A16 C5 16-node one-ring desktop**, 64 mm housing, 60 mm active board, **328.05 mm** module-centre diameter |
-| Geometry decision | **60/64 selected**; A12 56/60 retained as compact historical baseline. The 60/64 cell fits the wide RX trace and has more magnetic margin; A12 remains the compact fallback and the previous 31.1 mm solid-stack study |
+| Prototype | **A16 C5 16-node one-ring desktop**, 64 mm housing, 60 mm active board, **328.05 mm** module-centre diameter (committed baseline). **Working CAD (A19, not frozen):** second passive ring and PETG housing, 64.4 mm pitch, **362.844 mm** module-centre diameter |
+| Geometry decision | **60/64 selected**; A12 56/60 retained as compact historical baseline. The 60/64 cell fits the wide RX trace and has more magnetic margin. A19's working revision adds the optional 2.4 GHz second ring and printable housing; it still needs the RF/matching qualification that the ideal stack estimate assumed |
 | MCU / memory / RF ports | **C5HR8-V1.2**: QFN48, 8 MB in-package PSRAM, no in-package flash; 16 MB GD25Q128ESIG QIO flash on GPIO16–22/VDD_SPI; 21 usable GPIOs. ANT_2G pin 42, ANT_5G pin 48; separate antennas time-division multiplexed |
-| 2.4 GHz RF | **42/22 mm hex ring on the 0.8 mm carrier, 5 mm above the active-board target face**; 5 mm air gap is part of the mode. OPENEMS: 2.461 GHz n=1, Q≈32.2. Feed transition/matching open |
-| 5.8 GHz antenna | **13 mm hex patch on the active-board target face**, inside the carrier's 22 mm aperture. Two BGS12WN6 SPDTs select band polarisations; no CAL throw. Feed/return and coexistence unresolved |
+| 2.4 GHz RF | **42/22 mm hex ring on the 0.8 mm carrier, 5 mm above the active-board target face**; 5 mm air gap is part of the mode. OPENEMS baseline: 2.461 GHz n=1, Q≈32.2. Working revision adds a **second passive 42/22 mm ring** on its own carrier (`Gap2 = 8.1 mm` to the carrier face; modelled rings about 8.94 mm apart). Isolated-tile openEMS is broadside at 2.44 GHz but underconverged. Feed transition/matching open |
+| 5.8 GHz antenna | **13 mm hex patch on the active-board target face**, inside the carrier's 22 mm aperture. Two BGS12WN6 SPDTs select band polarisations; no CAL throw. **Isolated-tile openEMS peaks 48° off the bore axis; on-axis is −10.5 dB and peak directivity 6.56 dBi.** That off-axis lobe is an unresolved design risk |
 | Magnetic front end | **MMC5983MA** 3-axis every node; three-turn TX on the carrier front, five-turn RX on its rear, and TC118S/DRV8837 H-bridge envelopes |
 | Magnetic count | 16 magnetometers = **48 axes**, 16 H-bridges and 16 coil/pickup sets |
-| PSF | Scalar horizontal FWHM **33.1 mm at 2.4 GHz / 13.9 mm at 5.8 GHz**; vertical resolution undefined for one ring |
+| PSF | Baseline scalar horizontal FWHM **33.1 mm at 2.4 GHz / 13.9 mm at 5.8 GHz**; vertical resolution undefined for one ring. A19's 16 × 8/32 × 8 free-space two-point test splits at 57→55 mm (2.44 GHz) and 28→24 mm (5.8 GHz); larger ring did not improve torso/arm interior recovery |
 | Raw I/Q and phase | ESP-SDR reports C5 receive I/Q up to **80 MS/s** through an undocumented capture engine; ZSDR reports bounded TX replay. Phase-kit RX→TX→RX is host-tested only. No TX→RX→TX bench result, coherent multi-node TX or picosecond-accuracy claim. See [A17](docs/hex64/A17-ringlab-iq-software-backlog.md) |
 | C3 IQ timing firmware | Optional ESP-SDR C3 `IQALIGN` command plus host simulator at 80/40/16 MS/s. Host tests and a 12-trial simulation pass; **ESP-IDF target build and hardware validation outstanding**. See [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) |
-| CAD/renders | A16 60/64 desktop and module SolidCraft, four Blender renders, 25 envelope bodies per module; A12 56/60 files retained |
-| Active PCB | **No C5 board yet.** The historical A1b board is a draft with 19 DRC violations / 19 unconnected pads and is not orderable |
-| Cost planning | Selected A16 60/64 with **C5HR8 + 16 MB external QIO flash** planning range **$148.07–164.06** for 16 nodes; A16 HF4 reference $130.58–144.65; A12 compact $127.07–141.13. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/labour/assembly |
+| Isolated tile pattern | Two-carrier working tile in openEMS: 2.44 GHz ring peak inward, **8.51 dBi**, rear −7.95 dB, but only −35.05 dB final energy at the 25,000-step stop (preliminary); 5.80 GHz patch peak **48° off inward**, on-axis −10.54 dB, rear −8.12 dB, **6.56 dBi**. Ideal PEC, no housing/neighbours/target. See [A19](docs/hex64/A19-working-a16-and-fullbody.md) |
+| A16 tomography evidence | 16 × 8 and 32 × 8 **synthetic** torso/forearm studies: strong outline/transmission, weak interior (interior r .405 at 16 × 8, .393 at 32 × 8) and **no reliable bone pair**. Native chest32: one low-band H transmitter plus empty reference converged; relative complex change **0.3067**. High-band native timing run invalid; full 256-column native sweep not run |
+| Full-body 64 × 32 | **Planning only:** 2,048 nodes, 4,096 ports, **1,372.413 mm** outer housing diameter, **1,803.296 mm** outer height, 12-tone ordered data 1.61 GB per array. No full-body EM, reconstruction or hardware. See [A19](docs/hex64/A19-working-a16-and-fullbody.md) |
+| CAD/renders | A16 60/64 desktop and module SolidCraft, four baseline Blender renders; working revision adds a 16 × 8 stack CAD, two printable PETG housing parts/STLs, concept KiCad PCB and new PCB/pattern/tomography/full-body figures |
+| Active PCB | **Concept only.** The working A16 C5HR8+16 MB KiCad layout has **34 DRC violations and 22 unconnected pads**, no schematic/ERC and provisional H8 flash pins. The historical A1b board is a draft with 19 DRC / 19 unconnected. Neither is orderable |
+| Cost planning | Selected A16 60/64 with **C5HR8 + 16 MB external QIO flash** planning range **$148.07–164.06** for 16 nodes; A16 HF4 reference $130.58–144.65; A12 compact $127.07–141.13. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/labour/assembly. **The working two-ring/PETG stack has not been re-costed** |
 | Timing/data | 16-node one pol: 0.032–0.16 s per channel; four pol: 0.128–0.64 s; 4 × HT20 with four pol: 0.512–2.56 s. 1.2288 Mbit/s/node at 64 bins, 4 B, 10 scans/s |
 | Hub/power | Not designed. 16 nodes at 100 mA coil current would draw 1.6 A / 8 W at 5 V before electronics and losses |
 | Earlier tests | A5–A9 used the 48-node A1b layer/1,104-node ring models; the C3 64-node ring is the scale-up geometry. Neither is the C5 desktop |
@@ -75,6 +80,157 @@ The 16-node ring is **328.05 mm** across module centres. The two-piece PETG hous
 ![C5 A16 module rear](renders/sawaiz_c5_60_module_rear.png)
 
 Files: [A16 design](docs/hex64/A16-ideal-c5-unit.md) · [60/64 module SolidCraft](cad/SAWAIZ-C5-60-module.solidcraft) · [16-node ring SolidCraft](cad/SAWAIZ-C5-60-desktop.solidcraft) · [CAD generator](cad/sawaiz_c5_60_desktop.py) · [render script](blender/sawaiz_c5_60_renders.py) · [summary](results/sawaiz_ideal_design/summary.json) · [openEMS ring validation](results/sawaiz_ideal_design/openems_validation.json).
+
+## A19 working revision and full-body estimate
+
+The 28 December working revision keeps the 60 mm board and 42/22 mm apertures
+but adds a **second passive 2.4 GHz ring** and a printable housing, moving the
+16-node geometry outward. It is the current working CAD, **not a frozen
+replacement selection**. The full evidence, model limits and next steps are in
+[A19](docs/hex64/A19-working-a16-and-fullbody.md).
+
+| Item | Committed A16 baseline | A19 working revision |
+|---|---:|---:|
+| Housing pitch | 64.0 mm | 64.4 mm (0.4 mm print clearance) |
+| Row pitch | 55.426 mm | 55.772 mm |
+| 16-node module-centre diameter | 328.053 mm | **362.844 mm** |
+| Outer height, 8 rows | 461.880 mm | 464.305 mm |
+| 2.4 GHz stack | one driven 42/22 mm ring | driven ring + second passive 42/22 mm ring |
+
+The working stack is 5.0 mm air, 0.8 mm driven carrier, 0.035 mm copper, an
+8.1 mm `Gap2`, 0.8 mm passive carrier, 0.035 mm copper and a 1.6 mm bezel:
+16.37 mm inward reach. The modelled rings sit at 5.8 and 14.735 mm from the
+active target face, about 8.94 mm apart. A16's ideal coupled-resonator estimate
+asked for about 8.1 mm between rings, so this geometry is **not yet
+re-optimised or full-wave verified for the intended 80 MHz match**.
+
+### CAD, printable housing and the concept active board
+
+![Concept C5HR8 active-board layout, front](renders/sawaiz_c5_60_hr8_pcb_front.png)
+
+![Concept C5HR8 active-board layout, back](renders/sawaiz_c5_60_hr8_pcb_back.png)
+
+The working tree now contains a 16 × 8 stack CAD, the top radiator shell and
+bottom electronics cover as both SolidCraft and STL, and a concept KiCad 10
+board embedding the C5HR8, 16 MB QIO flash, MMC5983MA, H-bridge, two BGS12WN6
+SPDTs and USB-C. The board has **34 DRC violations and 22 unconnected pads**,
+no ERC/schematic parity and still-provisional H8 flash pin assignments. It is
+not orderable. The prints have not been produced or fit-tested.
+
+Files: [working module](cad/SAWAIZ-C5-60-module.solidcraft) · [16 × 8 stack](cad/SAWAIZ-C5-60-stack8.solidcraft) · [top STL](cad/print/TopRadiatorShell.stl) · [bottom STL](cad/print/BottomElectronicsCover.stl) · [concept PCB](cad/SAWAIZ-C5-60-HR8.kicad_pcb) · [DRC](cad/sawaiz-c5-60-hr8-drc.json) · [checks](checks_sawaiz_c5_60.py).
+
+### Isolated two-carrier tile pattern
+
+![A16 isolated single-tile patterns at 2.44 and 5.80 GHz](results/a16_pattern/pattern.png)
+
+The model is one ideal-PEC tile with two 60/22 mm carriers, the driven ring at
+5.8 mm and the passive ring at 14.735 mm, a 13 mm patch, nominal FR4, a 1 mm
+mesh and no housing, neighbours, coils, switches or target. At 2.44 GHz the
+ring peaks on the inward axis at **8.51 dBi** with the rear at −7.95 dB, but the
+run stopped at −35.05 dB (step 24,681 of the 25,000 limit), short of the −40 dB
+target: **preliminary**. At 5.80 GHz the patch peaks **48° off the inward axis**
+at 6.56 dBi; the bore axis is **−10.54 dB** below that peak and the rear is
+−8.12 dB. The high-band result reached −41.08 dB at 15,690 steps.
+
+**The 5.8 GHz off-axis lobe is a design risk.** The current patch does not
+radiate broadside into the target. It has not been separated from the effects
+of the omitted housing/neighbours, and the 13 mm patch feed is still a single
+50 Ω probe. The imaging sweeps below use these isolated H pattern magnitudes;
+their high-band interior results inherit this risk.
+
+Files: [pattern report](results/a16_pattern/README.md) · [metrics](results/a16_pattern/metrics.json) · [low CSV](results/a16_pattern/low.csv) · [high CSV](results/a16_pattern/high.csv) · [geometry/logs](results/a16_pattern) · [plotter](em/hex60/plot_a16_pattern.py).
+
+### 16 × 8 and 32 × 8 synthetic tomography
+
+![Updated A16 16 × 8 interlayer Born-TV benchmark](renders/a16_16x8_3d_interlayer.png)
+
+The updated 16 × 8 array has 128 nodes, a 181.42 mm PCB radius, 55.772 mm row
+pitch and alternating 11.25° row rotation. Adjacent rows dominate the useful
+inter-layer scattered energy; more distant row pairs add little. The direct
+path is still tens of dB above the modelled scatter. The figure is a scalar
+Born-TV algorithm benchmark with synthetic fields, 20 dB SNR and 0.5°/0.5 %
+calibration error, not a native full-wave reconstruction.
+
+![A16 16 × 8 synthetic forearm slices](results/tomography/a16_arm/forearm.png)
+
+![Free-space two-point lateral response for 16 × 8 and 32 × 8](results/tomography/focus32/resolution.png)
+
+| Synthetic test | Result |
+|---|---|
+| Forearm transmission | r .739 at 2.4 GHz, .713 at 5.8 GHz, .734 pooled; interior r only **.227** |
+| Phase + magnitude / nonlinear joint fit | Interior r **.409 / .424**; bones about 28 mm apart, no reliable two-bone pair |
+| Larger 32 × 8 ring | Whole-volume .842, interior **.393** (16 × 8: .405); free-space split only 57→55 mm at 2.44 GHz and 28→24 mm at 5.8 GHz |
+| 5.8 GHz torso sampling | Only **12 of 7,790** qualified tissue chords above three times the synthetic noise; torso interior r −0.092 |
+| More TX / chirps / averaging | No reliable interior or bone recovery; 64 averages gave pooled .232; 2/4/8-TX sweeps did not beat the sequential interior .442 |
+
+These are outline/transmission successes with weak interior and bone evidence.
+They do not establish clinical imaging, 3-D resolution or high-band
+credibility. Details and controls are in [the forearm report](results/tomography/a16_arm/README.md), [the bone/nonlinear report](results/tomography/a16_bones/README.md) and [the array comparison](results/tomography/focus32/README.md).
+
+### Native chest32: one low-band transmitter
+
+![Native one-transmitter receiver fields and loaded-minus-empty response](results/tomography/focus32/openems32/receivers.png)
+
+One H-polarized ideal field source at device 128 was simulated for the 32 × 8
+torso and empty bore using 3.07 million FDTD cells. The low-band runs converged
+at 616 and 632 steps, and the relative complex field change over 255 receivers
+at 2.44 GHz is **0.3067**. The source is an ideal field box, not the A16
+tile/PCB, so this is a torso propagation check, not antenna validation. The
+high-band sample is **not usable for fields**: it was cut to 256 steps, ended
+near −6 dB at step 248 and has no empty reference. Only one of 256 transmitter
+columns exists. See [the native report](results/tomography/focus32/openems32/README.md).
+
+### 64 × 32 full-body planning estimate
+
+Applying the working A16 pitch, inward reach and housing depth to **64 positions
+per ring × 32 rows = 2,048 nodes** gives the following planning geometry.
+Nothing at this scale has been meshed, reconstructed or built.
+
+| Quantity | Estimate |
+|---|---:|
+| H+V ports | 4,096 |
+| Front clear diameter | **1,312.473 mm** |
+| Module-centre diameter | **1,345.213 mm** |
+| Outer housing diameter | **1,372.413 mm** |
+| Row-centre span / outer envelope height | 1,728.933 mm / **1,803.296 mm** |
+| Ordered links per tone, four H/V paths | **16,769,024** (8,384,512 reciprocal) |
+
+The 32 rows give a 1.803 m outer envelope including the half-module caps; a
+1.80 m body is at the limit, so the illustrative mannequin is scaled to 1.73 m.
+For a 600 × 360 × 1,800 mm ellipsoidal body (no arms), a 10 mm grid has
+**303,537 voxels** (about 1.2 MB float32) and a 5 mm grid **2,442,165 voxels**
+(about 9.8 MB). Displaying that volume is cheap; producing trustworthy fields
+and reconstructing it is the hard part.
+
+![64 × 32 full-body geometry: plan and front elevation](renders/sawaiz_fullbody_64x32_geometry.png)
+
+![Illustrative 64 × 32 full-body concept poster](renders/sawaiz_fullbody_64x32_concept.png)
+
+*Illustrative geometry concept — not a simulated or reconstructed scan. Each
+node is simplified; the detailed PCB, second ring, switches and electronics
+are not in the render.*
+
+| Planning item | 64 × 32 estimate |
+|---|---|
+| 12-tone ordered / reciprocal complex data | **201,228,288** readings, **1.610 / 0.805 GB** complex64; three synthetic arrays 4.829 / 2.415 GB |
+| 162-tone ordered / reciprocal complex data | 2,716,581,888 readings, **21.733 / 10.866 GB**; three arrays 65.198 / 32.599 GB |
+| Fast 12-tone torso forward | **57.6 s** (N² scaling from 0.8997 s at 256 nodes; code estimate, 8 GB memory fit not established) |
+| Native low-band FDTD, H-only torso + empty per TX | About **36.5 min per transmitter**; **≈1,245.5 h (51.9 days)** for 2,048 TX pairs, cell-scaled |
+| Native high-band FDTD | Existing 256-step run is invalid; cell-scaled minimum **≈2.97 h for one torso**, not a run |
+| Illustrative Blender render | 1600 × 2000 at 64 samples, **57.2 s internal / 60 s wall** on M3 Metal; poster 1600 × 2624; rendering only |
+| Scan slot time, slot-rate only | 12 tones: **3.28–16.38 min**; 162 tones: **44.24–221.18 min** at 500–100 slots/s, excluding calibration/comms/motion |
+
+The low-band FDTD extrapolation needs about 25.4 million cells; the high-band
+timing geometry would be about 156 million cells (10.09×) and still lacks a
+valid full-pulse run. The 12-tone ordered array alone is 1.61 GB, so the fast
+estimate is not a demonstrated memory fit on the 8 GB local host. The full
+derivation, assumptions and limits are in [A19 §4](docs/hex64/A19-working-a16-and-fullbody.md), the [folder notes](results/fullbody_64x32/README.md) and the [machine-readable summary](results/fullbody_64x32/summary.json).
+
+**Bottom line:** a 64 × 32 full-body array is an architecture study, not the
+next bench step. It implies a 1.37 m × 1.80 m enclosure, 2,048 transmitters and
+weeks of native low-band FDTD for the present firing pattern. The next useful
+work is still module calibration/coherence, the 5.8 GHz pattern and feed, and a
+validated second ring — not assembling the full-body array.
 
 ## A12 56/60 compact baseline
 
@@ -318,7 +474,7 @@ The two A0 antenna coupons remain DRC clean and are the first boards to order fo
 
 ## Model results
 
-All HEX results below are **first-order analytical/scalar models**, not measured hardware and not full-wave FDTD. They rank ideas and set bench targets. The P0 validation is an archived solver cross-check; P2 is the only full-wave antenna validation. The synthetic tomography test then uses its own Born forward data; it is not a cross-check against measurement. The **A16 C5 16 × 1** row is the selected desktop geometry; the A12 16 × 1 row is the compact comparison, C3 64 × 1 is the retained scale-up, and A0/A1/A1b are historical comparisons.
+All HEX results below are **first-order analytical/scalar models**, not measured hardware and not full-wave FDTD. They rank ideas and set bench targets. The P0 validation is an archived solver cross-check; P2 is an archived full-wave antenna check, and A19 adds the isolated two-carrier openEMS tile patterns above. The synthetic tomography tests use their own Born/ray forward data; they are not cross-checks against measurement. The **A16 C5 16 × 1** row is the selected 328.05 mm desktop baseline; A19's 16 × 8 and 32 × 8 working-revision studies are above. The A12 16 × 1 row is the compact comparison, C3 64 × 1 is the retained scale-up, and A0/A1/A1b are historical comparisons.
 
 ### Array and point-spread function
 
@@ -670,11 +826,14 @@ Rebuild the historical A1b 3D files with the project venv:
 .venv/bin/python cad/hex_a1b_solidcraft.py 12 11
 ```
 
-Build the selected A16 60/64 CAD and checks:
+Build the A16 CAD (committed 328.05 mm baseline plus the A19 working revision) and run the checks:
 
 ```sh
 .venv/bin/python cad/sawaiz_c5_60_desktop.py detail
 .venv/bin/python cad/sawaiz_c5_60_desktop.py ring
+.venv/bin/python cad/sawaiz_c5_60_desktop.py stack8
+.venv/bin/python cad/sawaiz_c5_60_desktop.py stls
+.venv/bin/python cad/sawaiz_c5_60_hr8_pcb.py
 .venv/bin/python sawaiz_ideal_design.py
 .venv/bin/python checks_sawaiz_ideal_design.py
 .venv/bin/python checks_sawaiz_c5_60.py
@@ -682,6 +841,11 @@ Build the selected A16 60/64 CAD and checks:
 .venv/bin/python checks_sawaiz_60mm_study.py
 .venv/bin/python openems_validation_figures.py
 ```
+
+The A16 analytical script `sawaiz_ideal_design.py` still evaluates the
+committed single-ring 328.05 mm baseline. The `stack8`, `stls` and PCB commands
+write the A19 working revision; the KiCad PCB generator needs the KiCad 10
+installation and its CLI.
 
 Build the historical A12 56/60 compact CAD/analytical checks:
 
@@ -709,6 +873,56 @@ blender -b -P blender/sawaiz_c5_60_renders.py -- renders rear
 blender -b -P blender/sawaiz_c5_60_renders.py -- renders front
 blender -b -P blender/sawaiz_c5_60_renders.py -- renders carrier
 blender -b -P blender/sawaiz_c5_60_renders.py -- renders ring
+```
+
+Render the 64 × 32 full-body concept and its labelled poster (about 60 s at
+1600 × 2000, 64 Cycles samples, on the local M3 Metal GPU):
+
+```sh
+blender -b -P blender/sawaiz_fullbody_renders.py -- /tmp/sawaiz_fullbody_64x32_raw.png
+.venv/bin/python blender/caption_fullbody.py /tmp/sawaiz_fullbody_64x32_raw.png renders/sawaiz_fullbody_64x32_concept.png
+.venv/bin/python sawaiz_fullbody_estimate.py
+.venv/bin/python checks_sawaiz_fullbody.py
+```
+
+The render is an illustrative geometry concept, not a reconstructed scan. It
+uses 1600 × 2000 raw pixels; the captioner adds the title/disclaimer bands to
+make the 1600 × 2624 poster.
+
+Rebuild the A19 synthetic A16 studies and their figures (the full dependencies
+are in [the array comparison](results/tomography/focus32/README.md) and [the
+bone report](results/tomography/a16_bones/README.md); the isolated-tile
+openEMS commands are in [the pattern report](results/a16_pattern/README.md)):
+
+```sh
+.venv/bin/python -m tomography.a16_arm
+.venv/bin/python -m tomography.a16_bone_data
+.venv/bin/python -m tomography.a16_bones
+.venv/bin/python -m tomography.a16_multi_arm
+.venv/bin/python -m tomography.a16_bone_report
+.venv/bin/python -m tomography.a16_chirp
+.venv/bin/python -m tomography.a16_sweep_report
+.venv/bin/python -m tomography.focus_array
+.venv/bin/python -m tomography.focus_wave
+.venv/bin/python -m tomography.focus_chirp
+.venv/bin/python -m tomography.focus_stress
+.venv/bin/python -m tomography.focus_limits
+.venv/bin/python -m tomography.focus_bandcheck
+.venv/bin/python -m tomography.focus_torso
+.venv/bin/python -m tomography.focus_thorax_wave
+.venv/bin/python -m tomography.focus_report
+.venv/bin/python -m tomography.focus_links --fresh --wave
+.venv/bin/python -m tomography.focus_links_view
+.venv/bin/python -m tomography.check_a16_arm
+```
+
+The isolated tile openEMS campaign needs Octave/openEMS and is launched as
+described in the [pattern report](results/a16_pattern/README.md). The native
+chest32 report is regenerated from the tracked one-transmitter archives:
+
+```sh
+.venv/bin/python em/torso32/report.py
+.venv/bin/python em/torso32/check_native.py
 ```
 
 The historic A12 views are rebuilt with `blender/sawaiz_c5_renders.py` and `renders` modes `rear`, `front`, `ring`.
@@ -750,18 +964,43 @@ Regenerate and validate the Born channelized frequency-plan and coherent multi-T
 .venv/bin/python -m tomography.check_multitx
 ```
 
+### Data and cleanup policy
+
+The A19 work added about 682 MB of regenerable result data. Bulk arrays and
+self-contained HTML viewers under `results/` are therefore ignored:
+`/results/**/*.npz` and `/results/**/*.html`. The keep-list exceptions are the
+three small native chest32 arrays, the three small A16 arm reconstruction
+archives, and the native chest32 report. Source, READMEs, static PNG/SVG
+figures, CSV/JSON tables, openEMS HDF5/XML/logs, CAD sources and printable STLs
+are tracked. The older A1b/A5/A9 archives remain as previously committed; the
+policy applies to the new generated bulk outputs. Local copies of the ignored
+arrays/viewers remain in this working tree for analysis and can be rebuilt with
+the commands above.
+
+The working-tree cleanup removed stale `.bak`, `.DS_Store`, `.kicad_prl` and
+`__pycache__` files outside the virtual environment. It did not delete the
+large local simulation arrays. The validation entry points are:
+
+```sh
+.venv/bin/python checks.py
+.venv/bin/python checks_sawaiz_c5_60.py
+.venv/bin/python checks_sawaiz_fullbody.py
+.venv/bin/python em/torso32/check_native.py
+.venv/bin/python -m tomography.check_a16_arm
+```
+
 ## What to build and validate next
 
-1. **Design the A16 C5 active board.** Re-lay the 60 mm board for the 6 × 6 mm ESP32-C5HR8-V1.2, its 16 MB external GD25Q128ESIG QIO flash, two ANT_2G/ANT_5G matching networks, two BGS12WN6 SPDTs, MMC5983MA/I²C, H-bridge control, pickup-loop ADC1 inputs, current limit/shunt/gain and coil return. Add the required **separate calibration provision** (the SPDTs have no CAL throw) and the 0.8 mm suspended 42/22 ring carrier with its feed transitions. Confirm the HR8 exposed GPIOs (21), the QFN48 centre-pad footprint, flash decoupling and produce a real schematic/ERC/DRC. Do not order the historical C3 board.
-2. **Design and validate the 5.8 GHz patch/feed.** Model and measure the 13 mm 5.8 GHz patch on the active target face with the A16 ring carrier, 22 mm aperture and rim coils present; solve the feed through the active stack and the 2.4 GHz coexistence. The openEMS patch check is mesh-limited and probe-loaded, not a final match. Use 5.8 GHz 20/40 MHz WiFi channels; covering the full 5.18–5.885 GHz range needs a broadband element.
+1. **Complete the A16 C5 active board.** The working concept KiCad layout for the 60 mm board now places the C5HR8, 16 MB GD25Q128ESIG QIO flash, two BGS12WN6 SPDTs, MMC5983MA/I²C, H-bridge, USB-C and RF image plane. It has **34 DRC violations, 22 unconnected pads and no schematic/ERC**; finish the schematic and parity, RF feeds/matching, pickup-loop ADC1 inputs, current limit/shunt/gain, coil return, calibration provision (the SPDTs have no CAL throw) and 0.8 mm suspended 42/22 driven-ring carrier with its feed transitions. Confirm the HR8 GPIOs (21), QFN48 centre-pad footprint, flash decoupling and H8 pin mapping, then get a clean DRC/ERC. Do not order the historical C3 board or this concept layout.
+2. **Explain and fix the 5.8 GHz off-axis lobe.** The new isolated two-carrier tile pattern peaks **48° off the inward axis** and is −10.5 dB at the bore axis. Re-run with the 13 mm patch feed, the 22 mm aperture, both rings, rim coils, housing and neighbours, check mesh convergence and measure the realisable match and pattern. Model and measure the patch on the active target face; the current openEMS patch check is probe-loaded and the new pattern omits key structures. Use 5.8 GHz 20/40 MHz WiFi channels; covering 5.18–5.885 GHz needs a broadband element.
 3. **Run the C3 IQ timing bench first.** Build the optional [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) `IQALIGN` firmware against the pinned C3 ESP-IDF, collect two-node common-pilot records with fixed gain, and verify the phase/clock estimate. Add a two-tone/chirp or shared trigger to resolve the absolute epoch. Only then move raw-I/Q and TX→RX→TX tests to the C5 bench. Establish the shared reference, calibration and a permitted TX method before claiming imaging.
 4. **Bring up one node magnetically and electrically.** Measure sensor offset/noise with USB, Wi-Fi and bridge on; measure coil current, decay, heating and ground eddy-current pickup; compare direct field and target-induced change above drift; decide whether the amplifier is needed. The 0.56 nT vs 40 nT sensitivity case remains the go/no-go.
 5. **Design the 16-node desktop hub.** It must supply the 5 V coil pulses (1.6 A / 8 W at 100 mA continuous), data, shared reference/clock and calibration, and decide whether USB-C stays on every module.
-6. **Build and calibrate the one C5 ring.** Verify 2.4 GHz and 5.8 GHz coupling/calibration and the scalar 33.1 mm / 13.9 mm horizontal PSF targets. The ring has no elevation resolution; do not present it as 3-D imaging. The 5.8 GHz scalar result is not a full-wave/two-target guarantee.
+6. **Build and calibrate the one C5 ring — starting with the working two-ring stack.** Verify the driven/passive ring match, the 2.4 GHz 80 MHz bandwidth claim and the 5.8 GHz coupling/pattern before treating the stacked geometry as an improvement. The modelled ring separation is about 8.94 mm, not the ideal 8.1 mm estimate, and the stack has no bench data. Verify the scalar 33.1 mm / 13.9 mm horizontal PSF targets as model goals. The ring has no elevation resolution; do not present it as 3-D imaging. The 5.8 GHz scalar result is not a full-wave/two-target guarantee.
 7. **Prove the data path on one ring**: on-node FFT/correlation and phase-aligned averaging, compressed versus raw phase/amplitude, timestamps/calibration/noise metadata, and actual USB/hub throughput. At 64 bins/4 B/10 scans/s the 16-node estimate is 1.2288 Mbit/s/node and 19.66 Mbit/s aggregate; it is not yet achieved.
-8. **Only then stack rings or scale up.** A 16-node single ring has no vertical information. For the previous 64-node C3 scale-up, 33 rings (2,112 nodes) is the first scalar option under 40 mm both ways. Decide whether the scale-up also moves to C5.
+8. **Only then stack rings or scale up.** A16's 16 × 8 synthetic stack is a model, and the 32 × 8 ring did not improve interior recovery; no 16 × 8 hardware exists. A19's 64 × 32 plan needs **2,048 nodes, 4,096 ports, a 1.37 m × 1.80 m envelope and about 1,245.5 h of cell-scaled low-band FDTD for the present H-only protocol**, so it is an architecture study, not a build target. A 16-node single ring has no vertical information. For the previous 64-node C3 scale-up, 33 rings (2,112 nodes) is the first scalar option under 40 mm both ways. Decide whether any scale-up moves to C5.
 9. **Keep the magnetic modes separate:** static vector-field mapping, driven magnetic response and passive RF emission localisation are new experiments. Merge them into a multi-modal claim only after each is calibrated. The current Born microwave code does not model them.
-10. **Extend the Born tests before EM**: 5 GHz frequency/calibration model, noise/phase drift/per-pattern calibration error in multi-TX, torso multi-TX, stepped frequency sweeps and a motion model. Use full-wave EM for the dual-band high-contrast stack and shielding after the staged C5/RF work.
+10. **Keep the model evidence honest**: A19's 16 × 8/32 × 8 and 64 × 32 results use synthetic fields and isolated element patterns, not native multi-transmitter data. Before scaling, replace the provisional high-band pattern with a validated feed/housing/neighbour model, add measured phase/clock drift, mutual coupling and a motion model, and use full-wave EM for the high-contrast stack and shielding. Do not treat ray/Born scores as clinical capability or the 64 × 32 render as a scan.
 
 The [original reference package](RingLab/README.md), [updated handoff](ringlab_export/README.md) and [historical purchasing estimates](ringlab_export/purchasing.md) are preserved for context. Earlier passive VNA boards and their fabrication previews are separate from the C3 and HEX designs.
 

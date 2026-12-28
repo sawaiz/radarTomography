@@ -1,0 +1,51 @@
+{
+  "status": "native low-band one-transmitter torso check; all other TX columns pending",
+  "frequency_GHz": 2.44,
+  "tx_device": 128,
+  "tx_polarization": "H",
+  "receivers": 255,
+  "source_model": "ideal H-polarized electric-field box; not an A16 tile, PCB, ground, switch or matching network",
+  "relative_complex_field_change": 0.30670547466649156,
+  "field_db_relative_to_empty_rms_min_median_max": {
+    "empty": [
+      -13.647266484089878,
+      -6.752402271856138,
+      13.955664438779385
+    ],
+    "loaded": [
+      -27.80729947631464,
+      -7.937761732115726,
+      14.530698131324888
+    ],
+    "difference": [
+      -30.888851966403955,
+      -12.150526850387628,
+      -3.0081995619178166
+    ]
+  },
+  "elapsed_s": {
+    "loaded": 194.44879820011556,
+    "empty": 70.1057282006368
+  },
+  "runtime_convergence": {
+    "loaded_steps": 616,
+    "empty_steps": 632,
+    "loaded_final_energy_dB": -34.52,
+    "empty_final_energy_dB": -35.75,
+    "end_criteria_dB": -30
+  },
+  "high_band_timing_run": {
+    "status": "not valid as a field/imaging result",
+    "reason": "capped at 256 steps; excitation cut from 496 to 256 steps; the last logged energy was about -6 dB at step 248; no empty reference",
+    "elapsed_s": 662.2087171999738,
+    "solver_s": 82.93,
+    "operator_build_s": 579.28,
+    "cells": 15463539,
+    "speed_MCells_s": 47.73
+  },
+  "notes": [
+    "Only one of 256 transmitter columns has been simulated.",
+    "The source is an ideal field box, so this is not a full-wave A16 antenna-pattern validation.",
+    "The high-band run is a timing sample only and must be rerun for at least the full pulse and decay before field use."
+  ]
+}

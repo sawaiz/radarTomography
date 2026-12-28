@@ -1,0 +1,236 @@
+{
+  "status": "ideal coherent 3-D volumetric scalar Born-TV; same forward model for data & inversion; not full-wave EM or hardware",
+  "geometry": {
+    "nodes_total": 128,
+    "rings": 8,
+    "nodes_per_ring": 16,
+    "odd_row_rotation_deg": 11.25,
+    "front_bore_diameter_mm": 330.104,
+    "active_pcb_diameter_mm": 362.844,
+    "row_pitch_mm": 55.772,
+    "outer_envelope_height_mm": 464.305,
+    "voxel_step_mm": 10.0,
+    "masked_voxels": 4725
+  },
+  "interlayer_readings": {
+    "2.4GHz": [
+      {
+        "delta_row": 0,
+        "delta_z_mm": 0.0,
+        "ordered_pairs_per_tone": 1920,
+        "direct_rms_db": -65.65,
+        "scatter_rms_db": -106.99,
+        "scatter_to_direct_db": -41.35,
+        "scatter_energy_fraction": 0.0912
+      },
+      {
+        "delta_row": 1,
+        "delta_z_mm": 55.77,
+        "ordered_pairs_per_tone": 3584,
+        "direct_rms_db": -65.16,
+        "scatter_rms_db": -106.68,
+        "scatter_to_direct_db": -41.52,
+        "scatter_energy_fraction": 0.1827
+      },
+      {
+        "delta_row": 2,
+        "delta_z_mm": 111.54,
+        "ordered_pairs_per_tone": 3072,
+        "direct_rms_db": -68.25,
+        "scatter_rms_db": -106.26,
+        "scatter_to_direct_db": -38.01,
+        "scatter_energy_fraction": 0.1727
+      },
+      {
+        "delta_row": 3,
+        "delta_z_mm": 167.32,
+        "ordered_pairs_per_tone": 2560,
+        "direct_rms_db": -70.24,
+        "scatter_rms_db": -105.82,
+        "scatter_to_direct_db": -35.58,
+        "scatter_energy_fraction": 0.1592
+      },
+      {
+        "delta_row": 4,
+        "delta_z_mm": 223.09,
+        "ordered_pairs_per_tone": 2048,
+        "direct_rms_db": -71.76,
+        "scatter_rms_db": -105.38,
+        "scatter_to_direct_db": -33.62,
+        "scatter_energy_fraction": 0.1408
+      },
+      {
+        "delta_row": 5,
+        "delta_z_mm": 278.86,
+        "ordered_pairs_per_tone": 1536,
+        "direct_rms_db": -73.04,
+        "scatter_rms_db": -104.66,
+        "scatter_to_direct_db": -31.62,
+        "scatter_energy_fraction": 0.1247
+      },
+      {
+        "delta_row": 6,
+        "delta_z_mm": 334.63,
+        "ordered_pairs_per_tone": 1024,
+        "direct_rms_db": -74.16,
+        "scatter_rms_db": -104.38,
+        "scatter_to_direct_db": -30.22,
+        "scatter_energy_fraction": 0.0887
+      },
+      {
+        "delta_row": 7,
+        "delta_z_mm": 390.4,
+        "ordered_pairs_per_tone": 512,
+        "direct_rms_db": -75.17,
+        "scatter_rms_db": -104.82,
+        "scatter_to_direct_db": -29.66,
+        "scatter_energy_fraction": 0.0401
+      }
+    ],
+    "5.8GHz": [
+      {
+        "delta_row": 0,
+        "delta_z_mm": 0.0,
+        "ordered_pairs_per_tone": 1920,
+        "direct_rms_db": -65.65,
+        "scatter_rms_db": -97.82,
+        "scatter_to_direct_db": -32.18,
+        "scatter_energy_fraction": 0.1131
+      },
+      {
+        "delta_row": 1,
+        "delta_z_mm": 55.77,
+        "ordered_pairs_per_tone": 3584,
+        "direct_rms_db": -65.16,
+        "scatter_rms_db": -99.59,
+        "scatter_to_direct_db": -34.43,
+        "scatter_energy_fraction": 0.1404
+      },
+      {
+        "delta_row": 2,
+        "delta_z_mm": 111.54,
+        "ordered_pairs_per_tone": 3072,
+        "direct_rms_db": -68.25,
+        "scatter_rms_db": -97.58,
+        "scatter_to_direct_db": -29.33,
+        "scatter_energy_fraction": 0.1915
+      },
+      {
+        "delta_row": 3,
+        "delta_z_mm": 167.32,
+        "ordered_pairs_per_tone": 2560,
+        "direct_rms_db": -70.24,
+        "scatter_rms_db": -97.77,
+        "scatter_to_direct_db": -27.53,
+        "scatter_energy_fraction": 0.1528
+      },
+      {
+        "delta_row": 4,
+        "delta_z_mm": 223.09,
+        "ordered_pairs_per_tone": 2048,
+        "direct_rms_db": -71.76,
+        "scatter_rms_db": -97.19,
+        "scatter_to_direct_db": -25.43,
+        "scatter_energy_fraction": 0.1395
+      },
+      {
+        "delta_row": 5,
+        "delta_z_mm": 278.86,
+        "ordered_pairs_per_tone": 1536,
+        "direct_rms_db": -73.04,
+        "scatter_rms_db": -96.51,
+        "scatter_to_direct_db": -23.47,
+        "scatter_energy_fraction": 0.1225
+      },
+      {
+        "delta_row": 6,
+        "delta_z_mm": 334.63,
+        "ordered_pairs_per_tone": 1024,
+        "direct_rms_db": -74.16,
+        "scatter_rms_db": -95.89,
+        "scatter_to_direct_db": -21.73,
+        "scatter_energy_fraction": 0.094
+      },
+      {
+        "delta_row": 7,
+        "delta_z_mm": 390.4,
+        "ordered_pairs_per_tone": 512,
+        "direct_rms_db": -75.17,
+        "scatter_rms_db": -95.98,
+        "scatter_to_direct_db": -20.81,
+        "scatter_energy_fraction": 0.0461
+      }
+    ]
+  },
+  "reconstruction": {
+    "2.4GHz": {
+      "intra_only": {
+        "rmse": 0.07010250940206017,
+        "nrmse": 0.4674683585194347,
+        "corr": 0.8353301278314991,
+        "cosine": 0.8840210177568019,
+        "pairs_per_tone": 1920,
+        "iters": 80
+      },
+      "adjacent_1": {
+        "rmse": 0.06679258504940383,
+        "nrmse": 0.44539661077235204,
+        "corr": 0.8518788086829389,
+        "cosine": 0.8953518031017313,
+        "pairs_per_tone": 5504,
+        "iters": 80
+      },
+      "interlayer_only": {
+        "rmse": 0.06898413947415635,
+        "nrmse": 0.4600106717850518,
+        "corr": 0.8414536702410648,
+        "cosine": 0.8880899257431619,
+        "pairs_per_tone": 14336,
+        "iters": 80
+      },
+      "full_all_pairs": {
+        "rmse": 0.06844881363054224,
+        "nrmse": 0.45644092948164766,
+        "corr": 0.8441702893152901,
+        "cosine": 0.8899438210617928,
+        "pairs_per_tone": 16256,
+        "iters": 80
+      }
+    },
+    "5.8GHz": {
+      "intra_only": {
+        "rmse": 0.022454982984587986,
+        "nrmse": 0.14973777866044116,
+        "corr": 0.9846193639139197,
+        "cosine": 0.9888024675871422,
+        "pairs_per_tone": 1920,
+        "iters": 80
+      },
+      "adjacent_1": {
+        "rmse": 0.017531514451034604,
+        "nrmse": 0.11690634690095769,
+        "corr": 0.9906336878954857,
+        "cosine": 0.9932012173149053,
+        "pairs_per_tone": 5504,
+        "iters": 80
+      },
+      "interlayer_only": {
+        "rmse": 0.01786847829242543,
+        "nrmse": 0.11915334112639898,
+        "corr": 0.9902674498932009,
+        "cosine": 0.9929400641476964,
+        "pairs_per_tone": 14336,
+        "iters": 80
+      },
+      "full_all_pairs": {
+        "rmse": 0.017421371328531325,
+        "nrmse": 0.11617187355445435,
+        "corr": 0.9907653465271329,
+        "cosine": 0.9932970122849806,
+        "pairs_per_tone": 16256,
+        "iters": 80
+      }
+    }
+  },
+  "runtime_s": 25.13
+}

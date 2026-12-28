@@ -1,0 +1,42 @@
+<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All receivers | Ring tomography</title>
+<style>body{background:#091727;color:#edf5ff;font:16px system-ui;max-width:1100px;margin:4% auto;padding:0 3%}
+small,p,label{color:#aac4dc}nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:22px}
+select,input{font:inherit;color:#fff;background:#1a334c;border:0;padding:7px;border-radius:4px;accent-color:#5fdec7}
+canvas{width:100%;margin-bottom:14px}b{color:#7aebd9}p{line-height:1.55}output{color:#ffcd89}
+</style>
+<small>RF TOMOGRAPHY &nbsp; / &nbsp; SIMULATED TRANSMISSION</small>
+<h1>One transmitter, every other receiver</h1>
+<nav><select id="scene"><option value="arm16">16 × 8 arm</option><option value="arm32">32 × 8 arm</option><option value="torso32">32 × 8 torso</option></select>
+<label>TX <input type="range" min="0" max="127" value="64" id="tx"> <b id="num"></b></label>
+<select id="pol"><option>HH</option><option>HV</option><option>VH</option><option>VV</option></select>
+<select id="tone"></select><select id="kind"><option>Level</option><option>Phase</option></select></nav>
+<canvas id="canvas" width="1190" height="434"></canvas>
+<output id="read"></output>
+<p>Hover or tap for the simulated receiver reading. Each row is unwrapped around the ring, with row 0 at the bottom. The white square marks the active transmitter. Positions are numbered from zero in row order. Odd rows have half a position of angular offset.</p>
+<p>The level is relative to the empty array RMS at the selected tone. Phase is wrapped and becomes unreliable close to the synthetic noise floor. These transmission paths include material loss, phase delay, nominal element patterns, gain drift and receiver noise. The separate multiple-scattering runs are excluded.</p>
+<script>
+const data=MATRICES,$=id=>document.getElementById(id),ch=$('canvas'),c=ch.getContext('2d');
+const tones=[2400,2420,2440,2460,2480,5725,5750,5775,5800,5825,5850,5875];
+for(const f of tones)$('tone').add(new Option(f+' MHz',f));$('tone').value=2440;
+let bytes,N,TX,slot,prev;
+function lookup(r){const j=2*((slot*N*2+r*2)+$('pol').selectedIndex%2);return [bytes.charCodeAt(j)/2.5-80,bytes.charCodeAt(j+1)*360/255-180]}
+function color(t){return $('kind').selectedIndex?'hsl('+360*t+',76%,56%)':'hsl('+(244-248*t)+',80%,'+(14+t*51)+'%)'}
+function tell(r){if(r<0||r>=N)return;const [m,p]=lookup(r);$('read').textContent=r==TX?'Transmitter · receiver disabled':'RX '+r+'     /     '+m.toFixed(1)+' dB     /     '+p.toFixed(1)+'°'}
+function show(){
+ const key=$('scene').value;if(key!==prev){bytes=atob(data[key]);prev=key}
+ N=key==='arm16'?128:256;$('tx').max=N-1;TX=+$('tx').value;$('num').textContent=TX;
+ const wide=N/8;slot=($('tone').selectedIndex*N+TX)*2+($('pol').selectedIndex>>1);
+ c.clearRect(0,0,1190,434);c.font='15px system-ui';c.textAlign='center';
+ for(let i=0;i<N;i++){const col=i%wide,row=Math.floor(i/wide),x=54+1104*col/wide,y=12+(7-row)*41;
+ const [m,p]=lookup(i);
+ c.fillStyle=i===TX?'white':color($('kind').selectedIndex?(p+180)/360:(m+80)/102);c.fillRect(x,y,1104/wide-2,39);
+ c.fillStyle='#bad0e3';if(!col)c.fillText(row,25,y+24);if(!row)c.fillText(col,x+552/wide,359)}
+ for(let j=0;j<800;j++){c.fillStyle=color(j/799);c.fillRect(194+j,382,1,13)}
+ c.fillStyle='#bad0e3';for(let j=0;j<=6;j++)c.fillText($('kind').selectedIndex?(j*60-180)+'°':(17*j-80)+' dB',194+800*j/6,419);
+ tell((TX+wide/2)%wide+wide*Math.floor(TX/wide))
+}
+for(const s of ['scene','pol','tone','tx','kind'])$(s).oninput=show;
+ch.onpointermove=ch.onpointerdown=e=>{const r=ch.getBoundingClientRect(),x=((e.clientX-r.left)*1190/r.width-54)/1104,y=((e.clientY-r.top)*434/r.height-12)/328;if(x>=0&&x<1&&y>=0&&y<1)tell(Math.floor(x*N/8)+(7-Math.floor(y*8))*N/8)};
+show()
+</script>
