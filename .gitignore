@@ -26,3 +26,17 @@ cad/hex_geometry.dat
 /results/c3_8_*.npz
 /tmp/
 /build/
+
+# Large recomputable tomography arrays and self-contained HTML viewers.
+# Source, READMEs, static figures, CSV/JSON tables, openEMS inputs and the
+# small native one-transmitter check are tracked.  The three small A16 arm
+# reconstruction archives are kept so the bone/sensitivity reports can be
+# inspected without rerunning the full sweep.
+/results/**/*.npz
+!/results/tomography/focus32/openems32/torso.npz
+!/results/tomography/focus32/openems32/empty.npz
+!/results/tomography/focus32/openems32/timing_high_128H_torso.npz
+!/results/tomography/a16_arm/volumes.npz
+!/results/tomography/a16_arm/calibrated.npz
+!/results/tomography/a16_arm/shadow.npz
+/results/**/*.html
