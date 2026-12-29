@@ -76,13 +76,13 @@
           "freq_offset_hz": -18101.2692089,
           "phase_rms_rad": 0.0109173995531,
           "freq_stderr_hz": 4.21585100854,
-          "snr_db": 14.479804749
+          "snr_db": 16.0540000606
         },
         "B": {
           "freq_offset_hz": 30169.906741,
           "phase_rms_rad": 0.0079533721264,
           "freq_stderr_hz": 3.07126543617,
-          "snr_db": 10.6918761656
+          "snr_db": 16.0601534248
         }
       },
       "raw_data_correlation": 0.03783894103361669,
@@ -122,13 +122,13 @@
           "freq_offset_hz": -45847.7031268,
           "phase_rms_rad": 0.00815386281857,
           "freq_stderr_hz": 3.14868670143,
-          "snr_db": 8.2959301622
+          "snr_db": 16.0311759986
         },
         "B": {
           "freq_offset_hz": 41023.7976462,
           "phase_rms_rad": 0.00623580355586,
           "freq_stderr_hz": 2.40801104531,
-          "snr_db": 9.25046842908
+          "snr_db": 16.037058347
         }
       },
       "raw_data_correlation": 0.051919904562106184,
@@ -168,13 +168,13 @@
           "freq_offset_hz": 21721.2437422,
           "phase_rms_rad": 0.00949334229261,
           "freq_stderr_hz": 3.66593862247,
-          "snr_db": 12.9552628696
+          "snr_db": 16.029274782
         },
         "B": {
           "freq_offset_hz": -53090.9020217,
           "phase_rms_rad": 0.0175980597825,
           "freq_stderr_hz": 6.79564741781,
-          "snr_db": 7.17964713612
+          "snr_db": 16.0343342881
         }
       },
       "raw_data_correlation": 0.03154984199155957,
@@ -214,13 +214,13 @@
           "freq_offset_hz": 57921.7112274,
           "phase_rms_rad": 0.0210610747424,
           "freq_stderr_hz": 8.13292146739,
-          "snr_db": 6.48708807876
+          "snr_db": 16.0462032178
         },
         "B": {
           "freq_offset_hz": 26548.2376828,
           "phase_rms_rad": 0.0175086087304,
           "freq_stderr_hz": 6.76110509788,
-          "snr_db": 12.0139446585
+          "snr_db": 16.0437354205
         }
       },
       "raw_data_correlation": 0.07709074220007156,
@@ -260,13 +260,13 @@
           "freq_offset_hz": -18098.7275257,
           "phase_rms_rad": 0.00986136922196,
           "freq_stderr_hz": 1.33262723192,
-          "snr_db": 13.6803087645
+          "snr_db": 16.0397213516
         },
         "B": {
           "freq_offset_hz": 30164.8800765,
           "phase_rms_rad": 0.0143973929029,
           "freq_stderr_hz": 1.94560789878,
-          "snr_db": 11.2518758052
+          "snr_db": 16.0274647468
         }
       },
       "raw_data_correlation": 0.015038757795329594,
@@ -306,13 +306,13 @@
           "freq_offset_hz": -45851.5186005,
           "phase_rms_rad": 0.0195079381517,
           "freq_stderr_hz": 2.63622718453,
-          "snr_db": 8.35747356123
+          "snr_db": 16.0327296207
         },
         "B": {
           "freq_offset_hz": 41026.5327269,
           "phase_rms_rad": 0.0188378989742,
           "freq_stderr_hz": 2.54568068592,
-          "snr_db": 9.19063453078
+          "snr_db": 16.038264983
         }
       },
       "raw_data_correlation": 0.018970151125274493,
@@ -352,13 +352,13 @@
           "freq_offset_hz": 21718.9614084,
           "phase_rms_rad": 0.0135522388173,
           "freq_stderr_hz": 1.83139704993,
-          "snr_db": 13.0101259238
+          "snr_db": 16.0463626208
         },
         "B": {
           "freq_offset_hz": -53090.9285248,
           "phase_rms_rad": 0.0248736843687,
           "freq_stderr_hz": 3.36133334041,
-          "snr_db": 7.16334340863
+          "snr_db": 16.0495215343
         }
       },
       "raw_data_correlation": 0.031084128863712007,
@@ -398,13 +398,13 @@
           "freq_offset_hz": 57922.3846903,
           "phase_rms_rad": 0.0183587812623,
           "freq_stderr_hz": 2.48093457453,
-          "snr_db": 6.46331806771
+          "snr_db": 16.0499436591
         },
         "B": {
           "freq_offset_hz": 26547.1783319,
           "phase_rms_rad": 0.014002971852,
           "freq_stderr_hz": 1.89230736602,
-          "snr_db": 11.9880733001
+          "snr_db": 16.0525761751
         }
       },
       "raw_data_correlation": 0.009642705727953248,
@@ -444,13 +444,13 @@
           "freq_offset_hz": -18099.3083805,
           "phase_rms_rad": 0.0175039317163,
           "freq_stderr_hz": 0.594825080764,
-          "snr_db": 13.7173637147
+          "snr_db": 16.0446763528
         },
         "B": {
           "freq_offset_hz": 30165.9091719,
           "phase_rms_rad": 0.0131340847583,
           "freq_stderr_hz": 0.446327325411,
-          "snr_db": 11.2376641619
+          "snr_db": 16.0373938781
         }
       },
       "raw_data_correlation": 0.005669897402500817,
@@ -490,13 +490,13 @@
           "freq_offset_hz": -45850.6744215,
           "phase_rms_rad": 0.012476905703,
           "freq_stderr_hz": 0.423994823722,
-          "snr_db": 8.35929539452
+          "snr_db": 16.0341274824
         },
         "B": {
           "freq_offset_hz": 41025.6891867,
           "phase_rms_rad": 0.0170257877947,
           "freq_stderr_hz": 0.578576617194,
-          "snr_db": 9.18034764347
+          "snr_db": 16.0361278903
         }
       },
       "raw_data_correlation": 0.00024293819642376595,
@@ -536,13 +536,13 @@
           "freq_offset_hz": 21719.3491148,
           "phase_rms_rad": 0.0128924981242,
           "freq_stderr_hz": 0.438117639068,
-          "snr_db": 12.9575787309
+          "snr_db": 16.0406584404
         },
         "B": {
           "freq_offset_hz": -53090.3444612,
           "phase_rms_rad": 0.0200630723554,
           "freq_stderr_hz": 0.681790744364,
-          "snr_db": 7.19696438327
+          "snr_db": 16.0376239052
         }
       },
       "raw_data_correlation": 0.002248228241072809,
@@ -582,13 +582,13 @@
           "freq_offset_hz": 57919.3423115,
           "phase_rms_rad": 0.0116915514066,
           "freq_stderr_hz": 0.397306623586,
-          "snr_db": 6.4572651431
+          "snr_db": 16.0402741571
         },
         "B": {
           "freq_offset_hz": 26545.9807711,
           "phase_rms_rad": 0.00893557093144,
           "freq_stderr_hz": 0.303651875882,
-          "snr_db": 11.9783351277
+          "snr_db": 16.0490122597
         }
       },
       "raw_data_correlation": 0.005491167456888654,

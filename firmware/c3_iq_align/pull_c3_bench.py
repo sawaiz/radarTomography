@@ -1,0 +1,325 @@
+"""Plug-and-play USB capture + render bench tool for up to 3 ESP32-C3 boards.
+
+Supports:
+  1. --list-ports       Show detected USB serial ports on this Mac/Linux host
+  2. --demo             Generate 3 realistic synthetic C3 captures (nodeA/B/C)
+                        and render the dashboard immediately (works before boards arrive)
+  3. --mode iqalign     Pull calibrated IQALIGN raw captures from 1-3 boards
+                        over USB, verify CRC32 + SHA-256, and auto-render dashboard
+  4. --mode cap20       Pull raw bursts with upstream CAP20 (no CW pilot needed)
+                        for day-1 noise floor, DC offset, gain and spectrum checks.
+                        Pass --raw-cmd to override if upstream syntax differs.
+  5. --mode txrx        3-board TX->RX->TX bench mode (shielded fixture ONLY):
+                        triggers Board A with guarded TXRX ... FIXTURE while
+                        Boards B (observer) and C (reference) capture raw I/Q.
+
+Examples:
+  # List USB ports once the 3 boards are plugged in:
+  .venv/bin/python firmware/c3_iq_align/pull_c3_bench.py --list-ports
+
+  # Test the entire save -> analyze -> render pipeline right now:
+  .venv/bin/python firmware/c3_iq_align/pull_c3_bench.py --demo
+
+  # Pull from all 3 auto-detected C3 boards with a 2413.25 MHz CW pilot:
+  .venv/bin/python firmware/c3_iq_align/pull_c3_bench.py \
+      --mode iqalign --pilot-rf-hz 2413250000 --pilot-hz 1250000 \
+      --center-mhz 2412 --rate-msps 40 --manual-gain 42 --fixed-phase-us 0 --set-frequency
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import time
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+
+import capture_c3_iqalign as cap_mod
+import render_c3_captures as render_mod
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_OUT_ROOT = ROOT / "results" / "c3_bench"
+NODE_LABELS = ["nodeA", "nodeB", "nodeC", "nodeD"]
+
+
+def discover_c3_ports() -> list[str]:
+    try:
+        from serial.tools import list_ports
+        found = []
+        for p in sorted(list_ports.comports(), key=lambda x: x.device):
+            dev = p.device
+            if any(k in dev for k in ("usbmodem", "usbserial", "ttyACM", "ttyUSB")):
+                found.append(dev)
+        return found
+    except Exception:
+        return []
+
+
+def list_ports_cli() -> None:
+    try:
+        from serial.tools import list_ports
+        ports = list(list_ports.comports())
+        if not ports:
+            print("No serial ports detected.")
+            return
+        for p in sorted(ports, key=lambda x: x.device):
+            print(f"{p.device}\t{p.description}\t{p.hwid}")
+    except Exception as exc:
+        print(f"Could not enumerate ports: {exc}")
+
+
+def _encode_c3_words(z: np.ndarray, gain: int = 37) -> np.ndarray:
+    i = np.clip(np.rint(np.real(z)), -512, 511).astype(np.int64)
+    q = np.clip(np.rint(np.imag(z)), -512, 511).astype(np.int64)
+    return (
+        (i.astype(np.uint32) & 0x3FF)
+        | (((-q).astype(np.uint32) & 0x3FF) << 10)
+        | ((gain & 0xFF) << 20)
+    )
+
+
+def generate_demo_session(out_dir: Path, rate_msps: int = 40, samples: int = 16380) -> Path:
+    """Create 3 synthetic C3 captures mimicking independent crystals, DC, and I/Q imbalance."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fs_nom = rate_msps * 1e6
+    lo_nom = 2.412e9
+    pilot_off = 1.25e6
+    pilot_rf = lo_nom + pilot_off
+    rng = np.random.default_rng(20261229)
+
+    specs = [
+        ("nodeA", +14.5, 0.42, (4.5, -3.2), 1.03, 2.2, 37),
+        ("nodeB", -18.2, -1.75, (-6.1, 2.8), 0.97, -3.1, 37),
+        ("nodeC", +4.8, 2.31, (2.3, 5.4), 1.05, 1.8, 37),
+    ]
+    for label, ppm, ph0, (dc_i, dc_q), iq_amp, iq_deg, gain in specs:
+        eps = ppm * 1e-6
+        t = np.arange(samples) / (fs_nom * (1.0 + eps))
+        # Shared pilot shifted by crystal error on both LO and ADC clock
+        pilot = 135.0 * np.exp(1j * (2.0 * math.pi * (pilot_off - eps * lo_nom) * t + ph0))
+        # Weak background tones + noise
+        bg = (
+            14.0 * np.exp(1j * (2.0 * math.pi * (-0.8e6) * t + rng.uniform(-math.pi, math.pi)))
+            + 9.0 * np.exp(1j * (2.0 * math.pi * (+2.9e6) * t + rng.uniform(-math.pi, math.pi)))
+        )
+        noise = 2.4 * (rng.normal(size=samples) + 1j * rng.normal(size=samples)) / math.sqrt(2.0)
+        z = pilot + bg + noise
+        # Apply realistic front-end I/Q amplitude/phase imbalance + DC offset
+        i_sig = iq_amp * np.real(z) + dc_i
+        phi = math.radians(iq_deg)
+        q_sig = np.imag(z) * math.cos(phi) + np.real(z) * math.sin(phi) + dc_q
+        words = _encode_c3_words(i_sig + 1j * q_sig, gain=gain)
+        payload = words.astype("<u4").tobytes()
+        raw_path = out_dir / f"{label}.raw"
+        iq_path = out_dir / f"{label}.iq.npy"
+        raw_path.write_bytes(payload)
+        np.save(iq_path, cap_mod.decode_words(words))
+        meta = {
+            "format": "SAWAIZ_C3_DEMO_1",
+            "source": "demo_synthetic",
+            "host_time_unix_ns": time.time_ns(),
+            "port": f"DEMO:{label}",
+            "command": {
+                "samples": samples,
+                "rate_msps": rate_msps,
+                "pilot_offset_hz": pilot_off,
+                "pilot_rf_hz": pilot_rf,
+            },
+            "raw_sha256": hashlib.sha256(payload).hexdigest(),
+            "gain_index": gain,
+            "raw_file": raw_path.name,
+            "iq_file": iq_path.name,
+            "demo_truth": {
+                "clock_ppm": ppm,
+                "phase0_rad": ph0,
+                "dc_iq": [dc_i, dc_q],
+                "iq_amp_ratio": iq_amp,
+                "iq_phase_err_deg": iq_deg,
+            },
+        }
+        (out_dir / f"{label}.json").write_text(json.dumps(meta, indent=2) + "\n")
+    return out_dir
+
+
+def pull_cap20(port: str, baud: int, samples: int, rate_msps: int, prefix: Path,
+               setup: list[str], raw_cmd_template: str, timeout: float = 15.0) -> dict:
+    """Pull raw 32-bit C3 words using upstream CAP20 (no CW pilot required)."""
+    import serial
+
+    rate_code = cap_mod.RATE_CODES[rate_msps]
+    cmd_str = raw_cmd_template.format(n=samples, rate=rate_code)
+    info = {}
+    with serial.Serial(port, baud, timeout=timeout) as dev:
+        if hasattr(dev, "reset_input_buffer"):
+            dev.reset_input_buffer()
+        for info_cmd in ("VERSION", "CAPS"):
+            dev.write((info_cmd + "\n").encode())
+            info[info_cmd.lower()] = dev.readline().decode("ascii", "replace").strip()
+        for sc in setup:
+            dev.write((sc + "\n").encode())
+            rep = dev.readline().strip()
+            if not rep or rep.startswith(b"ERR"):
+                raise RuntimeError(f"{sc} failed on {port}: {rep!r}")
+        dev.write((cmd_str + "\n").encode())
+        # Upstream binary CAP20 may send either raw bytes directly or a header line.
+        # Read expected payload; if an ERR line arrives, surface it clearly.
+        first = dev.read(4)
+        if first.startswith(b"ERR"):
+            rest = dev.readline()
+            raise RuntimeError((first + rest).decode("ascii", "replace").strip())
+        payload = first + cap_mod.read_exact(dev, samples * 4 - len(first))
+    words = np.frombuffer(payload, dtype="<u4")
+    raw_path = Path(str(prefix) + ".raw")
+    iq_path = Path(str(prefix) + ".iq.npy")
+    raw_path.write_bytes(payload)
+    iq = cap_mod.decode_words(words)
+    np.save(iq_path, iq)
+    meta = {
+        "format": "SAWAIZ_C3_CAP20_1",
+        "source": "hardware_cap20",
+        "host_time_unix_ns": time.time_ns(),
+        "port": port,
+        "device_info": info,
+        "command": {
+            "samples": samples,
+            "rate_msps": rate_msps,
+            "raw_cmd": cmd_str,
+            "pilot_offset_hz": None,
+            "pilot_rf_hz": None,
+        },
+        "setup_commands": setup,
+        "raw_sha256": hashlib.sha256(payload).hexdigest(),
+        "gain_index": int((words[0] >> 20) & 0xFF),
+        "raw_file": raw_path.name,
+        "iq_file": iq_path.name,
+    }
+    Path(str(prefix) + ".json").write_text(json.dumps(meta, indent=2) + "\n")
+    return meta
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--list-ports", action="store_true", help="list detected serial ports and exit")
+    p.add_argument("--demo", action="store_true", help="generate 3 synthetic C3 captures and render")
+    p.add_argument("--mode", choices=("iqalign", "cap20", "txrx"), default="iqalign")
+    p.add_argument("--fixture-confirmed", action="store_true",
+                   help="required safety flag for --mode txrx (terminated shielded fixture only)")
+    p.add_argument("--dwell-us", type=int, default=100, help="TX->RX->TX dwell duration in us")
+    p.add_argument("--tx-backoff-qdb", type=int, default=120, help="TX backoff in quarter-dB units (40-200)")
+    p.add_argument("--ports", nargs="+", default=None, help="explicit serial ports (default: auto-detect)")
+    p.add_argument("--pilot-rf-hz", type=int, default=2413250000)
+    p.add_argument("--pilot-hz", type=int, default=1250000)
+    p.add_argument("--center-mhz", type=int, default=2412)
+    p.add_argument("--n", type=int, default=16380)
+    p.add_argument("--rate-msps", type=int, choices=sorted(cap_mod.RATE_CODES), default=40)
+    p.add_argument("--baud", type=int, default=2000000, help="ignored on USB Serial/JTAG; 2000000 for UART0")
+    p.add_argument("--manual-gain", type=int, default=None)
+    p.add_argument("--fixed-phase-us", type=int, default=None)
+    p.add_argument("--set-frequency", action="store_true")
+    p.add_argument("--raw-cmd", default="CAP20 {n} {rate}", help="raw command template for --mode cap20")
+    p.add_argument("--repeat", type=int, default=1, help="number of sequential capture rounds")
+    p.add_argument("--output-dir", type=Path, default=None)
+    args = p.parse_args()
+
+    if args.list_ports:
+        list_ports_cli()
+        return
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    out_dir = args.output_dir or (DEFAULT_OUT_ROOT / f"{'demo' if args.demo else args.mode}_{stamp}")
+
+    if args.demo:
+        generate_demo_session(out_dir, rate_msps=args.rate_msps, samples=args.n)
+        report = render_mod.render([out_dir])
+        print(f"Demo session rendered -> {out_dir / 'dashboard.png'}")
+        print(json.dumps({
+            "pairwise": report["pairwise"],
+            "triangle_closure_ppm": report["triangle_closure_ppm"],
+        }, indent=2))
+        return
+
+    ports = args.ports or discover_c3_ports()
+    if not ports:
+        raise SystemExit(
+            "No C3 USB serial ports found. Plug in the boards and check with --list-ports, "
+            "or pass --demo to test the pipeline without hardware."
+        )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    setup = []
+    if args.set_frequency:
+        setup.append(f"FREQ {args.center_mhz}")
+    if args.manual_gain is not None:
+        setup.append(f"GAIN MANUAL {args.manual_gain}")
+    if args.fixed_phase_us is not None:
+        setup.append(f"CAPPHASE FIXED {args.fixed_phase_us}")
+
+    if args.mode == "txrx":
+        if not args.fixture_confirmed:
+            raise SystemExit(
+                "Refusing --mode txrx without --fixture-confirmed. "
+                "Do not transmit with an antenna attached; use a terminated shielded fixture."
+            )
+        if len(ports) < 2:
+            raise SystemExit("--mode txrx requires at least 2 boards (A=TX, B=observer; optional C=reference).")
+        import serial
+        import threading
+        import subprocess
+        import tempfile
+
+        tx_port, rx_ports = ports[0], ports[1:]
+        print(f"3-board TX->RX->TX: TX={tx_port}, RX={rx_ports} (dwell={args.dwell_us} us, backoff={args.tx_backoff_qdb} qdB)")
+        for rep in range(1, args.repeat + 1):
+            sub = out_dir if args.repeat == 1 else (out_dir / f"round_{rep:02d}")
+            sub.mkdir(parents=True, exist_ok=True)
+            errors = []
+
+            def rx_worker(idx, port):
+                try:
+                    label = NODE_LABELS[idx + 1] if idx + 1 < len(NODE_LABELS) else f"rx{idx+1}"
+                    pull_cap20(port, args.baud, args.n, args.rate_msps, sub / label, setup, args.raw_cmd)
+                except Exception as exc:
+                    errors.append((port, str(exc)))
+
+            threads = [threading.Thread(target=rx_worker, args=(i, rp)) for i, rp in enumerate(rx_ports)]
+            for t in threads:
+                t.start()
+            time.sleep(0.01)  # allow observers to arm raw burst
+            with serial.Serial(tx_port, args.baud, timeout=5) as txdev:
+                cmd = f"TXRX {args.center_mhz} 120 {args.dwell_us} 120 {args.tx_backoff_qdb} FIXTURE\n"
+                txdev.write(cmd.encode())
+                print("TX reply:", txdev.readline().decode("ascii", "replace").strip())
+            for t in threads:
+                t.join()
+            if errors:
+                raise RuntimeError(f"RX capture failed: {errors}")
+            report = render_mod.render([sub])
+            print(f"Round {rep} dashboard -> {sub / 'dashboard.png'}")
+        return
+
+    for rep in range(1, args.repeat + 1):
+        sub = out_dir if args.repeat == 1 else (out_dir / f"round_{rep:02d}")
+        sub.mkdir(parents=True, exist_ok=True)
+        for idx, port in enumerate(ports):
+            label = NODE_LABELS[idx] if idx < len(NODE_LABELS) else f"node{idx+1}"
+            prefix = sub / label
+            print(f"[{rep}/{args.repeat}] Pulling {label} from {port} ({args.mode})...")
+            if args.mode == "iqalign":
+                cap_mod.capture(
+                    port, args.baud, args.pilot_hz, args.pilot_rf_hz,
+                    args.n, args.rate_msps, prefix, setup,
+                    timeout=15.0, query_info=True,
+                )
+            else:
+                pull_cap20(port, args.baud, args.n, args.rate_msps, prefix, setup, args.raw_cmd)
+        report = render_mod.render([sub])
+        print(f"Dashboard written -> {sub / 'dashboard.png'}")
+        if report["pairwise"]:
+            print("Pairwise clock offsets:", report["pairwise"],
+                  "closure ppm:", report["triangle_closure_ppm"])
+
+
+if __name__ == "__main__":
+    main()

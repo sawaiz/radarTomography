@@ -10,6 +10,7 @@ The device must be built with -DSAWAIZ_C3_IQALIGN=ON and must be in
 GAIN MANUAL. The tool saves the raw 32-bit C3 words and verifies the CRC.
 """
 import argparse
+import hashlib
 import json
 import time
 import zlib
@@ -62,14 +63,22 @@ def read_exact(port, size):
     return b"".join(chunks)
 
 
-def capture(port, baud, pilot_hz, pilot_rf_hz, samples, rate_msps, prefix, setup):
+def capture(port, baud, pilot_hz, pilot_rf_hz, samples, rate_msps, prefix, setup,
+            timeout=15, query_info=False):
     import serial
 
     raw_path = Path(str(prefix) + ".raw")
     meta_path = Path(str(prefix) + ".json")
     iq_path = Path(str(prefix) + ".iq.npy")
     rate_code = RATE_CODES[rate_msps]
-    with serial.Serial(port, baud, timeout=8) as dev:
+    device_info = {}
+    with serial.Serial(port, baud, timeout=timeout) as dev:
+        if query_info:
+            if hasattr(dev, "reset_input_buffer"):
+                dev.reset_input_buffer()
+            for info_cmd in ("VERSION", "CAPS"):
+                dev.write((info_cmd + "\n").encode())
+                device_info[info_cmd.lower()] = dev.readline().decode("ascii", "replace").strip()
         for command in setup:
             dev.write((command + "\n").encode())
             reply = dev.readline().strip()
@@ -88,8 +97,12 @@ def capture(port, baud, pilot_hz, pilot_rf_hz, samples, rate_msps, prefix, setup
     words = np.frombuffer(payload, dtype="<u4")
     if zlib.crc32(payload) & 0xFFFFFFFF != header["crc32"]:
         raise ValueError("CRC mismatch")
-    raw_path.write_bytes(payload)
+    raw_sha256 = hashlib.sha256(payload).hexdigest()
+    gain_bytes = (words >> 20) & 0xFF
+    gain_changes = int(np.count_nonzero(gain_bytes != gain_bytes[0]))
     iq = decode_words(words)
+    clipped_samples = int(np.count_nonzero((iq <= -512) | (iq >= 511)))
+    raw_path.write_bytes(payload)
     np.save(iq_path, iq)
     record = {
         "format": "SAWAIZ_C3_IQALIGN_1",
@@ -103,6 +116,10 @@ def capture(port, baud, pilot_hz, pilot_rf_hz, samples, rate_msps, prefix, setup
         },
         "setup_commands": setup,
         "header": header,
+        "raw_sha256": raw_sha256,
+        "gain_index": int(gain_bytes[0]),
+        "gain_changes": gain_changes,
+        "clipped_samples": clipped_samples,
         "raw_file": raw_path.name,
         "iq_file": iq_path.name,
         "note": (
@@ -110,6 +127,8 @@ def capture(port, baud, pilot_hz, pilot_rf_hz, samples, rate_msps, prefix, setup
             "trigger; it is not synchronized to another device"
         ),
     }
+    if device_info:
+        record["device_info"] = device_info
     meta_path.write_text(json.dumps(record, indent=2) + "\n")
     return record
 
@@ -137,6 +156,14 @@ def main():
         "--set-frequency", action="store_true",
         help="if set, send FREQ <center-mhz> before the capture",
     )
+    parser.add_argument(
+        "--query-info", action="store_true",
+        help="query VERSION and CAPS before capture for provenance",
+    )
+    parser.add_argument(
+        "--timeout", type=float, default=15.0,
+        help="serial read timeout in seconds (default: 15)",
+    )
     args = parser.parse_args()
     setup = []
     if args.set_frequency:
@@ -148,6 +175,7 @@ def main():
     record = capture(
         args.port, args.baud, args.pilot_hz, args.pilot_rf_hz, args.n,
         args.rate_msps, args.output, setup,
+        timeout=args.timeout, query_info=args.query_info,
     )
     print(json.dumps(record, indent=2))
 

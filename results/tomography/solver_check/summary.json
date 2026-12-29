@@ -1,0 +1,79 @@
+{
+  "note": "Fixed 900-step torso XML (3,006,424 cells in LightSim) at 2.437 GHz; 255 probes",
+  "timings_s": {
+    "empty": {
+      "openEMS": 20.829,
+      "ems_rust": 9.333,
+      "ems_speedup": 2.232,
+      "lightsim_metal_total": 9.049,
+      "lightsim_metal_solve": 9.044,
+      "lightsim_speedup_total": 2.302
+    },
+    "torso": {
+      "openEMS": 58.705,
+      "ems_rust": 10.99,
+      "ems_speedup": 5.341,
+      "lightsim_metal_total": 11.178,
+      "lightsim_metal_solve": 11.17,
+      "lightsim_speedup_total": 5.252
+    },
+    "insert": {
+      "openEMS": 67.885,
+      "ems_rust": 10.591,
+      "ems_speedup": 6.41,
+      "lightsim_metal_total": 11.657,
+      "lightsim_metal_solve": 11.649,
+      "lightsim_speedup_total": 5.824
+    }
+  },
+  "accuracy_vs_openems": {
+    "empty": {
+      "ems_td_raw_rel_err": 0.0019267175455027605,
+      "ems_dft_raw_rel_err": 0.00188748558540507,
+      "ems_dft_cal_rel_err": 0.001811682930943892,
+      "ems_cal_scale_mag": 0.9997926681341225,
+      "ems_cal_phase_deg": -0.027913934784452733,
+      "lightsim_dft_cal_rel_err": 0.09417169135300606,
+      "lightsim_cal_scale_mag": 6.126690371249434e-08,
+      "lightsim_cal_phase_deg": -172.5216414449512
+    },
+    "torso": {
+      "ems_td_raw_rel_err": 0.0022203097615504357,
+      "ems_dft_raw_rel_err": 0.0020642700015234003,
+      "ems_dft_cal_rel_err": 0.0019288509990631833,
+      "ems_cal_scale_mag": 0.9998020083461722,
+      "ems_cal_phase_deg": -0.040572167628470795,
+      "lightsim_dft_cal_rel_err": 0.09704195273006118,
+      "lightsim_cal_scale_mag": 6.148572905483486e-08,
+      "lightsim_cal_phase_deg": -172.5768415071154
+    },
+    "insert": {
+      "ems_td_raw_rel_err": 0.0022203049364592055,
+      "ems_dft_raw_rel_err": 0.0020644903315173795,
+      "ems_dft_cal_rel_err": 0.0019290688759251104,
+      "ems_cal_scale_mag": 0.9998018466275247,
+      "ems_cal_phase_deg": -0.04057236807924339,
+      "lightsim_dft_cal_rel_err": 0.09704330514294666,
+      "lightsim_cal_scale_mag": 6.14857529742754e-08,
+      "lightsim_cal_phase_deg": -172.57687798772437
+    }
+  },
+  "differential_contrast_db": {
+    "openEMS": {
+      "torso_minus_empty_over_empty_db": -10.514,
+      "insert_minus_torso_over_torso_scatter_db": -90.872
+    },
+    "ems_rust": {
+      "torso_minus_empty_over_empty_db": -10.516,
+      "insert_minus_torso_over_torso_scatter_db": -89.54,
+      "torso_scatter_rel_err_vs_openems": 0.004123664991576915,
+      "insert_diff_rel_err_vs_openems": 0.21730680460452143
+    },
+    "lightsim_metal": {
+      "torso_minus_empty_over_empty_db": -10.647,
+      "insert_minus_torso_over_torso_scatter_db": -86.569,
+      "torso_scatter_rel_err_vs_openems": 0.1007508880094507,
+      "insert_diff_rel_err_vs_openems": 1.3830671788094808
+    }
+  }
+}

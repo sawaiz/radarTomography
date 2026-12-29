@@ -124,7 +124,6 @@ sawaiz_iq_align_status_t sawaiz_iq_align_estimate(
     const double step_cos = cos(step);
     const double step_sin = sin(step);
     double phase[SAWAIZ_MAX_BLOCKS];
-    double mean_corr = 0.0;
     double total_power = 0.0;
     unsigned gain_changes = 0;
     unsigned clipped_samples = 0;
@@ -175,7 +174,6 @@ sawaiz_iq_align_status_t sawaiz_iq_align_estimate(
         }
         phase[m] = atan2(ci, cr);
         const double magnitude = hypot(cr, ci);
-        mean_corr += magnitude;
         if (!isfinite(phase[m]) || !isfinite(magnitude)) {
             memset(out, 0, sizeof(*out));
             return SAWAIZ_IQ_ALIGN_E_NO_CARRIER;
@@ -237,11 +235,33 @@ sawaiz_iq_align_status_t sawaiz_iq_align_estimate(
                                        config->pilot_rf_hz)
             : NAN;
 
-    mean_corr /= n;
-    const double amplitude = mean_corr / b;
+    /* Recompute coherent pilot amplitude at the fitted frequency (pilot + df)
+     * so sinc roll-off across a 4 us block does not leak pilot power into the
+     * noise estimate and falsely depress snr_db for larger crystal offsets. */
+    const double fit_step =
+        -2.0 * SAWAIZ_PI * (pilot + out->freq_offset_hz) / fs;
+    const double fcos = cos(fit_step);
+    const double fsin = sin(fit_step);
+    double wr = 1.0, wi = 0.0;
+    double pr = 0.0, pi = 0.0;
+    const unsigned used_samples = b * out->blocks;
+    for (unsigned j = 0; j < used_samples; ++j) {
+        int i, q;
+        sawaiz_iq_align_decode_sample(words[j], &i, &q);
+        const double zi = (double)i - mean_i;
+        const double zq = (double)q - mean_q;
+        pr += zi * wr - zq * wi;
+        pi += zi * wi + zq * wr;
+        const double next_r = wr * fcos - wi * fsin;
+        const double next_i = wr * fsin + wi * fcos;
+        wr = next_r;
+        wi = next_i;
+    }
+    const double corr_mag = hypot(pr, pi);
+    const double amplitude = corr_mag / (double)used_samples;
     const double signal_power = amplitude * amplitude;
     double noise_power = total_power - signal_power;
-    if (!isfinite(mean_corr) || !(amplitude > 0.0) ||
+    if (!isfinite(corr_mag) || !(amplitude > 0.0) ||
         !isfinite(total_power)) {
         memset(out, 0, sizeof(*out));
         return SAWAIZ_IQ_ALIGN_E_NO_CARRIER;

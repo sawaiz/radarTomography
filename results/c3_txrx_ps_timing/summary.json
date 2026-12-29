@@ -1,0 +1,85 @@
+{
+  "status": "host simulation using compiled C sawaiz_txrx_timing.c; no physical TX->RX->TX captures run yet",
+  "carrier_rf_hz": 2413250000.0,
+  "one_degree_equiv_ps": 1.1511,
+  "modes": {
+    "preserved": {
+      "mean_deg": -0.043,
+      "circ_std_deg": 0.645,
+      "resultant_R": 0.9999,
+      "std_equiv_ps": 0.742,
+      "verdict": "coherent"
+    },
+    "det_37": {
+      "mean_deg": 36.965,
+      "circ_std_deg": 0.897,
+      "resultant_R": 0.9999,
+      "std_equiv_ps": 1.032,
+      "verdict": "coherent"
+    },
+    "div_180": {
+      "mean_deg": 179.503,
+      "circ_std_deg": 81.165,
+      "resultant_R": 0.3666,
+      "std_equiv_ps": 93.425,
+      "verdict": "ambiguous_discrete"
+    },
+    "quad_90": {
+      "mean_deg": -0.51,
+      "circ_std_deg": 133.98,
+      "resultant_R": 0.065,
+      "std_equiv_ps": 154.219,
+      "verdict": "ambiguous_discrete"
+    },
+    "random": {
+      "mean_deg": -90.288,
+      "circ_std_deg": 107.412,
+      "resultant_R": 0.1725,
+      "std_equiv_ps": 123.637,
+      "verdict": "incoherent"
+    }
+  },
+  "dwell_sweep_16msps": [
+    {
+      "dwell_us": 10,
+      "rms_error_deg": 0.026,
+      "rms_equiv_ps": 0.03
+    },
+    {
+      "dwell_us": 25,
+      "rms_error_deg": 0.023,
+      "rms_equiv_ps": 0.027
+    },
+    {
+      "dwell_us": 50,
+      "rms_error_deg": 0.025,
+      "rms_equiv_ps": 0.029
+    },
+    {
+      "dwell_us": 100,
+      "rms_error_deg": 0.019,
+      "rms_equiv_ps": 0.021
+    },
+    {
+      "dwell_us": 200,
+      "rms_error_deg": 0.032,
+      "rms_equiv_ps": 0.036
+    },
+    {
+      "dwell_us": 400,
+      "rms_error_deg": 0.063,
+      "rms_equiv_ps": 0.073
+    }
+  ],
+  "epoch_timing_crlb_ps_at_20db": {
+    "4.4 MHz (C3 narrow)": 69.229,
+    "20 MHz (HT20)": 15.23,
+    "40 MHz (HT40)": 7.615
+  },
+  "carrier_phase_crlb_ps_at_20db_wrap_ambiguous": 0.0364,
+  "notes": [
+    "Carrier-phase residual (equiv_time_ps) is wrap-ambiguous modulo 414.4 ps at 2.41325 GHz.",
+    "Absolute cross-device trigger epoch requires a shared trigger or wideband waveform/chirp.",
+    "3-board architecture: A=TX->RX->TX, B=continuous raw-I/Q observer, C=common reference RX."
+  ]
+}
