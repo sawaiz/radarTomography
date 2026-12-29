@@ -29,6 +29,28 @@ The 256 and 512 MHz simulations found broad fields and substantial off-target pe
 
 [Calibration and bring-up plan](docs/hex64/A15-sequential-calibration.md) · [Acquisition design contract](cad/acquisition_design.json). Calibration covers receive-chain offsets, each transmit/feed state, frequency changes and empty/loaded scene alignment. A separate reference receiver must track burst phase while scene receivers capture. Start with two receivers and a controlled source before expanding to sixteen nodes.
 
+## 3D field reconstruction from the receivers
+
+[Download the interactive 3D viewer](results/tomography/phase_ring/reconstruction/viewer.html) · [Model and validation](results/tomography/phase_ring/reconstruction/README.md) · [Complex XYZ field data](results/tomography/phase_ring/reconstruction/volume.npz)
+
+Open the downloaded HTML locally to rotate the array, move the three slices or change phase. At 2.437 GHz the reconstruction uses both complex H/V components at 255 simulated receivers, an empty baseline and an approximate torso envelope. It estimates the field in the surrounding air. The blank center excludes the tissue interior, where this model is invalid.
+
+![Three reconstructed exterior fields and the independent openEMS check](results/tomography/phase_ring/reconstruction/comparison.png)
+
+Holding out 51 receivers per transmitter gave **12.7–16.4% complex total-field error**, compared with 27.7–39.0% for the direct source alone. The most visible mismatch is in the deep shadow behind the torso for TX 124 V. The organ outlines in the forward examples below come from the known phantom.
+
+### Four earlier openEMS examples
+
+![Empty and loaded wavefronts with oblique and elevated illumination](results/tomography/phase_ring/wavefronts.png)
+
+The colored dots are Chimera detector readings. The field slices are separate openEMS repeats. Select any card for the full-size view. The top pair isolates the effect of adding the torso at fixed illumination. The lower pair changes source position and polarization.
+
+| Empty cylinder · 128 H | Same source with phantom · 128 H |
+|---|---|
+| [![Empty cylinder](results/tomography/phase_ring/view_1_128H.png)](results/tomography/phase_ring/view_1_128H.png) | [![Torso with same source](results/tomography/phase_ring/view_2_128H.png)](results/tomography/phase_ring/view_2_128H.png) |
+| **Oblique · 124 V** | **Elevated · 216 H** |
+| [![Oblique illumination](results/tomography/phase_ring/view_3_124V.png)](results/tomography/phase_ring/view_3_124V.png) | [![Elevated illumination](results/tomography/phase_ring/view_4_216H.png)](results/tomography/phase_ring/view_4_216H.png) |
+
 ## Could an ESP and two diodes add a lower band?
 
 **Decision for A20 — keep the native C5 radios and leave the converter off the boards.** The most interesting low-cost experiment uses one extra C5 as a shared local oscillator (LO) and one pair of RF Schottky diodes per measurement node. A single C5 cannot supply the GHz tone and measure Wi-Fi concurrently. The comparison below is a design study. No change to the A20 BOM, antenna copper or calibration interface is assumed.
