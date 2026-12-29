@@ -1,4 +1,4 @@
-"""Generate the concept A16 60 mm hex KiCad 10 PCB with ESP32-C5HR8 + 16 MB QIO flash.
+"""Generate the concept A20 60 mm hex KiCad 10 PCB with ESP32-C5HR8 + 16 MB QIO flash.
 
 IMPORTANT: This is a concept layout / mechanical-and-memory-envelope PCB, NOT a
 fabrication release. There is no schematic/ERC yet, the two BGS12WN6 SPDT
@@ -10,8 +10,6 @@ Embeds real KiCad 10 standard footprints from /Applications/KiCad/KiCad.app
 for:
   * U1: ESP32-C5HR8-V1.2 (QFN-48-1EP 6x6mm, P0.4mm, EP4.2x4.2mm, thermal vias)
   * U2: GD25Q128ESIG 16 MB QIO flash (SOIC-8 5.3x5.3mm 208-mil wide body)
-  * U3: MMC5983MA 3-axis magnetometer (LGA-16 3x3mm P0.5mm)
-  * U4: H-bridge concept envelope (SOIC-8 3.9x4.9mm P1.27mm)
   * U5/U6: BGS12WN6 SPDT RF switches (custom 1.1x1.1mm TSNP-6 concept)
   * Y1: 48 MHz 3225 crystal placeholder + C40/C41 load caps (0402)
   * C1/C2/C3: VDD_SPI 1 uF, flash VCC 100 nF, U1 3V3 100 nF (0402)
@@ -42,7 +40,7 @@ CX, CY = 148.5, 105.0
 PCB_AF = 60.0
 PATCH_AF = 13.0
 PATCH_KEEPOUT_AF = 17.0
-IMAGE_PLANE_OUTER_AF = 44.0  # Keep B.Cu cleared under rim coils (>=45.46 mm AF)
+IMAGE_PLANE_OUTER_AF = 44.0  # Preserve the modeled RF image plane
 
 
 def uid() -> str:
@@ -446,22 +444,6 @@ def build_pcb() -> str:
     )
     footprints.extend([fp_y1, fp_c40, fp_c41])
 
-    # U3: MMC5983MA 3-axis magnetometer at top annulus (KiCad y = -23.5)
-    fp_u3 = load_footprint(
-        "Package_LGA.pretty/LGA-16_3x3mm_P0.5mm.kicad_mod",
-        "U3", "MMC5983MA", 0.0, -23.5, 0.0,
-        {"1": (net_map["3V3"], "3V3"), "9": (net_map["GND"], "GND")},
-    )
-    footprints.append(fp_u3)
-
-    # U4: H-bridge concept envelope at left annulus (-20.0, 0)
-    fp_u4 = load_footprint(
-        "Package_SO.pretty/SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod",
-        "U4", "TC118S_DRV8837_TBD", -20.0, 0.0, 0.0,
-        {"1": (net_map["GND"], "GND"), "8": (net_map["VBUS"], "VBUS")},
-    )
-    footprints.append(fp_u4)
-
     # U5/U6: BGS12WN6 SPDT switches (concept 1.1x1.1mm TSNP-6, NO CAL throw)
     fp_u5 = custom_bgs12wn6_fp(
         "U5", "BGS12WN6_2G", 15.2, 3.2, 0.0,
@@ -551,17 +533,15 @@ def build_pcb() -> str:
     ]
 
     texts = [
-        gr_text_sexp("SAWAIZ A16 60mm C5HR8+16MB", 0.0, -18.5, "F.SilkS", 1.0),
+        gr_text_sexp("SAWAIZ A20 60mm C5HR8+16MB", 0.0, -18.5, "F.SilkS", 1.0),
         gr_text_sexp("CONCEPT ONLY - NO ERC / NO CAL THROW", 0.0, -13.0, "F.SilkS", 0.72),
         gr_text_sexp("QIO PINS PROVISIONAL (DS v1.5)", 11.5, 17.2, "F.SilkS", 0.7),
         gr_text_sexp("5.8GHz 13mm PATCH (B.Cu)", 0.0, -10.5, "B.SilkS", 0.85),
-        gr_text_sexp("RING IMAGE GND (CLR UNDER COILS)", 0.0, 14.2, "B.SilkS", 0.75),
+        gr_text_sexp("RING IMAGE GND", 0.0, 14.2, "B.SilkS", 0.75),
         gr_text_sexp("2G-H", 13.8, 0.0, "F.SilkS", 0.7),
         gr_text_sexp("2G-V", 0.0, -15.0, "F.SilkS", 0.7),
     ]
 
-    # Coil keepout note on F.Fab / Margin showing 45.46 mm RX inner boundary
-    rx_inner_pts = hex_vertices(45.46)
     zones = [
         zone_hex_sexp(in1_pts, "In1.Cu", net_map["GND"], "GND", "In1_GND_Plane"),
         zone_hex_sexp(outer_img_pts, "B.Cu", net_map["GND"], "GND", "BCu_RingImage_GND"),
@@ -579,7 +559,7 @@ def build_pcb() -> str:
 \t)
 \t(paper "A4")
 \t(title_block
-\t\t(title "SAWAIZ A16 60mm Active Board - ESP32-C5HR8 + 16MB QIO Flash")
+\t\t(title "SAWAIZ A20 60mm Active Board - ESP32-C5HR8 + 16MB QIO Flash")
 \t\t(date "2026-12-28")
 \t\t(rev "0.1-concept")
 \t\t(comment 1 "CONCEPT LAYOUT: no schematic/ERC; verify C5HR8 QFN48 pinout vs datasheet v1.5")
@@ -637,7 +617,6 @@ def build_pcb() -> str:
 {nets_block}
 {chr(10).join(footprints)}
 {poly_lines_sexp(edge_pts, "Edge.Cuts", 0.15)}
-{poly_lines_sexp(rx_inner_pts, "F.Fab", 0.1)}
 {gr_poly_sexp(patch_pts, "B.Cu", 0.0)}
 {chr(10).join(texts)}
 {chr(10).join(tracks)}
@@ -661,13 +640,13 @@ def main() -> None:
         "--output", str(OUT_DRC),
         str(OUT_PCB),
     ]
-    subprocess.run(drc_cmd, check=False)
+    subprocess.run(drc_cmd, check=True)
     subprocess.run([
         str(KICAD_CLI), "pcb", "drc",
         "--format", "json", "--units", "mm",
         "--output", str(OUT_DRC_JSON),
         str(OUT_PCB),
-    ], check=False)
+    ], check=True)
 
     # Export SVG and top/bottom 3D renders
     subprocess.run([
@@ -676,20 +655,21 @@ def main() -> None:
         "--page-size-mode", "2",
         "--output", str(OUT_SVG),
         str(OUT_PCB),
-    ], check=False)
+    ], check=True)
+    OUT_SVG.write_text("\n".join(line.rstrip() for line in OUT_SVG.read_text().splitlines()) + "\n")
     OUT_PNG_FRONT.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([
         str(KICAD_CLI), "pcb", "render",
         "--side", "top", "--width", "1200", "--height", "900",
         "--output", str(OUT_PNG_FRONT),
         str(OUT_PCB),
-    ], check=False)
+    ], check=True)
     subprocess.run([
         str(KICAD_CLI), "pcb", "render",
         "--side", "bottom", "--width", "1200", "--height", "900",
         "--output", str(OUT_PNG_BACK),
         str(OUT_PCB),
-    ], check=False)
+    ], check=True)
     print("DRC report:", OUT_DRC)
 
 

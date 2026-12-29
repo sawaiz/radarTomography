@@ -1,9 +1,21 @@
 # SAWAIZ · C5 16-node desktop tomography
 
-**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** SAWAIZ is a bench project for phase-coherent 2.4/5 GHz microwave tomography with low-cost ESP32 radios and a per-node magnetic front end. The selected prototype is the **[A16](docs/hex64/A16-ideal-c5-unit.md) C5 16-node one-ring desktop**: 64 mm hexagonal modules at **328.05 mm** module-centre diameter. Each has a 60 mm active board, a 13 mm 5.8 GHz patch, a 42/22 mm 2.4 GHz ring on a required 0.8 mm carrier suspended 5 mm above ground, and 3-turn TX / 5-turn RX rim coils. The prior [A12](docs/hex64/A12-c5-desktop.md) 56/60 compact geometry is retained as the historical baseline.
+**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** The current [A20 RF-only design](docs/hex64/A20-rf-only.md) uses ESP32-C5HR8 radios, two switched H/V feeds per band, a 13 mm 5.8 GHz patch and a driven/passive pair of 2.4 GHz rings. The 16-node desktop has a 362.844 mm module-centre diameter. The optional sub-GHz converter is a bench proposal only.
 
-> **Working revision, 28 December 2026 — [A19](docs/hex64/A19-working-a16-and-fullbody.md).** The working CAD adds a **second passive 2.4 GHz ring** and a two-piece PETG housing, moving the 16-node module-centre diameter to **362.844 mm** (outer housing 390.044 mm). It is **not yet a frozen replacement selection**: the second ring has no bench or matching verification. The same tree adds a concept C5HR8+16 MB KiCad layout, the first isolated two-carrier tile pattern (the 5.8 GHz lobe is 48° off the bore axis), synthetic 16 × 8/32 × 8 torso/forearm studies, one native low-band chest32 transmitter column, and a **64 × 32 = 2,048-node full-body planning estimate and concept render**. At A19 this was a planning estimate. The subsequent lower-frequency study below models a full-height body with up to 512 ideal ports. The 328.05 mm statements, equations and renders below remain the baseline they were computed for.
+The [A16](docs/hex64/A16-ideal-c5-unit.md) single-carrier and [A19](docs/hex64/A19-working-a16-and-fullbody.md) two-carrier studies remain historical references. A20 retains the A19 housing and RF geometry. Earlier sensor counts, electronics budgets and winding studies do not describe the current hardware.
 
+
+## Current build decision · one ESP32-C5 per node
+
+Keep **A20 C5-only** for the first ring. Each slot has one transmitter and the other nodes can listen concurrently. Switch bands and polarizations sequentially. Use a reserved C5 receiver for the proposed same-burst reference and retain the clock and sync interface. Reference routing and phase repeatability are still open. The first bench check uses two C5s on a known path, then adds the reference receiver to test phase after retuning.
+
+| Option | Status | Question it would answer |
+|---|---|---|
+| A20 · one C5 | Current hardware | How much can calibrated multistatic Wi-Fi measurements recover? |
+| A21 · C5 plus C3 | Deferred concept | Can a second radio recover the local 2.4 GHz return while the first one transmits? |
+| A22 · C5 plus a diode converter and pump | Deferred concept | Can frequency translation add useful lower-band measurements at acceptable loss? |
+
+A21 and A22 are labels for discussion only. The current PCB has no C3, Pico, pump or converter. See [converter tradeoffs](#could-an-esp-and-two-diodes-add-a-lower-band) and [dual-radio roles](#could-a-c3-replace-the-extra-c5-or-provide-simultaneous-reception).
 
 ## Latest experiments · 29 December 2026
 
@@ -13,9 +25,92 @@ The 256 and 512 MHz simulations found broad fields and substantial off-target pe
 
 [Panel patterns](results/tomography/panel10/) · [Human imaging](results/tomography/panel_human/) · [Wi-Fi layouts](results/tomography/wifi_panel/) · [Unknown depth](results/tomography/blind3d/) · [Cylinder and internal controls](results/tomography/ring32/)
 
-**Acquisition decision.** Use calibrated sequential transmission for the first prototype, with one transmitting node per slot and the other nodes receiving. Retain H/V/CAL switching, common-clock and capture-sync provisions, RF reference distribution and a same-burst TX monitor interface for later simultaneous coherent transmission. The selected A16 concept uses **two BGS12WN6 SPDT switches**, which have no CAL throw; a separate calibration provision is unresolved. The reference hardware and connector routing remain to be designed.
+**Acquisition decision.** Use calibrated sequential transmission for the first prototype, with one transmitting node per slot and the other nodes receiving. Retain H/V/CAL switching, common-clock and capture-sync provisions, RF reference distribution and a same-burst TX monitor interface for later simultaneous coherent transmission. The A20 concept retains **two BGS12WN6 SPDT switches**, which have no CAL throw; a separate calibration provision is unresolved. The reference hardware and connector routing remain to be designed.
 
 [Calibration and bring-up plan](docs/hex64/A15-sequential-calibration.md) · [Acquisition design contract](cad/acquisition_design.json). Calibration covers receive-chain offsets, each transmit/feed state, frequency changes and empty/loaded scene alignment. A separate reference receiver must track burst phase while scene receivers capture. Start with two receivers and a controlled source before expanding to sixteen nodes.
+
+## Could an ESP and two diodes add a lower band?
+
+**Decision for A20 — keep the native C5 radios and leave the converter off the boards.** The most interesting low-cost experiment uses one extra C5 as a shared local oscillator (LO) and one pair of RF Schottky diodes per measurement node. A single C5 cannot supply the GHz tone and measure Wi-Fi concurrently. The comparison below is a design study. No change to the A20 BOM, antenna copper or calibration interface is assumed.
+
+### What two diodes could do
+
+Use a **subharmonic mixer**. Two matched Schottky diodes connected in opposite directions across the same nodes give a conductance that varies twice per LO cycle. With suitable port filters this mixes the packet with twice the pump frequency. It does not require an accessible second-harmonic output from the oscillator. Keep the **packet** in the small-signal region to preserve OFDM. Squaring the packet itself creates intermodulation and corrupts the subcarriers. See [Analog Devices on antiparallel mixers](https://www.analog.com/media/en/technical-documentation/application-notes/subharmonic_mixers_for_high_capacity_millimeterwave_radios.pdf).
+
+```text
+Extra C5 in conducted TX-tone mode → 2.4 GHz filter → buffered splitter tree
+                                                        │
+                                            same pump at each node
+                                                        ↓
+C5 5 GHz port ⇄ 5 GHz filter + level control ⇄ antiparallel pair ⇄ low-band filter ⇄ low-band antenna
+```
+
+The pair is potentially reusable in both directions with sequential TX and RX. Use a diplexer or equivalent frequency-selective matching network to separate the three ports. TX may require attenuation to keep the diodes linear, and RX may need a bypassable LNA. Routing the converter alongside native 5 GHz H/V would require a new bypass switch or a separate fixture. A20's two SPDTs already select polarization. The deleted windings are not required. A separate loaded or external antenna would need measured efficiency, match and isolation at the translated frequency. A 60 mm tile is only about 0.05 free-space wavelengths across at 256 MHz.
+
+[Espressif documents a single-carrier TX tone](https://docs.espressif.com/projects/esp-test-tools/en/latest/esp32c5/development_stage/rf_test_items/wifi_non_signaling_test.html) and [one RF chain per C5](https://github.com/espressif/esp-csi/issues/242). Verify actual frequency, drive, spectral purity and sustained operation into a terminated shielded fixture. This is a test mode, with no established coherent clock output specification. Independent oscillators at every node would add unknown phase. A shared pump still leaves path delay, doubled pump phase error and the C5 packet phase to calibrate.
+
+### Where the translated signal lands
+
+Use the difference on TX and the sum on RX. For a common 2462 MHz pump, twice the pump is 4924 MHz. Example centers below are arithmetic, subject to firmware, regional channel access and filtering.
+
+| C5 packet center | Center after mixing | Potential use |
+|---:|---:|---|
+| 5180 MHz | 256 MHz | Revisit the 256 MHz simulation |
+| 5320 MHz | 396 MHz | Intermediate penetration test |
+| 5500 MHz | 576 MHz | Near the 512 MHz experiment |
+| 5580 MHz | 656 MHz | Near the 650 MHz experiment |
+| 5825 MHz | 901 MHz | Near the 915 MHz experiment |
+
+**512 MHz is a useful counterexample.** This fixed pump would need a 5436 MHz packet center, outside the usual Wi-Fi channel grid. Do not promise continuous coverage. Translation preserves the packet bandwidth, so even a valid center does not imply the translated spectrum can be radiated. Keep early tests cabled, terminated and shielded. Check local spectrum rules before any radiation. The [C5 datasheet](https://documentation.espressif.com/esp32-c5_datasheet_en.pdf) gives the radio tuning limits.
+
+### How cheap could it be?
+
+Incremental USD material scenarios, using the JLCPCB catalog snapshot of 28 December 2026. A [BAT15-02EL](https://www.infineon.com/part/BAT15-02EL) is a candidate mixer diode, not a validated matched pair. Use two single devices per node. The catalog price is for the purchased quantity across all nodes. No assembly, PCB, spare parts, antenna, cabling, shielding, tax or freight is included.
+
+| Nodes | Diodes ordered | JLC C533619 each | Pair per node | Pair plus $0.30–1.00 passive allowance | Ideal pump split loss |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 32 | $0.3015 | $0.603 | $0.90–1.60 | 12.0 dB |
+| 32 | 64 | $0.2357 | $0.471 | $0.77–1.47 | 15.1 dB |
+| 256 | 512 | $0.1723 | $0.345 | $0.64–1.34 | 24.1 dB |
+
+Budget **$2–5 per node** for a first single-band local circuit if the filter, level control and switching can be simple. This is an engineering allowance, not a quote or a complete receiver. A 16-node illustration with $40–100 reserved for one shared source, buffers and distribution adds $2.50–6.25 per node, giving **$4.50–11.25 per node** before the exclusions above. Do not extrapolate the shared allowance to 256 nodes.
+
+The distribution budget depends on measured conversion loss versus pump power. Ideal splitting costs 10 log10(N) dB. If a pair needs +7 dBm, even a lossless 16-way split requires +19 dBm from the source and 256 ways require +31 dBm. This is an example, not a diode drive specification. Cable, filter and splitter losses increase the requirement. Try distributing only to the active TX and one selected RX first. That saves drive at the cost of parallel reception. Two conversions also consume link margin. A measured 10 dB loss per conversion would cost 20 dB per link before antenna and propagation losses.
+
+### Other approaches considered
+
+| Approach | What it buys | What limits it |
+|---|---|---|
+| Same ESP GPIO clock and passive filter | No extra RF source | [C5 LEDC](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c5/api-reference/peripherals/ledc.html) reaches 40 MHz at one-bit duty. A 49th harmonic at 1960 MHz could mix 2437 MHz to 477 MHz in a fundamental mixer. Even an ideal square wave puts that harmonic 33.8 dB below the fundamental. Edge rate, loading and the filter reduce it further. A passive filter cannot restore the missing drive. |
+| Shared PLL and two-diode mixer | Exact 512 MHz with a 962.5 MHz pump and a 2437 MHz C5 packet | JLC C71362 ADF4351 chip alone was $14.56 at one piece, or $0.91 per node shared by 16, plus reference, loop filter, PCB, buffers and distribution. |
+| Shared PLL and fundamental mixer | Direct 1925 MHz LO for 512 MHz. Fewer high-order products to reject | See the [A20 mixer fixture, image frequencies and test plan](docs/hex64/A20-rf-only.md). The [ideal three-tone test](em/hex60/converter_check.py) checks ideal multiplication and filtering only. |
+| Two independent Wi-Fi transmitters, beats and chirps | Measure offsets or move the interference pattern in a linear scene | A beat seen at a detector does not establish propagation at the difference frequency. Generate the low band before the object. Simultaneous TX needs calibrated phase control. |
+| Pico 2 PIO, two PLLs and stereo ADC | Independent stepped-frequency instrument with a 12.5 kHz beat and reference channel | [Earlier $160–325 two-port plan](experiments/pio_rf/README.md) and [numerical test](experiments/pio_rf/bench.py). Separate instrument, outside the ESP-only build. |
+| Native C5 CSI or experimental raw I/Q | No converter cost. Sweep supported 2.4 and 5 GHz channels, use OFDM bins, both polarizations and calibrated sequential capture | Missing frequencies cause delay ambiguities. Validate phase across channel changes with overlapping bins and a reference. The present 5.8 GHz patch has no demonstrated full-band match. Screen slots, stacked patches, bowties and tapered slots before a new layout. |
+
+### Could a C3 replace the extra C5 or provide simultaneous reception?
+
+One deferred cost-saving option is a shared ESP32-C3FH4 in a shielded fixture. The [C3 RF test tool](https://docs.espressif.com/projects/esp-test-tools/en/latest/esp32c3/development_stage/rf_test_items/wifi_non_signaling_test.html) supports a single-carrier tone. Verify the 2462 MHz setting, spectrum and available power into a load before using a splitter. The C3 can replace the pump radio in the 5180 − 2 × 2462 = 256 MHz example. Its [2.4 GHz radio](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf) cannot replace the 5 GHz packet radio in that conversion. For a 2.4 GHz-only instrument, two C3 packet radios with a separate 1925 MHz shared LO and fundamental mixers could instead translate 2437 MHz to 512 MHz and back.
+
+| Configuration | Simultaneous capability | Main limitation |
+|---|---|---|
+| Existing array, one TX and all other C5s receiving | Same-band transmission and reception at different locations | No measurement at the transmitting radio itself |
+| One C3 pumping the converters, C5 measuring | Pump runs during either C5 TX or C5 RX | The pump occupies the C3 radio. It cannot also capture the return |
+| C3 transmitting 2.4 GHz and C5 receiving 5 GHz, or reversed | Independent dual-band operation with separate RF paths | A linear reflection preserves frequency. The 5 GHz receiver needs a 5 GHz source or intentional translation |
+| C3 transmitting and C5 receiving the same 2.4 GHz channel | Co-located bistatic measurement with separate antennas, or a reference via an attenuated tap | TX leakage can compress RX before digital subtraction. The existing H/V selector exposes one path at a time |
+| C5 transmitting 2.4 GHz and dedicated C3 monitoring a wired tap | [C3 CSI](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-guides/wifi-driver/wifi-vendor-features.html) on compatible packets or [experimental IQ](docs/hex64/A18-c3-iq-alignment-firmware.md) | A separate LO adds phase drift. This monitor cannot measure native 5 GHz or establish cross-node coherence by itself |
+
+JLCPCB catalog snapshot, 28 December 2026, chip-only USD. C2858491 C3FH4 was $2.1881 at one versus $3.6327 for C54951940 C5HR8-V1.2. Replacing one shared pump saves $1.44 total. Adding one C3 per node costs $30.49 for 16, $54.65 for 32 or $384.05 for 256 before crystal, supply, RF routing, shielding and assembly. A wired SPI link and trigger can coordinate capture and offload buffering. They do not synchronize RF carrier phase.
+
+A C3 coprocessor could collect a second band concurrently with the C5, handle USB logging, timestamp triggers or buffer data while the C5 captures. It can perform only one radio role at a time. A single shared pump keeps channel-to-channel oscillator differences smaller than independent per-node pumps. Running two receivers does not require local transmission.
+
+For a co-located 2.4 GHz experiment, try H transmit and V receive, then reverse the feeds. This needs separate feed access and measures cross-polarized returns. With illustrative +10 dBm drive and 30 dB isolation, −20 dBm leaks into the receiver. A −90 dBm echo sits 70 dB below that leakage. Test antenna separation, a phase-adjusted cancellation tap before the LNA and digital subtraction of the residual. A clipped receiver loses information before software sees it.
+
+Before adding a second radio per node, measure a terminated TX-to-RX path with adjustable isolation, then inject a known weak delayed copy. Check gain compression, packet recovery and differential phase with TX on versus off. Place isolation or analog cancellation before the receiver if needed. A single shared-antenna design also needs a simultaneous separation network. A transmit/receive switch alone cannot supply both directions. Keep A20 unchanged pending this test.
+
+### Experiment that would justify building more
+
+Use two measurement C5s and one common pump with a two-way splitter. First measure conversion loss, images and compression in both directions. Replace the low-band link with a calibrated attenuator and delay. Terminate both low-band ports to see whether direct 5 GHz leakage still delivers packets. Repeat after retuning, changing gain and warming up. Compare measured complex blank residuals with the change from a stationary phantom using a same-burst reference. The [lower-band study](results/tomography/phase_ring/README.md) showed why drift can dominate a small internal change even at favorable frequencies. If the measured signal cannot track the known attenuation and delay above the leakage floor, stop at two nodes.
 
 ## C5 raw I/Q: available on the test path, coherence still unproven
 
@@ -25,77 +120,73 @@ The update is [archived unchanged](docs/references/ringlab-update-2026-12-27/Rin
 
 The first test is not an imaging run. Use a terminated shielded fixture, start RX-only and verify capture depth, then use a second continuously observing receiver for TX→RX→TX tests. The phase-kit is RX→TX→RX only, host-tested only and has not been applied. The highest-value software experiments are raw-word retention with gain/clipping metadata; clock and phase tracking; DC/IQ calibration; phase-aligned averaging; empty/loaded and pilot cancellation; reciprocal A–B–A interpolation; per-path calibration; and only then model-based reconstruction using all calibrated frequency, polarisation and spatial data.
 
-### First bench target: ESP32-C3 IQ firmware
+### Historical ESP32-C3 IQ firmware experiment
 
-The first implementation now targets the **ESP32-C3**, because the open ESP-SDR C3 path already provides burst raw I/Q and `CAPPHASE`. [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) documents the optional `IQALIGN` firmware command: it captures a known CW pilot, estimates phase/frequency and a shared-reference clock error, and returns the untouched raw words. The patch applies to ESP-SDR commit `18edfec...`; the estimator and command parser pass host tests, but the **ESP-IDF C3 build and physical captures have not been run**.
+The earlier software experiment targeted the **ESP32-C3**, because the open ESP-SDR C3 path already provides burst raw I/Q and `CAPPHASE`. [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) documents the optional `IQALIGN` firmware command: it captures a known CW pilot, estimates phase/frequency and a shared-reference clock error, and returns the untouched raw words. The patch applies to ESP-SDR commit `18edfec...`; the estimator and command parser pass host tests, but the **ESP-IDF C3 build and physical captures have not been run**.
 
 The two-node host simulation uses the compiled C estimator at 80, 40 and 16 MS/s. It closes a synthetic clock-error range to **below 0.002 ppm**. Under the simulated noise, the data-only correlation range is **0.9685–0.9846** with phase/LO correction only and **0.9849–0.9859** after full clock resampling and phase correction. That is a model result, not a measurement. A single CW pilot still cannot establish an absolute cross-device trigger epoch; common capture start is assumed for the waveform check. The firmware and its tests are under [firmware/c3_iq_align](firmware/c3_iq_align/README.md).
 
 ![Host simulation of C3 IQ clock and phase alignment](renders/c3_iq_align_simulation.png)
 
-> **Status (28 December 2026):** the 328.05 mm A16 60/64 SolidCraft ring and module, four Blender renders, equation-first summary and openEMS ring validation exist. The working revision adds a second passive ring, PETG housing parts and a concept C5HR8+16 MB KiCad active board (34 DRC violations, 22 unconnected pads, no ERC — **not fabrication-ready**). **The magnetic hardware, switches, feeds, antenna copper and second ring remain concept envelopes, not laid-out/tested circuits.** There is no combined dual-band plus housing/neighbours full-wave solve, no completed feed/match design, no magnetic simulation or bench measurement, and no fabricated ring. The ring hub (power, data and shared phase reference) is not designed. A single ring has no elevation resolution. A19's 16 × 8/32 × 8 studies use synthetic data and one native low-band transmitter column; the high-band native timing run is invalid and the 64 × 32 array is only estimated and illustrated.
+> **Concept only.** A20 has 32 DRC violations and 18 unconnected items. Pin mapping, schematic, ERC, calibration, power, feed and matching design are unfinished. No physical ring or human imaging performance has been demonstrated.
 >
 > **Previous prototypes:** the C3 64-node one-ring SAWAIZ at 1.221 m remains the scale-up geometry; HEX-A1b (48 × 23 = 1,104 nodes at 915.4 mm) and its Born/imaging tests remain the last completed RF/array reference. Neither is the selected desktop build.
 >
-> **Selected A16 geometry:** [A16](docs/hex64/A16-ideal-c5-unit.md) uses a **60 mm board / 64 mm housing** C5 cell: a 42/22 mm 2.4 GHz ring on a **required 0.8 mm carrier suspended 5 mm above ground**, a 13 mm 5.8 GHz patch on the active board inside its aperture, 3-turn/5-turn rim coils, and two BGS12WN6 SPDTs. The 56/60 A12 compact fallback fits the same RF apertures but needs a narrower RX trace. The [A13 reference study](docs/hex64/A13-60mm-concentric-tile-study.md) is corrected: the 2.59 GHz ring pair is n=2 with a broadside null; the PDF coils are a 0.72 mm overlap on L1/L4, with the across-flats pitch convention documented.
 
-[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [A10 SAWAIZ review](docs/hex64/A10-sawaiz-review.md) · [A11 C3 scale-up](docs/hex64/A11-sawaiz-prototype.md) · [A12 C5 compact](docs/hex64/A12-c5-desktop.md) · [A13 60mm study](docs/hex64/A13-60mm-concentric-tile-study.md) · [A14 review](docs/hex64/A14-independent-review.md) · [A15 calibration](docs/hex64/A15-sequential-calibration.md) · [A16 ideal C5 unit](docs/hex64/A16-ideal-c5-unit.md) · [A17 I/Q + phase backlog](docs/hex64/A17-ringlab-iq-software-backlog.md) · [A18 C3 IQ alignment firmware](docs/hex64/A18-c3-iq-alignment-firmware.md) · [A19 working revision + full body](docs/hex64/A19-working-a16-and-fullbody.md) · [C5 A16 desktop](#selected-a16-6064-desktop) · [A19 in this README](#a19-working-revision-and-full-body-estimate) · [A12 compact](#a12-5660-compact-baseline) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Earlier renders](#earlier-a1b-renders) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
+
+[Navigation: A0](docs/hex64/A0.md) · [A1](docs/hex64/A1.md) · [A1b CAD/renders](docs/hex64/A1b-cad-renders.md) · [A2 coherence](docs/hex64/A2-coherent.md) · [A3 power/sensors](docs/hex64/A3-power-acoustic.md) · [A4 USB-C](docs/hex64/A4-usb-c.md) · [A5 synthetic test](docs/hex64/A5-synthetic-testpattern.md) · [A6 torso test](docs/hex64/A6-body-slice.md) · [A7 frequency sweep](docs/hex64/A7-frequency-sweep.md) · [A8 timing/motion](docs/hex64/A8-timing-motion.md) · [A9 sweep + multi-TX](docs/hex64/A9-frequency-sweep-multitx.md) · [A10 SAWAIZ review](docs/hex64/A10-sawaiz-review.md) · [A11 C3 scale-up](docs/hex64/A11-sawaiz-prototype.md) · [A12 C5 compact](docs/hex64/A12-c5-desktop.md) · [A13 60mm study](docs/hex64/A13-60mm-concentric-tile-study.md) · [A14 review](docs/hex64/A14-independent-review.md) · [A15 calibration](docs/hex64/A15-sequential-calibration.md) · [A16 ideal C5 unit](docs/hex64/A16-ideal-c5-unit.md) · [A17 I/Q + phase backlog](docs/hex64/A17-ringlab-iq-software-backlog.md) · [A18 C3 IQ alignment firmware](docs/hex64/A18-c3-iq-alignment-firmware.md) · [A19 working revision + full body](docs/hex64/A19-working-a16-and-fullbody.md) · [C5 A20 desktop](#a20-rf-only-desktop) · [A19 in this README](#a19-working-revision-and-full-body-estimate) · [A12 compact](#a12-5660-compact-baseline) · [CAD and DRC](#cad-and-drc-status) · [Results](#model-results) · [Earlier renders](#earlier-a1b-renders) · [Synthetic test](#synthetic-test-pattern-and-reconstruction) · [Torso test](#torso-slice-with-tissue-dielectric-properties) · [Frequency sweep](#frequency-sweep-constraints) · [Multi-TX](#coherent-multi-tx-illumination) · [Timing and motion](#capture-timing-motion-and-superresolution) · [Reproduce](#reproduce-the-results)
 
 ## Status at a glance
 
 | Area | Current SAWAIZ state |
 |---|---|
-| Prototype | **A16 C5 16-node one-ring desktop**, 64 mm housing, 60 mm active board, **328.05 mm** module-centre diameter (committed baseline). **Working CAD (A19, not frozen):** second passive ring and PETG housing, 64.4 mm pitch, **362.844 mm** module-centre diameter |
-| Geometry decision | **60/64 selected**; A12 56/60 retained as compact historical baseline. The 60/64 cell fits the wide RX trace and has more magnetic margin. A19's working revision adds the optional 2.4 GHz second ring and printable housing; it still needs the RF/matching qualification that the ideal stack estimate assumed |
+| Prototype | A20 RF-only desktop, 16 nodes at 362.844 mm module-centre diameter |
+| Geometry | 60 mm PCB, 64 mm housing, 64.4 mm pitch at the inward face |
 | MCU / memory / RF ports | **C5HR8-V1.2**: QFN48, 8 MB in-package PSRAM, no in-package flash; 16 MB GD25Q128ESIG QIO flash on GPIO16–22/VDD_SPI; 21 usable GPIOs. ANT_2G pin 42, ANT_5G pin 48; separate antennas time-division multiplexed |
 | 2.4 GHz RF | **42/22 mm hex ring on the 0.8 mm carrier, 5 mm above the active-board target face**; 5 mm air gap is part of the mode. OPENEMS baseline: 2.461 GHz n=1, Q≈32.2. Working revision adds a **second passive 42/22 mm ring** on its own carrier (`Gap2 = 8.1 mm` to the carrier face; modelled rings about 8.94 mm apart). Isolated-tile openEMS is broadside at 2.44 GHz but underconverged. Feed transition/matching open |
 | 5.8 GHz antenna | **13 mm hex patch on the active-board target face**, inside the carrier's 22 mm aperture. Two BGS12WN6 SPDTs select band polarisations; no CAL throw. **Isolated-tile openEMS peaks 48° off the bore axis; on-axis is −10.5 dB and peak directivity 6.56 dBi.** That off-axis lobe is an unresolved design risk |
-| Magnetic front end | **MMC5983MA** 3-axis every node; three-turn TX on the carrier front, five-turn RX on its rear, and TC118S/DRV8837 H-bridge envelopes |
-| Magnetic count | 16 magnetometers = **48 axes**, 16 H-bridges and 16 coil/pickup sets |
+| Sensors | RF only. No magnetic windings, bridge, magnetometer or accelerometer |
+
 | PSF | Baseline scalar horizontal FWHM **33.1 mm at 2.4 GHz / 13.9 mm at 5.8 GHz**; vertical resolution undefined for one ring. A19's 16 × 8/32 × 8 free-space two-point test splits at 57→55 mm (2.44 GHz) and 28→24 mm (5.8 GHz); larger ring did not improve torso/arm interior recovery |
 | Raw I/Q and phase | ESP-SDR reports C5 receive I/Q up to **80 MS/s** through an undocumented capture engine; ZSDR reports bounded TX replay. Phase-kit RX→TX→RX is host-tested only. No TX→RX→TX bench result, coherent multi-node TX or picosecond-accuracy claim. See [A17](docs/hex64/A17-ringlab-iq-software-backlog.md) |
 | C3 IQ timing firmware | Optional ESP-SDR C3 `IQALIGN` command plus host simulator at 80/40/16 MS/s. Host tests and a 12-trial simulation pass; **ESP-IDF target build and hardware validation outstanding**. See [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) |
 | Isolated tile pattern | Two-carrier working tile in openEMS: 2.44 GHz ring peak inward, **8.51 dBi**, rear −7.95 dB, but only −35.05 dB final energy at the 25,000-step stop (preliminary); 5.80 GHz patch peak **48° off inward**, on-axis −10.54 dB, rear −8.12 dB, **6.56 dBi**. Ideal PEC, no housing/neighbours/target. See [A19](docs/hex64/A19-working-a16-and-fullbody.md) |
 | A16 tomography evidence | 16 × 8 and 32 × 8 **synthetic** torso/forearm studies: strong outline/transmission, weak interior (interior r .405 at 16 × 8, .393 at 32 × 8) and **no reliable bone pair**. Native chest32: one low-band H transmitter plus empty reference converged; relative complex change **0.3067**. High-band native timing run invalid; full 256-column native sweep not run |
-| Full-body 64 × 32 | **Planning only:** 2,048 nodes, 4,096 ports, **1,372.413 mm** outer housing diameter, **1,803.296 mm** outer height, 12-tone ordered data 1.61 GB per array. No full-body EM, reconstruction or hardware. See [A19](docs/hex64/A19-working-a16-and-fullbody.md) |
-| CAD/renders | A16 60/64 desktop and module SolidCraft, four baseline Blender renders; working revision adds a 16 × 8 stack CAD, two printable PETG housing parts/STLs, concept KiCad PCB and new PCB/pattern/tomography/full-body figures |
-| Active PCB | **Concept only.** The working A16 C5HR8+16 MB KiCad layout has **34 DRC violations and 22 unconnected pads**, no schematic/ERC and provisional H8 flash pins. The historical A1b board is a draft with 19 DRC / 19 unconnected. Neither is orderable |
-| Cost planning | Selected A16 60/64 with **C5HR8 + 16 MB external QIO flash** planning range **$148.07–164.06** for 16 nodes; A16 HF4 reference $130.58–144.65; A12 compact $127.07–141.13. Excludes optional stack, calibration provision, feed/matching, hubs/cables/taxes/labour/assembly. **The working two-ring/PETG stack has not been re-costed** |
+| Full-body 64 × 32 | **Planning only:** 2,048 nodes, 4,096 ports, **1,372.413 mm** outer housing diameter, **1,803.296 mm** outer height, 12-tone ordered data 1.61 GB per array. The separate 512-port study uses a synthetic full-height body. See [A19](docs/hex64/A19-working-a16-and-fullbody.md) |
+| CAD/renders | A20 SolidCraft module, ring and 16 × 8 stack, unchanged A19 housing prints, simplified Blender assembly views and KiCad renders |
+| Active PCB | Concept only. 32 DRC violations and 18 unconnected items. No schematic or ERC. |
+| Cost planning | [Bare PCB estimates](docs/manufacturing/A19-cost.md) still apply to the unchanged board sizes. Reprice the populated board separately. |
 | Timing/data | 16-node one pol: 0.032–0.16 s per channel; four pol: 0.128–0.64 s; 4 × HT20 with four pol: 0.512–2.56 s. 1.2288 Mbit/s/node at 64 bins, 4 B, 10 scans/s |
-| Hub/power | Not designed. 16 nodes at 100 mA coil current would draw 1.6 A / 8 W at 5 V before electronics and losses |
+| Hub/power | Power and reference distribution remain open. |
 | Earlier tests | A5–A9 used the 48-node A1b layer/1,104-node ring models; the C3 64-node ring is the scale-up geometry. Neither is the C5 desktop |
 
-## Selected A16 60/64 desktop
+## A20 RF-only desktop
 
-The **60 mm board / 64 mm housing** envelope is selected. It gives a closer-to-ideal 0.8 mm RX trace, a 1.73 mm ring-to-RX carrier strip and the 13 mm 5.8 GHz patch inside the 22 mm carrier aperture. The concept uses **C5HR8-V1.2** (8 MB in-package PSRAM) plus a **16 MB GD25Q128ESIG external QIO flash**, two identical BGS12WN6 SPDTs (no CAL throw), MMC5983MA, H-bridge and the 3-turn TX / 5-turn RX pair. It is a **concept CAD**: no routed RF feeds, matching, via transitions, calibration provision or full-wave dual-band solve exists.
+The revised 60 mm carriers retain the two 42/22 mm radiators. The outer annulus is clear of windings.
 
 ![SAWAIZ C5 60/64 16-node desktop ring](renders/sawaiz_c5_60_desktop_ring.png)
 
-The 16-node ring is **328.05 mm** across module centres. The two-piece PETG housing is 64 mm AF; the A16 carrier is 0.8 mm thick and suspended above a solid active-board ground. The [A16 study](docs/hex64/A16-ideal-c5-unit.md) gives the mode, stack, bandwidth and coil calculations.
+The 16-node ring is **362.844 mm** across module centres. The PETG housing and spacing follow A19.
 
-**Memory choice:** C5HR8 has 8 MB in-package PSRAM and no flash. External QIO flash options are 8 MB, 16 MB (selected) and 32 MB (the C5 maximum). The 16-node planning increment over the HF4 60/64 baseline is about **$17.49–19.41 per ring** for 16 MB; 8 MB is about $6–7 lower, while 32 MB costs roughly another $33–36 per ring. The selected 16 MB gives firmware/OTA and data headroom without the 32 MB premium. The external flash uses GPIO16–22/VDD_SPI and costs one usable GPIO versus HF4. Prices and options are in [A16 §2](docs/hex64/A16-ideal-c5-unit.md).
+The C5HR8 includes 8 MB PSRAM. The board keeps a separate 16 MB QIO flash.
 
-**Target-facing carrier (front housing removed)** — 42/22 mm 2.4 GHz ring and 3-turn TX on any carrier front face; the 13 mm 5.8 GHz patch is seen through the central aperture. The RX turns are on the rear:
+**Target-facing view** shows the passive ring and central 5.8 GHz patch with the front housing hidden.
 
-![C5 A16 module target-facing carrier](renders/sawaiz_c5_60_module_front.png)
+![C5 A20 module target-facing carrier](renders/sawaiz_c5_60_module_front.png)
 
-**Carrier rear, looking from the active-board side** — the 5-turn 0.8 mm RX coil, 22 mm aperture and two ring feed posts:
+**Driven carrier rear** shows the 22 mm aperture and two feed posts.
 
-![C5 A16 carrier rear with five-turn RX](renders/sawaiz_c5_60_carrier_rear.png)
+![A20 driven carrier rear](renders/sawaiz_c5_60_carrier_rear.png)
 
-**Module radio/outward face** — C5, two SPDTs, MMC5983MA, H-bridge, USB-C and housing:
+**Radio face** shows the C5, external flash, two RF switches and USB-C with the cover open.
 
-![C5 A16 module rear](renders/sawaiz_c5_60_module_rear.png)
+![C5 A20 module rear](renders/sawaiz_c5_60_module_rear.png)
 
-Files: [A16 design](docs/hex64/A16-ideal-c5-unit.md) · [60/64 module SolidCraft](cad/SAWAIZ-C5-60-module.solidcraft) · [16-node ring SolidCraft](cad/SAWAIZ-C5-60-desktop.solidcraft) · [CAD generator](cad/sawaiz_c5_60_desktop.py) · [render script](blender/sawaiz_c5_60_renders.py) · [summary](results/sawaiz_ideal_design/summary.json) · [openEMS ring validation](results/sawaiz_ideal_design/openems_validation.json).
+Files: [A20 design](docs/hex64/A20-rf-only.md) · [A16 historical study](docs/hex64/A16-ideal-c5-unit.md) · [60/64 module SolidCraft](cad/SAWAIZ-C5-60-module.solidcraft) · [16-node ring SolidCraft](cad/SAWAIZ-C5-60-desktop.solidcraft) · [CAD generator](cad/sawaiz_c5_60_desktop.py) · [render script](blender/sawaiz_c5_60_renders.py) · [summary](results/sawaiz_ideal_design/summary.json) · [openEMS ring validation](results/sawaiz_ideal_design/openems_validation.json).
 
 ## A19 working revision and full-body estimate
 
-The 28 December working revision keeps the 60 mm board and 42/22 mm apertures
-but adds a **second passive 2.4 GHz ring** and a printable housing, moving the
-16-node geometry outward. It is the current working CAD, **not a frozen
-replacement selection**. The full evidence, model limits and next steps are in
-[A19](docs/hex64/A19-working-a16-and-fullbody.md).
+[A19](docs/hex64/A19-working-a16-and-fullbody.md) added a second passive radiator and a printable housing. A20 retains the dimensions below and removes the magnetic hardware.
 
 | Item | Committed A16 baseline | A19 working revision |
 |---|---:|---:|
@@ -120,8 +211,8 @@ re-optimised or full-wave verified for the intended 80 MHz match**.
 
 The working tree now contains a 16 × 8 stack CAD, the top radiator shell and
 bottom electronics cover as both SolidCraft and STL, and a concept KiCad 10
-board embedding the C5HR8, 16 MB QIO flash, MMC5983MA, H-bridge, two BGS12WN6
-SPDTs and USB-C. The board has **34 DRC violations and 22 unconnected pads**,
+board embedding the C5HR8, 16 MB QIO flash, two BGS12WN6
+SPDTs and USB-C. The A20 board has **32 DRC violations and 18 unconnected items**,
 no ERC/schematic parity and still-provisional H8 flash pin assignments. It is
 not orderable. The prints have not been produced or fit-tested.
 

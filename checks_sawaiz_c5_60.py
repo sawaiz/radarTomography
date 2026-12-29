@@ -50,14 +50,12 @@ def main():
         "ExternalFlash",
         "PassiveCarrier", "PassiveRing2G4",
         "TopRadiatorShell", "BottomElectronicsCover",
-        "Selector2G", "Selector5G", "Mag", "HBridge",
+        "Selector2G", "Selector5G",
         "Feed5GH", "Feed5GV", "Feed2GH", "Feed2GV",
-        "TxCoil1", "TxCoil2", "TxCoil3",
-        "RxLoop5Turn1", "RxLoop5Turn2", "RxLoop5Turn3", "RxLoop5Turn4",
-        "RxLoop5Turn5",
     }
     assert required <= bodies, required - bodies
-    assert "RxLoop1Turn" not in bodies
+    forbidden = ("TxCoil", "RxLoop", "Mag", "HBridge", "Accelerometer")
+    assert not any(b and b.startswith(forbidden) for b in bodies)
     assert "PassivePcb" not in bodies and "PassivePatch" not in bodies
     assert "C5" not in bodies
     assert not any(b and "BGS13" in b for b in bodies)
@@ -90,6 +88,8 @@ def main():
 
     # 16 x 8 stacked CAD: two half-slot-shifted 16-node rings, 4 rows each.
     stack = read_solidcraft("cad/SAWAIZ-C5-60-stack8.solidcraft")
+    for doc in (module, ring, stack):
+        assert not any(f["name"].startswith(forbidden) for f in doc["features"])
     names = {f["name"] for f in stack["features"]}
     assert {"EvenRing", "OddRing", "EvenRows", "OddRows"} <= names
     patterns = {f["name"]: f["pattern"] for f in stack["features"] if "pattern" in f}
@@ -117,11 +117,15 @@ def main():
     pcb_source = Path("cad/sawaiz_c5_60_hr8_pcb.py").read_text()
     assert "NOT a fabrication release" in " ".join(pcb_source.split())
     drc = json.loads(Path("cad/sawaiz-c5-60-hr8-drc.json").read_text())
-    assert len(drc["violations"]) == 34
-    assert len(drc["unconnected_items"]) == 22
+    pcb = Path("cad/SAWAIZ-C5-60-HR8.kicad_pcb").read_text()
+    assert not any(s in pcb for s in ("MMC5983", "DRV8837", "TC118S", "COILS", '"U3"', '"U4"'))
+    for part in ("U1", "U2", "U5", "U6", "J1"):
+        assert f'(property "Reference" "{part}"' in pcb
+    assert len(drc["violations"]) == 32
+    assert len(drc["unconnected_items"]) == 18
     assert drc["schematic_parity"] == []
 
-    # Render set: target carrier, internal RX view, radio face and full ring.
+    # Render set: target carrier, bare carrier rear, radio face and full ring.
     for p in ("renders/sawaiz_c5_60_desktop_ring.png",
               "renders/sawaiz_c5_60_module_rear.png",
               "renders/sawaiz_c5_60_module_front.png",
@@ -136,7 +140,7 @@ def main():
     assert selected_hw["switch_throws"] == ["H", "V"]
     assert selected_hw["cal_throw"] is False
     assert "requires a separate" in selected_hw["calibration_provision"]
-    # Check the corrected coil dimensions survive in the selected summary.
+    # Preserve historical A16 study data independently of the RF-only A20 CAD.
     d = s["magnetic_front_end"]["designs"]["signal_60_64"]
     assert abs(d["ring_to_rx_annulus_AF_mm"] - 3.46) < 1e-6
     assert d["tx_centrelines_AF_mm"] == [58.0, 56.92, 55.84]
@@ -145,7 +149,7 @@ def main():
     print(
         "Passed: A16 60/64 baseline summary, current working CAD with second "
         "passive ring and PETG housing, 362.844 mm working diameter, 16 x 8 "
-        "stacked CAD, concept-PCB DRC qualification, renders, coils and links."
+        "stacked CAD, concept-PCB DRC qualification, renders, A20 RF-only checks and links."
     )
 
 

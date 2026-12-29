@@ -1,4 +1,4 @@
-"""SAWAIZ C5 16-node desktop prototype — A16 60/64 with two-part 3D-printed PETG
+"""SAWAIZ C5 16-node desktop prototype — A20 RF-only 60/64 with two-part 3D-printed PETG
 housing holding the second passive 2.4 GHz radiator element.
 
 Changes vs. initial A16 concept:
@@ -52,24 +52,16 @@ R_FRONT = PITCH_H / (2.0 * math.sin(math.pi / N))  # 165.052 mm
 R_PCB = R_FRONT + INWARD_REACH                      # 181.422 mm (D_pcb = 362.844 mm)
 ROW_PITCH = PITCH_H * math.sqrt(3.0) / 2.0          # 55.772 mm
 
-# Base bodies per module (27 bodies total, incl. 2 printable PETG parts + 2nd passive radiator)
+# Base bodies per module (17 bodies total, incl. 2 printable PETG parts + 2nd passive radiator)
 BASE = [
     'ActivePcb', 'Patch5G', 'AntennaCarrier', 'Ring2G4',
     'PassiveCarrier', 'PassiveRing2G4',
     'TopRadiatorShell', 'BottomElectronicsCover',
     'C5HR8', 'ExternalFlash',
     'Selector2G', 'Selector5G',
-    'USBC', 'Mag', 'HBridge',
+    'USBC',
     'Feed5GH', 'Feed5GV', 'Feed2GH', 'Feed2GV',
-    'TxCoil1', 'TxCoil2', 'TxCoil3',
-    'RxLoop5Turn1', 'RxLoop5Turn2', 'RxLoop5Turn3', 'RxLoop5Turn4',
-    'RxLoop5Turn5',
 ]
-
-TX_CENTRES = [58.0, 56.92, 55.84]
-RX_CENTRES = [54.26, 52.26, 50.26, 48.26, 46.26]
-TX_TRACE = 0.38
-RX_TRACE = 0.8
 
 
 def hex_points_at(af, cx=0.0, cz=0.0):
@@ -100,7 +92,7 @@ def ring_prism(c, name, outer_af, inner_af, y_expr, thickness='Copper',
 
 
 def boss_coords(radius_mm=30.8):
-    """Six corner M2 alignment/fastener boss positions clear of coils and IC envelopes."""
+    """Six corner M2 alignment/fastener boss positions clear of IC envelopes."""
     return [
         (radius_mm * math.cos(math.radians(a)), radius_mm * math.sin(math.radians(a)))
         for a in (30, 90, 150, 210, 270, 330)
@@ -199,8 +191,8 @@ def module_commands(include_housing=True, housing_only=None):
         ('RingAF', '42 mm'), ('RingIn', '22 mm'),
         ('BezelT', f'{BEZEL_T} mm'),
         ('FrontY', 'Radius - InwardReach'),
-        ('CoilY', 'Radius - Gap1 - CarrierT'),
-        ('PassiveY', 'CoilY - Copper - Gap2 - PassiveT'),
+        ('CarrierY', 'Radius - Gap1 - CarrierT'),
+        ('PassiveY', 'CarrierY - Copper - Gap2 - PassiveT'),
         ('CavityD', '10 mm'), ('BackWall', '2 mm'), ('LipH', '1.8 mm'),
     ]:
         c.append({"command": "parameters.add",
@@ -214,7 +206,7 @@ def module_commands(include_housing=True, housing_only=None):
     # Active board, target-facing 5.8 GHz patch, driven ring carrier + 2nd passive radiator element.
     prism(c, 'ActivePcb', 'PcbAF', 'Radius', 'PcbT')
     prism(c, 'Patch5G', 'PatchAF', 'Radius - Copper', 'Copper')
-    prism(c, 'AntennaCarrier', 'PcbAF', 'CoilY', 'CarrierT', ring='CarrierIn')
+    prism(c, 'AntennaCarrier', 'PcbAF', 'CarrierY', 'CarrierT', ring='CarrierIn')
     prism(c, 'PassiveCarrier', 'PcbAF', 'PassiveY', 'PassiveT', ring='CarrierIn')
 
     if include_housing:
@@ -228,7 +220,7 @@ def module_commands(include_housing=True, housing_only=None):
                          "body_name": "USBC"}})
 
     # C5HR8 (QFN48 6x6x0.9 mm), GD25Q128ESIG 16 MB QIO flash (208-mil SOP-8:
-    # 5.3 mm body, 7.95 mm lead span, 2.0 mm height), two BGS12WN6 SPDTs, MMC5983MA, H-bridge.
+    # 5.3 mm body, 7.95 mm lead span, 2.0 mm height), two BGS12WN6 SPDTs.
     c.append({"command": "solid.box",
               "params": {"length": 6, "width": 0.9, "height": 6,
                          "center": [22.2, "Radius + 2.05", 0],
@@ -249,15 +241,6 @@ def module_commands(include_housing=True, housing_only=None):
                          "center": [15.2, "Radius + 1.85", 6.2],
                          "operation": "new", "name": "Selector5G",
                          "body_name": "Selector5G"}})
-    c.append({"command": "solid.box",
-              "params": {"length": 3, "width": 1, "height": 3,
-                         "center": [0, "Radius + PcbT + 0.5 mm", 23.5],
-                         "operation": "new", "name": "Mag", "body_name": "Mag"}})
-    c.append({"command": "solid.box",
-              "params": {"length": 4.9, "width": 1.55, "height": 3.9,
-                         "center": [-20.0, "Radius + PcbT + 0.775 mm", 0],
-                         "operation": "new", "name": "HBridge",
-                         "body_name": "HBridge"}})
 
     # Concept feed posts: 5.8 GHz through active board; 2.4 GHz across 5 mm air gap to driven ring.
     c.append({"command": "solid.cylinder",
@@ -282,14 +265,9 @@ def module_commands(include_housing=True, housing_only=None):
                          "name": "Feed2GV", "body_name": "Feed2GV"}})
 
     # Driven 2.4 GHz ring + 2nd passive parasitic 2.4 GHz ring (8.1 mm ahead)
-    ring_prism(c, 'Ring2G4', 42.0, 22.0, 'CoilY - Copper')
+    ring_prism(c, 'Ring2G4', 42.0, 22.0, 'CarrierY - Copper')
     ring_prism(c, 'PassiveRing2G4', 42.0, 22.0, 'PassiveY - Copper')
 
-    # 3-turn TX on front of driven carrier; 5-turn RX on rear of driven carrier
-    for i, centre in enumerate(TX_CENTRES, 1):
-        ring_prism(c, f'TxCoil{i}', centre + TX_TRACE, centre - TX_TRACE, 'CoilY - Copper')
-    for i, centre in enumerate(RX_CENTRES, 1):
-        ring_prism(c, f'RxLoop5Turn{i}', centre + RX_TRACE, centre - RX_TRACE, 'CoilY + CarrierT')
     return c
 
 

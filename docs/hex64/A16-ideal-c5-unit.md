@@ -1,5 +1,7 @@
 # A16 — Ideal C5 unit cell: air-suspended 2.4 GHz ring, concentric 5.8 GHz patch and rim coils
 
+> Historical revision. The shared CAD and render links now show [A20 RF-only](A20-rf-only.md). For matching original files use commit `166a780`.
+
 **Decision:** **60 mm across-flats board / 64 mm housing is selected** as the A16 geometry, **16 nodes**, ESP32-C5 only, with the 2.4 GHz ring on a **required 0.8 mm suspended passive carrier** and the 5.8 GHz patch driven on the active board inside the ring aperture. The selected MCU is **ESP32-C5HR8-V1.2 with 8 MB in-package PSRAM plus a 16 MB GD25Q128ESIG external QIO flash**. The retained compact fallback is **56 mm board / 60 mm housing**; it fits the same RF apertures but must use a narrower RX trace for the magnetic coil, so it gives less magnetic signal. Both use the current housing rule of a 2 mm radial wall.
 
 **Status:** the committed 60/64 selection has concept SolidCraft CAD and renders at the **328.05 mm single-ring, 64 mm pitch** values. The air-suspended ring has one openEMS validation; there is no combined dual-band plus housing/neighbours full-wave model, feed matching/transition design, TX/RX mutual-coupling solve or bench data. The supplied [60 mm PDF](SAWAIZ_60mm.pdf) is **not** adoptable as drawn. The previous 56/60 A12 design is retained as the compact historical baseline.

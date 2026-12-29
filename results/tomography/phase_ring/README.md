@@ -2,6 +2,8 @@
 
 ## Inspect the Chimera run
 
+**Partial snapshot, 29 December at 10:23 Chimera time.** [First 24 of 128 triplets](chimera_partial.csv) cover 12 TX positions in H and V. All 72 completed solves passed the numeric −30 dB decay check. Across 312 frequency rows, median insert change relative to torso scattering was −62.08 dB. The 13 bins within a pulse are correlated. This measures simulated contrast, with no noise model or localization result. The snapshot stays fixed as the queue advances. Use the commands below for current results.
+
 Windows task `RadarTomography-Ring24-1229` started 29 December 2026 at 08:23:56 on Chimera. It runs independently of the laptop. From the Mac, use
 
 ```sh

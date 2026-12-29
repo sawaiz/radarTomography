@@ -1,5 +1,7 @@
 # A19 — Working A16 revision, isolated tile pattern and the 64 × 32 full-body estimate
 
+> Historical revision. The shared CAD and render links now show [A20 RF-only](A20-rf-only.md). For matching original files use commit `166a780`.
+
 **Status, 28 December 2026.** The A16 CAD in the working tree has moved beyond
 the formally selected 60/64 single-ring baseline. It now carries a **second
 passive 2.4 GHz ring** and a complete two-piece PETG housing, using a

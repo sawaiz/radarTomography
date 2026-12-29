@@ -4,12 +4,12 @@ Build with Blender (5.x):
   blender -b -P blender/sawaiz_c5_60_renders.py -- <out_dir> [rear|front|carrier|ring]
 
 Geometry: 16 hex modules, 64 mm housing, 60 mm active PCB, 0.8 mm suspended
-2.4 GHz carrier with a 22 mm aperture, 5 mm air gap, 328.05 mm module-centre
+2.4 GHz carrier with a 22 mm aperture, 5 mm air gap, 362.844 mm module-centre
 diameter.  The 13 mm 5.8 GHz patch is on the active target face; the 42/22
-2.4 GHz ring is on the carrier.  Concept coils are 3-turn TX and 5-turn RX.
+2.4 GHz ring is on the carrier.  A second passive ring sits on its own carrier. Housing walls are simplified.
 The C5HR8 has 8 MB in-package PSRAM and is accompanied by a 16 MB external
 QIO flash envelope.  It has two BGS12WN6 SPDT switches (no CAL throw).
-Router/feed, matching, via, current limit and magnetic calibration details
+Router/feed, matching, via, calibration details
 are not represented.
 """
 import bpy
@@ -21,19 +21,11 @@ from mathutils import Vector
 
 MM = 0.001
 N = 16
-R = 64.0 / (2 * math.sin(math.pi / 16)) * MM
+R = (64.4 / (2 * math.sin(math.pi / 16)) + 16.37) * MM
 AF_HOUSE, AF_PCB, AF_PATCH = 64.0, 60.0, 13.0
 GAP, TSP, CARRIER_T, CARRIER_IN = 5.0, 0.8, 0.8, 22.0
 COPPER = 0.035
 
-TX_LOOPS = [(58.0 + 0.38, 58.0 - 0.38),
-            (56.92 + 0.38, 56.92 - 0.38),
-            (55.84 + 0.38, 55.84 - 0.38)]
-RX5 = [(54.26 + 0.8, 54.26 - 0.8),
-       (52.26 + 0.8, 52.26 - 0.8),
-       (50.26 + 0.8, 50.26 - 0.8),
-       (48.26 + 0.8, 48.26 - 0.8),
-       (46.26 + 0.8, 46.26 - 0.8)]
 
 
 def mat(name, color, metallic=0.0, roughness=0.5, transmission=0.0):
@@ -156,28 +148,31 @@ def base_meshes(mats):
     ms['Ring2G4'] = hex_prism_mesh(
         'Ring2G4', 42.0, y_front - COPPER * MM, y_front, mats['copper'],
         inner_af=22.0)
+    passive = y_front - (COPPER + 8.1 + CARRIER_T) * MM
+    ms['PassiveCarrier'] = hex_prism_mesh(
+        'PassiveCarrier', AF_PCB, passive, passive + CARRIER_T * MM, mats['pcb'],
+        inner_af=CARRIER_IN)
+    ms['PassiveRing2G4'] = hex_prism_mesh(
+        'PassiveRing2G4', 42.0, passive - COPPER * MM, passive, mats['copper'],
+        inner_af=22.0)
     # Housing shell in front of the carrier copper, and the rear shell.
     ms['FrontHousing'] = hex_prism_mesh(
-        'FrontHousing', AF_HOUSE, y_front - COPPER * MM - 3.0 * MM,
-        y_front - COPPER * MM, mats['petg'], inner_af=AF_PCB)
+        'FrontHousing', AF_HOUSE, R - 16.37 * MM,
+        R, mats['petg'], inner_af=AF_PCB)
     ms['RearHousing'] = hex_prism_mesh(
         'RearHousing', AF_HOUSE, R + 1.6 * MM, R + 9.6 * MM, mats['petg'],
         inner_af=AF_PCB)
     ms['C5HR8'] = box_mesh('C5HR8', (22.2 * MM, R + 2.05 * MM, 0),
                            (6 * MM, 0.9 * MM, 6 * MM), mats['silicon'])
     ms['ExternalFlash'] = box_mesh(
-        'ExternalFlash', (24.0 * MM, R + 2.0 * MM, -9.5 * MM),
-        (5.3 * MM, 0.8 * MM, 5.3 * MM), mats['silicon'])
-    ms['Selector2G'] = box_mesh('Selector2G', (18.2 * MM, R + 1.85 * MM, 0),
+        'ExternalFlash', (22.2 * MM, R + 2.6 * MM, -9.5 * MM),
+        (5.3 * MM, 2.0 * MM, 7.95 * MM), mats['silicon'])
+    ms['Selector2G'] = box_mesh('Selector2G', (15.2 * MM, R + 1.85 * MM, -3.2 * MM),
                                 (1.1 * MM, 0.5 * MM, 1.1 * MM), mats['silicon'])
-    ms['Selector5G'] = box_mesh('Selector5G', (18.2 * MM, R + 1.85 * MM, 8.0 * MM),
+    ms['Selector5G'] = box_mesh('Selector5G', (15.2 * MM, R + 1.85 * MM, 6.2 * MM),
                                 (1.1 * MM, 0.5 * MM, 1.1 * MM), mats['silicon'])
     ms['USBC'] = box_mesh('USBC', (0, R + 3.25 * MM, -24.0 * MM),
                           (8.94 * MM, 3.3 * MM, 9 * MM), mats['metal'])
-    ms['Mag'] = box_mesh('Mag', (0, R + 2.1 * MM, 24.0 * MM),
-                         (3 * MM, 1.0 * MM, 3 * MM), mats['mag'])
-    ms['HBridge'] = box_mesh('HBridge', (-20.0 * MM, R + 2.375 * MM, 0),
-                             (4.9 * MM, 1.55 * MM, 3.9 * MM), mats['bridge'])
     # Feed-transition markers: 5 GHz through the active board, 2.4 GHz across
     # the air gap to the carrier front.  These are concept pins, not routed
     # coax/via transitions.
@@ -190,16 +185,6 @@ def base_meshes(mats):
                              (0.7 * MM, h2, 0.7 * MM), mats['gold'])
     ms['Feed2GV'] = box_mesh('Feed2GV', (0, (R + y_front) / 2, 16.0 * MM),
                              (0.7 * MM, h2, 0.7 * MM), mats['gold'])
-    for i, (outer, inner) in enumerate(TX_LOOPS, 1):
-        ms['TxCoil%d' % i] = hex_prism_mesh(
-            'TxCoil%d' % i, outer, y_front - COPPER * MM, y_front,
-            mats['copper'],
-            inner_af=inner)
-    for i, (outer, inner) in enumerate(RX5, 1):
-        ms['RxLoop5Turn%d' % i] = hex_prism_mesh(
-            'RxLoop5Turn%d' % i, outer, y_rear, y_rear + COPPER * MM,
-            mats['copper'],
-            inner_af=inner)
     return ms
 
 
@@ -272,8 +257,6 @@ def materials():
         black=mat('Rubber', (0.006, 0.006, 0.008), 0.0, 0.7),
         plug=mat('Plug', (0.02, 0.02, 0.025), 0.0, 0.45),
         gold=mat('Gold', (0.9, 0.65, 0.2), 1.0, 0.25),
-        mag=mat('MagPackage', (0.45, 0.30, 0.12), 0.8, 0.30),
-        bridge=mat('MagBridge', (0.08, 0.10, 0.13), 0.3, 0.40),
     )
 
 
@@ -284,7 +267,7 @@ def rear_scene(outdir):
     for name, mesh in ms.items():
         obj(mesh, name)
     make_cable(mats['black'], mats['plug'])
-    setup_scene(samples=80)
+    setup_scene(samples=32)
     add_light((0.35, R + 0.32, 0.32), 55, 1.0, (1.0, 0.95, 0.88))
     add_light((-0.35, R + 0.18, 0.20), 35, 0.8, (0.78, 0.87, 1.0))
     add_light((0.0, R + 0.30, -0.32), 25, 0.7, (1.0, 0.9, 0.8))
@@ -298,13 +281,13 @@ def front_scene(outdir):
     mats = materials()
     ms = base_meshes(mats)
     # Open the target-facing side: remove the front housing so the 42/22 ring
-    # and TX coils on the suspended carrier are visible, with the 13 mm patch
+    # on the suspended carrier is visible, with the 13 mm patch
     # seen through the carrier aperture.  This is not the as-built face.
     for name, mesh in ms.items():
         if name == 'FrontHousing':
             continue
         obj(mesh, name)
-    setup_scene(samples=80)
+    setup_scene(samples=32)
     bpy.context.scene.view_settings.exposure = -0.8
     add_light((0.28, R - 0.28, 0.20), 32, 0.9, (1.0, 0.95, 0.88))
     add_light((-0.30, R - 0.20, 0.10), 22, 0.8, (0.78, 0.87, 1.0))
@@ -315,17 +298,15 @@ def front_scene(outdir):
 
 
 def carrier_scene(outdir):
-    """Internal carrier view from the active-board side, showing the RX turns."""
+    """Internal carrier view from the active-board side, showing the bare rear and feed posts."""
     clear_scene()
     mats = materials()
     ms = base_meshes(mats)
-    keep = ('AntennaCarrier', 'Ring2G4', 'TxCoil1', 'TxCoil2', 'TxCoil3',
-            'RxLoop5Turn1', 'RxLoop5Turn2', 'RxLoop5Turn3', 'RxLoop5Turn4',
-            'RxLoop5Turn5', 'Feed2GH', 'Feed2GV')
+    keep = ('AntennaCarrier', 'Ring2G4', 'Feed2GH', 'Feed2GV')
     for name, mesh in ms.items():
         if name in keep:
             obj(mesh, name)
-    setup_scene(samples=80)
+    setup_scene(samples=32)
     bpy.context.scene.view_settings.exposure = -0.8
     add_light((0.25, R + 0.10, 0.18), 50, 0.9, (1.0, 0.95, 0.88))
     add_light((-0.28, R + 0.12, 0.08), 32, 0.8, (0.78, 0.87, 1.0))
@@ -347,7 +328,7 @@ def ring_scene(outdir):
     add_light((0.8, 0.5, 0.9), 140, 1.5, (1.0, 0.95, 0.88))
     add_light((-0.8, 0.6, 0.25), 90, 1.3, (0.78, 0.87, 1.0))
     add_light((0.0, 0.2, -0.9), 50, 1.0, (1.0, 0.9, 0.8))
-    add_camera((-0.36, 0.36, 0.30), (0, 0, 0.0), lens=40)
+    add_camera((-0.40, 0.40, 0.34), (0, 0, 0.0), lens=40)
     bpy.context.scene.render.filepath = os.path.join(outdir, 'sawaiz_c5_60_desktop_ring.png')
     bpy.ops.render.render(write_still=True)
 
