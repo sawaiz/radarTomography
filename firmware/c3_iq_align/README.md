@@ -2,6 +2,8 @@
 
 For one sender and two receivers on stock boards use the [C3 rotation guide](ROTATION.md). For RX-only checks start with [three C3 receivers](TIMING.md#first-day-with-three-c3s). See the [direct IQ timing and trigger guide](TIMING.md) for the new C3 fixture, C5 receiver port, packet comparison and measured-data workflow.
 
+For the stock-clock board test, [compare 16, 40 and 80 MS/s](ROTATION.md#sample-rate-comparison). Start with `--rate-msps 40`. The firmware selects the trigger timing and capture divider for that session. [Synthetic IQ results](rate_results.json) include timing, phase and packet-window coverage.
+
 This is the **first raw-I/Q timing experiment** for the C3 boards. It adds an
 optional diagnostic command to the open [ESP-SDR](https://github.com/ESPARGOS/esp-sdr)
 ESP32-C3 receiver. The command captures a CW pilot, estimates its phase,

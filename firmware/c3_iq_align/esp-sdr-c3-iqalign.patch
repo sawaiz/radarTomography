@@ -47,6 +47,91 @@ index bb82010..3ad5d78 100644
 
  if(IDF_TARGET STREQUAL "esp32c5")
      target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=phy_chip_set_chan_ana")
+diff --git a/main/common/sawaiz_deadline.h b/main/common/sawaiz_deadline.h
+new file mode 100644
+index 0000000..886e48e
+--- /dev/null
++++ b/main/common/sawaiz_deadline.h
+@@ -0,0 +1,79 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * ESP32-C3 rotation only. Short deadlines measured from callback entry.
++ * Signed differences are valid for intervals shorter than half a wrap. */
++#pragma once
++#include <stdint.h>
++#include <stdbool.h>
++
++#define ROTATE_GUARD_US 20
++#define ROTATE_LATE_US 150
++#define ROTATE_MHZ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ
++
++static inline bool rotate_in_window(int32_t delta) {
++    return delta >= -ROTATE_GUARD_US * ROTATE_MHZ && delta < ROTATE_LATE_US * ROTATE_MHZ;
++}
++
++/* Nominal delay after the marker, with room for MAC backoff and payload. */
++typedef struct {
++    unsigned divider, lead_us;
++} rotate_rate_t;
++
++static inline bool rotate_rate(unsigned msps, rotate_rate_t *plan) {
++    switch (msps) {
++        case 16: *plan=(rotate_rate_t){6,400}; break;
++        case 40: *plan=(rotate_rate_t){1,120}; break;
++        case 80: *plan=(rotate_rate_t){0,32}; break;
++        default: return false;
++    }
++    return true;
++}
++
++#ifdef ESP_PLATFORM
++#include "esp_cpu.h"
++#if !CONFIG_IDF_TARGET_ESP32C3 || CONFIG_PM_ENABLE
++#error "Cycle deadlines require fixed-frequency ESP32-C3"
++#endif
++
++typedef struct {
++    int64_t us;
++    uint32_t cycle;
++} rotate_clock_t;
++
++static inline rotate_clock_t rotate_stamp(void) {
++    uint32_t cycle=esp_cpu_get_cycle_count();
++    return (rotate_clock_t){.us=esp_timer_get_time(),.cycle=cycle};
++}
++
++/* A coarse wall-clock guard prevents long waits on stale callbacks. */
++static void rotate_coarse(int64_t deadline) {
++    while (deadline-esp_timer_get_time()>2500) vTaskDelay(1);
++    while (deadline-esp_timer_get_time()>ROTATE_GUARD_US) {}
++}
++
++/* Machine-mode C3 PCCR (the CSR used by esp_cpu_get_cycle_count).
++ * No timer calls in the final loop. Bound the loop even if PCCR stops.
++ * The early-clobber outputs cannot alias the deadline input. */
++static inline __attribute__((always_inline)) bool rotate_spin(uint32_t target) {
++    int32_t delta=(int32_t)(esp_cpu_get_cycle_count()-target);
++    if (!rotate_in_window(delta)) return false;
++    unsigned budget=ROTATE_GUARD_US*ROTATE_MHZ+1;
++    __asm__ volatile(
++        "1: csrr %0, 0x7e2\n"
++        "   sub %0, %0, %2\n"
++        "   bgez %0, 2f\n"
++        "   addi %1, %1, -1\n"
++        "   bnez %1, 1b\n"
++        "2:\n"
++        : "=&r"(delta), "+&r"(budget) : "r"(target) : "memory");
++    return delta>=0 && delta<ROTATE_LATE_US*ROTATE_MHZ;
++}
++
++/* Leave interrupts enabled for TX. esp_now_send still has to contend for airtime. */
++static bool IRAM_ATTR __attribute__((noinline)) rotate_tx_due(rotate_clock_t sent) {
++    return esp_timer_get_time()-sent.us<20000+ROTATE_LATE_US &&
++           rotate_spin(sent.cycle+20000u*ROTATE_MHZ);
++}
++
++static rotate_clock_t snapshot_at;
++static unsigned snapshot_late_us;
++#endif
 diff --git a/main/common/sawaiz_fixture.h b/main/common/sawaiz_fixture.h
 new file mode 100644
 index 0000000..1f99176
@@ -662,10 +747,10 @@ index 0000000..7e3b647
 +}
 diff --git a/main/common/sawaiz_rotate.h b/main/common/sawaiz_rotate.h
 new file mode 100644
-index 0000000..6847a02
+index 0000000..81041ca
 --- /dev/null
 +++ b/main/common/sawaiz_rotate.h
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,130 @@
 +/* SPDX-License-Identifier: GPL-3.0-or-later
 + * Stock C3, one antenna. Broadcast marker gates one raw L-LTF snapshot.
 + * Never transmit through the receiver's direct PHY configuration. */
@@ -676,30 +761,31 @@ index 0000000..6847a02
 +
 +static const uint8_t broadcast[6]={255,255,255,255,255,255};
 +typedef struct {
-+    int64_t us;
++    rotate_clock_t received;
 +    uint32_t token;
 +    uint8_t mac[6];
 +} marker_t;
 +static QueueHandle_t markers, completions;
 +static bool needs_reset;
-+static int64_t snapshot_at;
 +
 +static void marker_received(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
++    rotate_clock_t received=rotate_stamp();
 +    if (len!=8 || memcmp(data,"RL01",4) || memcmp(info->des_addr,broadcast,6)) return;
-+    marker_t mark={.us=esp_timer_get_time()};
++    marker_t mark={.received=received};
 +    memcpy(mark.mac,info->src_addr,6);
 +    memcpy(&mark.token,data+4,4);
 +    xQueueSend(markers,&mark,0);
 +}
 +
 +static void packet_sent(const esp_now_send_info_t *info, esp_now_send_status_t status) {
-+    int64_t us=status==ESP_NOW_SEND_SUCCESS ? esp_timer_get_time() : -1;
-+    xQueueSend(completions,&us,0);
++    rotate_clock_t sent=rotate_stamp();
++    if (status!=ESP_NOW_SEND_SUCCESS) sent.us=-1;
++    xQueueSend(completions,&sent,0);
 +}
 +
 +static void rotate_init(void) {
 +    markers=xQueueCreate(4,sizeof(marker_t));
-+    completions=xQueueCreate(2,sizeof(int64_t));
++    completions=xQueueCreate(2,sizeof(rotate_clock_t));
 +    ESP_ERROR_CHECK(markers && completions ? ESP_OK : ESP_ERR_NO_MEM);
 +    ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(8));
 +    ESP_ERROR_CHECK(esp_now_init());
@@ -712,20 +798,13 @@ index 0000000..6847a02
 +    ESP_ERROR_CHECK(esp_now_register_send_cb(packet_sent));
 +}
 +
-+static bool until_us(int64_t deadline) {
-+    while (deadline-esp_timer_get_time()>2500) vTaskDelay(1);
-+    while (esp_timer_get_time()<deadline) {}
-+    return esp_timer_get_time()-deadline<150;
-+}
-+
-+static int64_t send_packet(const char *kind, uint32_t token) {
++static bool send_packet(const char *kind, uint32_t token, rotate_clock_t *done) {
 +    uint8_t buf[8];
 +    memcpy(buf,kind,4);
 +    memcpy(buf+4,&token,4);
-+    int64_t done;
 +    if (esp_now_send(broadcast,buf,sizeof(buf))!=ESP_OK ||
-+        !xQueueReceive(completions,&done,pdMS_TO_TICKS(200))) return -1;
-+    return done;
++        !xQueueReceive(completions,done,pdMS_TO_TICKS(200))) return false;
++    return done->us>=0;
 +}
 +
 +static void rotate_command(const char *line) {
@@ -747,20 +826,33 @@ index 0000000..6847a02
 +    if (needs_reset) { reply("ERR reset_required\n"); return; }
 +    if (sscanf(line,"ROTATE TX %8x %c",&token,&extra)==1 && token) {
 +        needs_reset=true;
-+        int64_t t=send_packet("RL01",token);
-+        if (t<0 || !until_us(t+20000) || send_packet("RL02",token)<0) {
++        rotate_clock_t t;
++        if (!send_packet("RL01",token,&t)) { reply("ERR marker\n"); return; }
++        rotate_coarse(t.us+20000);
++        if (!rotate_tx_due(t) || !send_packet("RL02",token,&t)) {
 +            reply("ERR pilot\n"); return;
 +        }
 +        snprintf(buf,sizeof(buf),"SENT %08x\n",token);
 +        reply(buf);
 +        return;
 +    }
-+    if (sscanf(line,"ROTATE RX %8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %c",
-+               &token,&mac[0],&mac[1],&mac[2],&mac[3],&mac[4],&mac[5],&gain,&extra)!=8 ||
-+        !token || gain>79) { reply("ERR rotate_args\n"); return; }
++    unsigned rate=16;
++    bool extended=!strncmp(line,"ROTATE IQ ",10);
++    int fields=extended ?
++        sscanf(line,"ROTATE IQ %8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %u %c",
++               &token,&mac[0],&mac[1],&mac[2],&mac[3],&mac[4],&mac[5],&gain,&rate,&extra) :
++        sscanf(line,"ROTATE RX %8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %c",
++               &token,&mac[0],&mac[1],&mac[2],&mac[3],&mac[4],&mac[5],&gain,&extra);
++    rotate_rate_t plan;
++    if (fields!=(extended ? 9 : 8) || !token || gain>79 || !rotate_rate(rate,&plan)) {
++        reply("ERR rotate_args\n"); return;
++    }
 +    needs_reset=true;
 +    xQueueReset(markers);
-+    reply("ARMED\n");
++    if (extended) {
++        snprintf(buf,sizeof(buf),"ARMED %u %u\n",rate,plan.lead_us);
++        reply(buf);
++    } else reply("ARMED\n");
 +    marker_t mark;
 +    int64_t end=esp_timer_get_time()+4000000;
 +    do {
@@ -770,19 +862,22 @@ index 0000000..6847a02
 +        }
 +        if (token==mark.token && !memcmp(mac,mark.mac,6)) break;
 +    } while (true);
-+    snapshot_at=mark.us+19600;
++    unsigned delay_us=20000u-plan.lead_us;
++    snapshot_at.us=mark.received.us+delay_us;
++    snapshot_at.cycle=mark.received.cycle+delay_us*ROTATE_MHZ;
++    snapshot_late_us=plan.lead_us<ROTATE_LATE_US ? plan.lead_us : ROTATE_LATE_US;
 +    gain_code=gain;
 +    gain_mode=GAIN_MANUAL;
 +    prepare_rx();
 +    if (!gain_applied || gain_code!=gain) { reply("ERR gain\n"); return; }
 +    unsigned elapsed;
 +    burst_phase_disarm();
-+    if (!acquire_iq(IQ_WORDS,6,&elapsed)) {
++    if (!acquire_iq(IQ_WORDS,plan.divider,&elapsed)) {
 +        if (!gain_applied) reply("ERR gain\n");
 +        return;
 +    }
 +    snprintf(buf,sizeof(buf),"PILOT %08x %" PRId64 " %" PRId64 "\n",
-+             token,mark.us,sawaiz_capture_start_us);
++             token,mark.received.us,sawaiz_capture_start_us);
 +    reply(buf);
 +    burst_send_capture(IQ_WORDS,0,elapsed);
 +}
@@ -921,7 +1016,7 @@ index fbe0814..d78d839 100644
      if (burst_gpio_command(line)) return;
  #ifdef RING_PROBE
 diff --git a/main/targets/esp32c3/receiver.c b/main/targets/esp32c3/receiver.c
-index d6e401a..4a3ece6 100644
+index d6e401a..01119f7 100644
 --- a/main/targets/esp32c3/receiver.c
 +++ b/main/targets/esp32c3/receiver.c
 @@ -57,6 +57,9 @@ static void rx_filter_restore(void) {
@@ -943,7 +1038,7 @@ index d6e401a..4a3ece6 100644
      if (rx_ready && !rx_recalibration_stale()) {
          if (gain_mode == GAIN_MANUAL) gain_applied = rx_gain_verified_check(gain_code);
          return;
-@@ -93,11 +96,15 @@ static void prepare_rx(void) {
+@@ -93,30 +96,61 @@ static void prepare_rx(void) {
      rom_pbus_xpd_rx_on(1);
      rom_set_rxclk_en(1);
      rx_lo_select(rx_lo_plan(frequency_mhz).alternate);
@@ -958,19 +1053,40 @@ index d6e401a..4a3ece6 100644
 +}
 +
  #include "burst_capture.h"
++#ifdef SAWAIZ_ROTATE
++#include "sawaiz_deadline.h"
++#endif
  static portMUX_TYPE capture_mux = portMUX_INITIALIZER_UNLOCKED;
  /* The CAPPHASE wait and the trigger run from IRAM: after a retune or other
-@@ -106,6 +113,9 @@ static portMUX_TYPE capture_mux = portMUX_INITIALIZER_UNLOCKED;
+  * commands this code is not in the flash cache, and loading it would delay
+  * the trigger by several microseconds. */
  static bool IRAM_ATTR __attribute__((noinline)) dump_trigger(uint32_t owner, uint32_t ctrl, int64_t *start) {
++#ifdef SAWAIZ_ROTATE
++    /* Rotation never arms CAPPHASE. Check before touching SRAM ownership. */
++    if (esp_timer_get_time()-snapshot_at.us>=snapshot_late_us ||
++        !rotate_spin(snapshot_at.cycle)) return false;
++#else
      if (!burst_phase_try_begin()) return false;
      *start = esp_timer_get_time();
 +#if defined(SAWAIZ_C3_IQALIGN)
 +    sawaiz_capture_start_us = *start;
 +#endif
++#endif
      REG_WRITE(0x60033d5c, 0);
      REG_WRITE(0x60033d90, (1u << 6) | (2u << 12) | (3u << 18));
      REG_WRITE(SRAM_OWNER_REG, (owner & ~7u) | 2u | 8u);
-@@ -117,6 +127,14 @@ static bool IRAM_ATTR __attribute__((noinline)) dump_trigger(uint32_t owner, uin
+     __asm__ volatile("fence rw,rw" ::: "memory");
+     REG_WRITE(0x60033d5c, ctrl);
+     REG_WRITE(0x60033d5c, ctrl | (1u << 19));
++#ifndef SAWAIZ_ROTATE
+     burst_phase_end();
++#endif
+     REG_WRITE(0x60033d5c, ctrl);
++#ifdef SAWAIZ_ROTATE
++    /* Sample the software timestamp just after the edge, outside the launch path. */
++    *start = esp_timer_get_time();
++    sawaiz_capture_start_us = *start;
++#endif
      return true;
  }
 
@@ -985,20 +1101,45 @@ index d6e401a..4a3ece6 100644
  static bool acquire_iq(unsigned n, unsigned divider, unsigned *capture_us) {
      if (divider != 0 && divider != 1 && divider != 6) {
          reply("ERR rate\n");
-@@ -127,6 +145,12 @@ static bool acquire_iq(unsigned n, unsigned divider, unsigned *capture_us) {
+@@ -127,15 +161,23 @@ static bool acquire_iq(unsigned n, unsigned divider, unsigned *capture_us) {
 
      for (unsigned j = 0; j < n; j++) IQ_BUFFER[j] = 0xa5a0055au;
      rx_filter_apply();
 +#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_FIXTURE_TX)
 +#ifdef SAWAIZ_ROTATE
-+    if (!until_us(snapshot_at)) { rx_filter_restore(); reply("ERR missed_window\n"); return false; }
++    rotate_coarse(snapshot_at.us);
 +#endif
 +    if (!wait_fixture()) { rx_filter_restore(); return false; }
 +#endif
      /* Prevent task/interrupt interleaving during the bank handoff and
       * bounded snapshot (at the maximum sample count about 205 us at 80 MS/s,
       * 410 us at 40 MS/s and 1 ms at 16 MS/s). */
-@@ -167,11 +191,19 @@ retry:
++#ifndef SAWAIZ_ROTATE
+ retry:
+     if (!burst_phase_prepare()) {
+         rx_filter_restore();
+         reply("ERR capture_timeout\n");
+         return false;
+     }
++#endif
+     taskENTER_CRITICAL(&capture_mux);
+     uint32_t owner = REG_READ(SRAM_OWNER_REG);
+     /* Like the S3: bit 15 halves the 80 MS/s dump clock, bit 16 divides it by five. */
+@@ -143,7 +185,13 @@ retry:
+     int64_t start;
+     if (!dump_trigger(owner, ctrl, &start)) {
+         taskEXIT_CRITICAL(&capture_mux);
++#ifdef SAWAIZ_ROTATE
++        rx_filter_restore();
++        reply("ERR missed_window\n");
++        return false;
++#else
+         goto retry;
++#endif
+     }
+     while (!(REG_READ(0x60033d5c) & (1u << 18)) && esp_timer_get_time() - start < 20000) {}
+     bool done = (REG_READ(0x60033d5c) & (1u << 18)) != 0;
+@@ -167,11 +215,19 @@ retry:
      return true;
  }
 
@@ -1018,7 +1159,7 @@ index d6e401a..4a3ece6 100644
 
  #include "ring_probe.h"
 
-@@ -189,23 +221,52 @@ static bool capture(unsigned n, unsigned divider, unsigned format) {
+@@ -189,23 +245,52 @@ static bool capture(unsigned n, unsigned divider, unsigned format) {
  #include "burst_commands.h"
 
  static void handle_command(char *line) {
@@ -1071,7 +1212,7 @@ index d6e401a..4a3ece6 100644
      } else if (sscanf(line, "BANDWIDTH %u %c", &n, &extra) == 1 &&
                 (!n || (n >= RX_BANDWIDTH_MIN && n <= RX_BANDWIDTH_MAX))) {
          rx_filter = rx_bandwidth_dcap(n);
-@@ -236,15 +297,31 @@ void app_main(void) {
+@@ -236,15 +321,31 @@ void app_main(void) {
      usb_serial_jtag_driver_config_t usb = {.tx_buffer_size = 8192, .rx_buffer_size = 8192};
      ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
      ESP_ERROR_CHECK(esp_event_loop_create_default());

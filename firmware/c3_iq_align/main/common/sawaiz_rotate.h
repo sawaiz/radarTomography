@@ -8,30 +8,31 @@
 
 static const uint8_t broadcast[6]={255,255,255,255,255,255};
 typedef struct {
-    int64_t us;
+    rotate_clock_t received;
     uint32_t token;
     uint8_t mac[6];
 } marker_t;
 static QueueHandle_t markers, completions;
 static bool needs_reset;
-static int64_t snapshot_at;
 
 static void marker_received(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+    rotate_clock_t received=rotate_stamp();
     if (len!=8 || memcmp(data,"RL01",4) || memcmp(info->des_addr,broadcast,6)) return;
-    marker_t mark={.us=esp_timer_get_time()};
+    marker_t mark={.received=received};
     memcpy(mark.mac,info->src_addr,6);
     memcpy(&mark.token,data+4,4);
     xQueueSend(markers,&mark,0);
 }
 
 static void packet_sent(const esp_now_send_info_t *info, esp_now_send_status_t status) {
-    int64_t us=status==ESP_NOW_SEND_SUCCESS ? esp_timer_get_time() : -1;
-    xQueueSend(completions,&us,0);
+    rotate_clock_t sent=rotate_stamp();
+    if (status!=ESP_NOW_SEND_SUCCESS) sent.us=-1;
+    xQueueSend(completions,&sent,0);
 }
 
 static void rotate_init(void) {
     markers=xQueueCreate(4,sizeof(marker_t));
-    completions=xQueueCreate(2,sizeof(int64_t));
+    completions=xQueueCreate(2,sizeof(rotate_clock_t));
     ESP_ERROR_CHECK(markers && completions ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(8));
     ESP_ERROR_CHECK(esp_now_init());
@@ -44,20 +45,13 @@ static void rotate_init(void) {
     ESP_ERROR_CHECK(esp_now_register_send_cb(packet_sent));
 }
 
-static bool until_us(int64_t deadline) {
-    while (deadline-esp_timer_get_time()>2500) vTaskDelay(1);
-    while (esp_timer_get_time()<deadline) {}
-    return esp_timer_get_time()-deadline<150;
-}
-
-static int64_t send_packet(const char *kind, uint32_t token) {
+static bool send_packet(const char *kind, uint32_t token, rotate_clock_t *done) {
     uint8_t buf[8];
     memcpy(buf,kind,4);
     memcpy(buf+4,&token,4);
-    int64_t done;
     if (esp_now_send(broadcast,buf,sizeof(buf))!=ESP_OK ||
-        !xQueueReceive(completions,&done,pdMS_TO_TICKS(200))) return -1;
-    return done;
+        !xQueueReceive(completions,done,pdMS_TO_TICKS(200))) return false;
+    return done->us>=0;
 }
 
 static void rotate_command(const char *line) {
@@ -79,20 +73,33 @@ static void rotate_command(const char *line) {
     if (needs_reset) { reply("ERR reset_required\n"); return; }
     if (sscanf(line,"ROTATE TX %8x %c",&token,&extra)==1 && token) {
         needs_reset=true;
-        int64_t t=send_packet("RL01",token);
-        if (t<0 || !until_us(t+20000) || send_packet("RL02",token)<0) {
+        rotate_clock_t t;
+        if (!send_packet("RL01",token,&t)) { reply("ERR marker\n"); return; }
+        rotate_coarse(t.us+20000);
+        if (!rotate_tx_due(t) || !send_packet("RL02",token,&t)) {
             reply("ERR pilot\n"); return;
         }
         snprintf(buf,sizeof(buf),"SENT %08x\n",token);
         reply(buf);
         return;
     }
-    if (sscanf(line,"ROTATE RX %8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %c",
-               &token,&mac[0],&mac[1],&mac[2],&mac[3],&mac[4],&mac[5],&gain,&extra)!=8 ||
-        !token || gain>79) { reply("ERR rotate_args\n"); return; }
+    unsigned rate=16;
+    bool extended=!strncmp(line,"ROTATE IQ ",10);
+    int fields=extended ?
+        sscanf(line,"ROTATE IQ %8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %u %c",
+               &token,&mac[0],&mac[1],&mac[2],&mac[3],&mac[4],&mac[5],&gain,&rate,&extra) :
+        sscanf(line,"ROTATE RX %8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %c",
+               &token,&mac[0],&mac[1],&mac[2],&mac[3],&mac[4],&mac[5],&gain,&extra);
+    rotate_rate_t plan;
+    if (fields!=(extended ? 9 : 8) || !token || gain>79 || !rotate_rate(rate,&plan)) {
+        reply("ERR rotate_args\n"); return;
+    }
     needs_reset=true;
     xQueueReset(markers);
-    reply("ARMED\n");
+    if (extended) {
+        snprintf(buf,sizeof(buf),"ARMED %u %u\n",rate,plan.lead_us);
+        reply(buf);
+    } else reply("ARMED\n");
     marker_t mark;
     int64_t end=esp_timer_get_time()+4000000;
     do {
@@ -102,19 +109,22 @@ static void rotate_command(const char *line) {
         }
         if (token==mark.token && !memcmp(mac,mark.mac,6)) break;
     } while (true);
-    snapshot_at=mark.us+19600;
+    unsigned delay_us=20000u-plan.lead_us;
+    snapshot_at.us=mark.received.us+delay_us;
+    snapshot_at.cycle=mark.received.cycle+delay_us*ROTATE_MHZ;
+    snapshot_late_us=plan.lead_us<ROTATE_LATE_US ? plan.lead_us : ROTATE_LATE_US;
     gain_code=gain;
     gain_mode=GAIN_MANUAL;
     prepare_rx();
     if (!gain_applied || gain_code!=gain) { reply("ERR gain\n"); return; }
     unsigned elapsed;
     burst_phase_disarm();
-    if (!acquire_iq(IQ_WORDS,6,&elapsed)) {
+    if (!acquire_iq(IQ_WORDS,plan.divider,&elapsed)) {
         if (!gain_applied) reply("ERR gain\n");
         return;
     }
     snprintf(buf,sizeof(buf),"PILOT %08x %" PRId64 " %" PRId64 "\n",
-             token,mark.us,sawaiz_capture_start_us);
+             token,mark.received.us,sawaiz_capture_start_us);
     reply(buf);
     burst_send_capture(IQ_WORDS,0,elapsed);
 }

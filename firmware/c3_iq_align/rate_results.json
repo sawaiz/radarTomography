@@ -1,0 +1,91 @@
+{
+  "seed": 2412,
+  "trials": 200,
+  "lead_us": {
+    "16": 400,
+    "40": 120,
+    "80": 32
+  },
+  "windows": {
+    "light": {
+      "16": {
+        "original": 1.0,
+        "updated": 1.0
+      },
+      "40": {
+        "original": 0.0,
+        "updated": 1.0
+      },
+      "80": {
+        "original": 0.0,
+        "updated": 0.99957
+      }
+    },
+    "variable": {
+      "16": {
+        "original": 1.0,
+        "updated": 1.0
+      },
+      "40": {
+        "original": 0.0,
+        "updated": 1.0
+      },
+      "80": {
+        "original": 0.0,
+        "updated": 0.73836
+      }
+    }
+  },
+  "direct": {
+    "16": {
+      "valid": 200,
+      "paired": 200,
+      "grid_rmse_ns": 1.316469942264191,
+      "lag_rmse_ns": 4.321940672660426,
+      "phase_rmse_deg": 1.2862010482451096,
+      "cfo_rmse_hz": 795.6934782446641
+    },
+    "40": {
+      "valid": 200,
+      "paired": 200,
+      "grid_rmse_ns": 0.27307006592299493,
+      "lag_rmse_ns": 1.6703966170950728,
+      "phase_rmse_deg": 0.9850329472720928,
+      "cfo_rmse_hz": 613.3975492212354
+    },
+    "80": {
+      "valid": 200,
+      "paired": 200,
+      "grid_rmse_ns": 0.2725368589031073,
+      "lag_rmse_ns": 0.9330894180336802,
+      "phase_rmse_deg": 0.963124839070279,
+      "cfo_rmse_hz": 601.3487120194148
+    }
+  },
+  "echo": {
+    "16": {
+      "valid": 200,
+      "paired": 200,
+      "grid_rmse_ns": 4.366120987269476,
+      "lag_rmse_ns": 5.9568471171762845,
+      "phase_rmse_deg": 4.297407381466248,
+      "cfo_rmse_hz": 920.3173964505241
+    },
+    "40": {
+      "valid": 200,
+      "paired": 200,
+      "grid_rmse_ns": 3.805270737097471,
+      "lag_rmse_ns": 4.150549648300731,
+      "phase_rmse_deg": 4.099789492617962,
+      "cfo_rmse_hz": 622.9500844158588
+    },
+    "80": {
+      "valid": 200,
+      "paired": 200,
+      "grid_rmse_ns": 3.798222673468108,
+      "lag_rmse_ns": 3.9095992691029564,
+      "phase_rmse_deg": 4.113113522780665,
+      "cfo_rmse_hz": 615.7055856063423
+    }
+  }
+}

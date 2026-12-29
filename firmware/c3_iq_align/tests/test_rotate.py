@@ -10,10 +10,11 @@ import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import rotate_c3 as host
-from rotate_iq import FS,N,SIGNS,estimate,payload_match,compare
+from rotate_iq import LEAD_US,N,SIGNS,estimate,payload_match,compare
 
 
-def record(start, hz, phase, seed=5):
+def record(start, hz, phase, seed=5, rate=16):
+    FS=rate*1e6
     # Independently synthesize a continuous periodic training field via a
     # 5x oversampled 20 MHz IFFT, including the two band-edge tones.
     freq=np.zeros(320,complex)
@@ -21,12 +22,12 @@ def record(start, hz, phase, seed=5):
     period=np.fft.ifft(freq)*320/np.sqrt(52)
     t=np.arange(N)-start
     rng=np.random.default_rng(seed)
-    data=rng.normal(size=700)+1j*rng.normal(size=700)
+    data=rng.normal(size=44*rate)+1j*rng.normal(size=44*rate)
     x=np.zeros(N,complex)
-    m=(t>=0)&(t<128)
+    m=(t>=0)&(t<8*rate)
     x[m]=np.interp((t[m]*100e6/FS-160)%320,np.arange(321),np.r_[period,period[0]])
-    m=(t>=128)&(t<700)
-    x[m]=np.interp(t[m],np.arange(700),data)
+    m=(t>=8*rate)&(t<44*rate)
+    x[m]=np.interp(t[m],np.arange(44*rate),data)
     x*=60*np.exp(1j*(2*np.pi*hz*t/FS+np.deg2rad(phase)))
     x+=rng.normal(size=N)+1j*rng.normal(size=N)
     bits=lambda a: np.rint(a).astype('i4')&1023
@@ -54,9 +55,11 @@ class Port:
         cmd=packet.decode().strip().split()
         if cmd==['ROTATE?']:
             self.lines.append(f'ROTATE 1 {self.uid} READY\n'.encode())
-        elif cmd[1]=='RX':
+        elif cmd[1] in ('RX','IQ'):
+            self.rate=int(cmd[5]) if cmd[1]=='IQ' else 16
             self.armed=cmd[2:4]
-            self.lines.append(b'ARMED\n')
+            self.lines.append(b'ARMED\n' if self.rate==16 else
+                              f'ARMED {self.rate} {LEAD_US[self.rate]}\n'.encode())
         elif cmd[1]=='TX':
             token=cmd[2]
             self.sent.append(self.label)
@@ -64,9 +67,10 @@ class Port:
             observers=[p for p in self.peers.values() if p!=self]
             for i,p in enumerate(observers):
                 assert p.armed==[token,self.uid]
-                p.raw=record(6400.25+i*20,38000-i*60000,20+i*57).tobytes()
-                p.lines.extend([f'PILOT {token} 100 19700\n'.encode(),
-                                f'DATA {N} {zlib.crc32(p.raw):08x} 1024\n'.encode()])
+                lead=LEAD_US[p.rate]
+                p.raw=record((lead+32)*p.rate+.25+i*20,38000-i*60000,20+i*57,rate=p.rate).tobytes()
+                p.lines.extend([f'PILOT {token} 100 {20100-lead}\n'.encode(),
+                                f'DATA {N} {zlib.crc32(p.raw):08x} {round(N/p.rate)}\n'.encode()])
         else:
             assert cmd==['ROTATE','RESET']
             self.armed=None
@@ -103,15 +107,47 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError): estimate(v)
 
     def test_session(self):
+        for rate in LEAD_US:
+            with self.subTest(rate=rate):
+                self.session(rate)
+
+    def session(self,rate):
         Port.sent=[]
         Port.peers={k:Port(k) for k in 'ABC'}
         with tempfile.TemporaryDirectory() as d, patch.object(host.time,'sleep'), \
              patch.object(host.serial,'Serial',side_effect=list(Port.peers.values())*3):
             out=Path(d)/'test'
-            self.assertTrue(host.run(list('ABC'),2000000,42,1,out))
+            self.assertTrue(host.run(list('ABC'),2000000,42,1,out,rate))
             self.assertEqual(Port.sent,list('ABC'))
             self.assertEqual(len(list(out.glob('*/*.raw'))),6)
-            self.assertEqual(json.loads((out/'session.json').read_text())['valid'],3)
+            report=json.loads((out/'session.json').read_text())
+            self.assertEqual(report['valid'],3)
+            self.assertEqual(report['rate_msps'],rate)
+            for slot in report['slots']:
+                diff=slot['second_minus_first']
+                self.assertAlmostEqual(diff['local_lag_ns'],20000/rate,delta=4)
+                self.assertAlmostEqual(diff['phase_deg'],57,delta=4)
+            for label in 'ABC':
+                self.assertEqual(report['launch_offset'][label],
+                                 dict(count=2,median_us=0,min_us=0,max_us=0))
+
+    def test_rate_and_window_guards(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(host,'command',return_value='ARMED 40 120') as cmd:
+            result=host.slot(dict.fromkeys('ABC'),{'A':'mac'},'A',42,Path(d)/'failed',80)
+            self.assertFalse(result['ok'])
+            self.assertEqual(cmd.call_count,1)
+        for rate in (40,80):
+            with self.assertRaises(ValueError):
+                estimate(record(N-20*rate,10000,45,rate=rate),rate)
+        with self.assertRaises(ValueError):
+            estimate(record(6000,0,0),20)
+
+    def test_half_sample(self):
+        for rate in LEAD_US:
+            for frac in (.45,.5,.55):
+                fit=estimate(record(6000+frac,62000,-42,rate=rate),rate)
+                self.assertAlmostEqual(fit['ltf_sample'],6000+frac,delta=.1)
+                self.assertAlmostEqual(fit['phase_deg'],-42,delta=5)
 
     def test_no_send_after_arm_failure(self):
         with tempfile.TemporaryDirectory() as d, patch.object(host,'command',side_effect=['ARMED','ERR']) as cmd:

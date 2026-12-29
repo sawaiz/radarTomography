@@ -10,7 +10,7 @@ import secrets
 import time
 import serial
 from burst_wire import read_burst
-from rotate_iq import N, estimate, compare, payload_match
+from rotate_iq import N, LEAD_US, estimate, compare, payload_match
 
 LABELS = 'ABC'
 
@@ -51,24 +51,31 @@ def connect(stack, port, baud, expected):
     raise TimeoutError(f'{port}: no rotation handshake')
 
 
-def read_capture(dev,token):
+def read_capture(dev,token,rate):
     fields=dev.readline().split()
     if len(fields)!=4 or fields[:2]!=[b'PILOT',token.encode()]:
         raise ValueError(f'pilot header {fields!r}')
     raw,meta=read_burst(dev,N,'CAP')
     meta.update(marker_us=int(fields[2]), adc_start_us=int(fields[3]))
+    meta["launch_offset_us"]=meta["adc_start_us"]-meta["marker_us"]-(20000-LEAD_US[rate])
     return raw,meta
 
 
-def slot(devices, ids, tx, gain, directory):
+def slot(devices, ids, tx, gain, directory, rate=16):
     token=f'{1+secrets.randbelow(0xffffffff):08x}'
     rx=[k for k in LABELS if k!=tx]
-    report=dict(tx=tx,rx=rx,token=token,captures={},ok=False)
+    report=dict(rate_msps=rate,lead_us=LEAD_US[rate],tx=tx,rx=rx,token=token,captures={},ok=False)
     directory.mkdir()
     try:
         for k in rx:
-            response=command(devices[k],f'ROTATE RX {token} {ids[tx]} {gain}')
-            if response!='ARMED':
+            # Keep compatibility with the first 16 MS/s firmware.
+            if rate==16:
+                response=command(devices[k],f'ROTATE RX {token} {ids[tx]} {gain}')
+                expected='ARMED'
+            else:
+                response=command(devices[k],f'ROTATE IQ {token} {ids[tx]} {gain} {rate}')
+                expected=f'ARMED {rate} {LEAD_US[rate]}'
+            if response!=expected:
                 raise ValueError(f'{k} failed to arm: {response}')
         response=command(devices[tx],f'ROTATE TX {token}')
         if response!='SENT '+token:
@@ -78,7 +85,7 @@ def slot(devices, ids, tx, gain, directory):
         # even if its partner timed out or failed CRC.
         errors=[]
         with ThreadPoolExecutor(max_workers=2) as pool:
-            jobs={k:pool.submit(read_capture,devices[k],token) for k in rx}
+            jobs={k:pool.submit(read_capture,devices[k],token,rate) for k in rx}
             for k,job in jobs.items():
                 try:
                     words,meta=job.result()
@@ -92,7 +99,7 @@ def slot(devices, ids, tx, gain, directory):
             raise ValueError('; '.join(errors))
         fits=[]
         for k,words in zip(rx,raw):
-            fit=estimate(words)
+            fit=estimate(words,rate)
             report['captures'][k].update(fit)
             fits.append(fit)
         report['payload_match']=payload_match(raw,fits)
@@ -104,6 +111,18 @@ def slot(devices, ids, tx, gain, directory):
     finally:
         (directory/'slot.json').write_text(json.dumps(report,indent=2,allow_nan=False))
     return report
+
+
+def launch_stats(results):
+    """Include CRC-valid captures even when the packet missed the IQ window."""
+    stats={}
+    for label in LABELS:
+        offsets=[s['captures'][label]['launch_offset_us'] for s in results
+                 if label in s['captures']]
+        if offsets:
+            stats[label]=dict(count=len(offsets),median_us=float(np.median(offsets)),
+                              min_us=min(offsets),max_us=max(offsets))
+    return stats
 
 
 def repeatability(results):
@@ -119,7 +138,9 @@ def repeatability(results):
     return stats
 
 
-def run(ports, baud, gain, rounds, output):
+def run(ports, baud, gain, rounds, output, rate=16):
+    if rate not in LEAD_US:
+        raise ValueError("unsupported sample rate")
     if len(set(ports))!=3 or not 0<=gain<=79 or rounds<1:
         raise ValueError('require three distinct ports, gain 0..79 and positive rounds')
     output.mkdir(parents=True,exist_ok=False)
@@ -134,11 +155,11 @@ def run(ports, baud, gain, rounds, output):
                 if len(set(ids.values()))!=3:
                     raise ValueError('duplicate C3 identity')
                 try:
-                    result=slot(devices,ids,tx,gain,output/f'{i:03d}-{tx}')
+                    result=slot(devices,ids,tx,gain,output/f'{i:03d}-{tx}',rate)
                     results.append(result)
                     print(i,tx,json.dumps(result.get('second_minus_first',result.get('error'))),flush=True)
-                    summary=dict(boards=ids,center_mhz=2412,rate_msps=16,gain=gain,slots=results,
-                                 repeatability=repeatability(results),
+                    summary=dict(boards=ids,center_mhz=2412,rate_msps=rate,gain=gain,slots=results,
+                                 launch_offset=launch_stats(results),repeatability=repeatability(results),
                                  complete=len(results)==rounds*3,valid=sum(s['ok'] for s in results))
                     (output/'session.json').write_text(json.dumps(summary,indent=2,allow_nan=False))
                 finally:
@@ -157,6 +178,7 @@ if __name__=='__main__':
     p.add_argument('--ports',nargs=3,required=True)
     p.add_argument('--baud',type=int,default=2000000)
     p.add_argument('--gain',type=int,default=42)
+    p.add_argument('--rate-msps',dest='rate',type=int,choices=sorted(LEAD_US),default=16)
     p.add_argument('--rounds',type=int,default=1)
     p.add_argument('--output',type=Path,required=True)
     args=p.parse_args()

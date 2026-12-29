@@ -11,7 +11,17 @@ Use the same **c3-rotate** firmware on all three stock USB-C boards. Each has on
 
 The host estimates local packet timing, frequency offset, phase and amplitude directly from IQ. The boards restart between roles. Independent clocks and oscillator phases prevent interpreting the measured lag as distance or combining phases across turns without calibration. For USB diagnostics only, use the separate [receive-only image and three-board check](firmware/c3_iq_align/TIMING.md#first-day-with-three-c3s).
 
-**Verification on 29 December 2026.** Chimera built the C3 rotation, C3 receiver, C3 shielded fixture source and C5 receiver images. All four passed checksum checks. The simulated rotation passed. The physical captures have not been run. A20 remains C5-only.
+**Start the rate comparison at 40 MS/s** with the stock 160 MHz CPU. The same image supports all three rates. Use `--rate-msps 40` in [rotate_c3.py](firmware/c3_iq_align/rotate_c3.py). Omitting it keeps the original 16 MS/s behavior.
+
+| IQ rate | RX lead | Buffer duration | Direct timing / phase RMSE | One echo, timing / phase RMSE | Both windows fit under variable delay |
+|---|---:|---:|---:|---:|---:|
+| 16 MS/s | 400 µs | 1,023.75 µs | 4.32 ns / 1.29° | 5.96 ns / 4.30° | 100% |
+| 40 MS/s | 120 µs | 409.50 µs | 1.67 ns / 0.99° | 4.15 ns / 4.10° | 100% |
+| 80 MS/s | 32 µs | 204.75 µs | 0.93 ns / 0.96° | 3.91 ns / 4.11° | 73.84% |
+
+These are **simulated receiver-pair errors** with independent ±10 ppm sampling offsets. The final column is a separate timing-window stress test. The shorter lead at 80 MS/s reduces accumulated clock error, but also leaves less room for delayed packets. See the [simulation assumptions and three-rate test](firmware/c3_iq_align/ROTATION.md#sample-rate-comparison) before interpreting these numbers as hardware performance.
+
+**Verification on 29 December 2026.** Chimera built the C3 rotation, C3 receiver, C3 shielded fixture source and C5 receiver images. All four passed checksum checks. The simulated rotation passed at all three rates, along with 183 linked-code emulator cases. The physical captures have not been run. A20 remains C5-only.
 
 ## Eight-level reconstruction
 

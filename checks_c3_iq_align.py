@@ -86,6 +86,7 @@ def check_patch():
     patch = PATCH.read_text()
     added = edited_files(patch)
     expected = {
+        "main/common/sawaiz_deadline.h": COMMON / "sawaiz_deadline.h",
         "main/common/sawaiz_rotate.h": COMMON / "sawaiz_rotate.h",
         "main/common/sawaiz_fixture.h": COMMON / "sawaiz_fixture.h",
         "main/common/sawaiz_tx_bench_command.h": COMMON / "sawaiz_tx_bench_command.h",
@@ -291,6 +292,7 @@ def main():
             subprocess.run([str(binary)],check=True)
         print("PASS: C3 fixture GPIO timeout, role identity, and TX/RX/TX command sequence")
         run_cc(FW / "tests/test_sawaiz_iq_align.c", directory / "test_iq")
+        run_cc(FW / "tests/test_deadline.c", directory / "test_deadline")
         run_cc(FW / "tests/test_command.c", directory / "test_command")
         subprocess.run(
             [
