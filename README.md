@@ -19,7 +19,7 @@ A21 and A22 are labels for discussion only. The current PCB has no C3, Pico, pum
 
 ## Latest experiments · 29 December 2026
 
-[Chimera 2.4 GHz run and analysis commands](results/tomography/phase_ring/README.md) · [A19 JLCPCB and AISLER estimates](docs/manufacturing/A19-cost.md)
+[Four openEMS field and detector views](results/tomography/phase_ring/README.md#four-views-at-2437-ghz) · [Chimera 2.4 GHz run and analysis commands](results/tomography/phase_ring/README.md) · [A19 JLCPCB and AISLER estimates](docs/manufacturing/A19-cost.md)
 
 The 256 and 512 MHz simulations found broad fields and substantial off-target peaks even with ideal phase conjugation. Correcting drift and motion improved single-change localization in a known 2D slice. The new 32 × 8 openEMS run tests a 30 mm lung change against matched torso and empty references.
 
