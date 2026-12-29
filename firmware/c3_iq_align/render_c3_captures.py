@@ -122,9 +122,10 @@ def block_phase_series(z: np.ndarray, fs_hz: float, pilot_hz: float):
 
 def load_session(inputs: list[Path]) -> list[tuple[str, dict, Path]]:
     json_files: list[Path] = []
+    skip = {"report.json", "acceptance.json", "viewer.json", "stability.json", "txrx_observer.json"}
     for p in inputs:
         if p.is_dir():
-            json_files.extend(sorted(f for f in p.glob("*.json") if f.name != "report.json"))
+            json_files.extend(sorted(f for f in p.glob("*.json") if f.name not in skip))
         elif p.suffix == ".json":
             json_files.append(p)
         elif p.suffix == ".raw":
@@ -134,6 +135,8 @@ def load_session(inputs: list[Path]) -> list[tuple[str, dict, Path]]:
     records = []
     for jf in json_files:
         meta = json.loads(jf.read_text())
+        if str(meta.get("format", "")).startswith("SAWAIZ_C3_TXRX"):
+            continue
         raw_name = meta.get("raw_file")
         raw_path = (jf.parent / raw_name) if raw_name else jf.with_suffix(".raw")
         if not raw_path.exists():
@@ -144,7 +147,8 @@ def load_session(inputs: list[Path]) -> list[tuple[str, dict, Path]]:
     return records
 
 
-def render(inputs: list[Path], out_png: Path | None = None, out_json: Path | None = None) -> dict:
+def render(inputs: list[Path], out_png: Path | None = None, out_json: Path | None = None,
+           export_viewers: bool = False) -> dict:
     records = load_session(inputs)
     base_dir = inputs[0] if (len(inputs) == 1 and inputs[0].is_dir()) else records[0][2].parent
     out_png = out_png or (base_dir / "dashboard.png")
@@ -204,6 +208,7 @@ def render(inputs: list[Path], out_png: Path | None = None, out_json: Path | Non
                 "irr_db": None if irr_db is None else round(irr_db, 2),
                 "estimator": est,
                 "raw_sha256": meta.get("raw_sha256"),
+                "demo_truth": meta.get("demo_truth"),
                 "local_start_us": meta.get("header", {}).get("capture_start_local_us"),
                 "_z": z, "_fs": fs_hz, "_f": freqs_mhz, "_mag": mag_db, "_t": t_us, "_ph": ph,
             })
@@ -325,9 +330,20 @@ def render(inputs: list[Path], out_png: Path | None = None, out_json: Path | Non
         "captures": clean,
         "pairwise": pairwise,
         "triangle_closure_ppm": closure_ppm,
+        "triangle_closure_note": "algebraic identity of the three clock estimates; not an independent check",
         "dashboard_png": out_png.name,
     }
+    txrx_path = base_dir / "txrx_observer.json"
+    txrx = json.loads(txrx_path.read_text()) if txrx_path.exists() else None
+    if txrx is not None:
+        report["txrx"] = {k: v for k, v in txrx.items() if k != "words"}
     out_json.write_text(json.dumps(report, indent=2) + "\n")
+    if export_viewers:
+        from validate_c3_session import write_acceptance
+        from export_viewers import export_session
+        acceptance = write_acceptance(base_dir, report, txrx)
+        report["acceptance_pass"] = acceptance["pass"]
+        export_session(base_dir, analyzed, report, acceptance, txrx)
     return report
 
 
@@ -336,8 +352,10 @@ def main():
     p.add_argument("inputs", nargs="+", type=Path, help="session dir, .json, or .raw files")
     p.add_argument("--out", type=Path, default=None, help="output dashboard PNG path")
     p.add_argument("--report", type=Path, default=None, help="output JSON report path")
+    p.add_argument("--viewers", action="store_true",
+                   help="write acceptance.json and refresh the desktop and Vision Pro apps")
     args = p.parse_args()
-    report = render(args.inputs, args.out, args.report)
+    report = render(args.inputs, args.out, args.report, export_viewers=args.viewers)
     print(json.dumps(report, indent=2))
 
 

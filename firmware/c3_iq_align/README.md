@@ -83,6 +83,25 @@ corrections to a common wideband test waveform. It writes
 [summary.json](../../results/c3_iq_align/summary.json) and the
 [validation figure](../../renders/c3_iq_align_simulation.png).
 
+## Bring-up gates and viewers
+
+`pull_c3_bench.py --demo` writes a three-node session, plants a 37° TX→RX→TX
+gap in `txrx_observer.raw`, and scores the session with
+[validate_c3_session.py](validate_c3_session.py). A capture fails if it clips,
+changes gain, misses the estimator, sits within about 1 dB of full scale,
+or falls short of 12 dB SNR, 20 dB image rejection, or 2° phase RMS. The
+reported clock ppm must match the shared-reference formula. Three-node
+"triangle closure" is an algebraic identity and is not a gate. Repeat rounds
+(`--repeat`) write `stability.json`; the clock standard deviation must stay
+within 0.5 ppm.
+
+The same run refreshes two offline viewers from `viewer.json`:
+
+- [Desktop](../../apps/c3_desktop/index.html) — gates, spectrum, phase fit, constellation
+- [Vision Pro](../../apps/c3_vision/index.html) — one large panel per board for a wide Safari window
+
+Open either file locally. On Vision Pro, use Safari and stretch the window so the three boards sit side by side. `checks_c3_bench_view.py` rebuilds the demo and both viewers.
+
 ## Bench command protocol
 
 Configure the C3 receiver first. Use **manual fixed gain**; hardware AGC is

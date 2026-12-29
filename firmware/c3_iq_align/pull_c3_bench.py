@@ -81,6 +81,70 @@ def _encode_c3_words(z: np.ndarray, gain: int = 37) -> np.ndarray:
     )
 
 
+def write_txrx_observer(out_dir: Path, jump_deg: float = 37.0,
+                        rate_msps: int = 40, samples: int = 16380,
+                        dwell_us: float = 80.0, df_hz: float = 18000.0) -> dict:
+    """Plant a known carrier-phase jump in one observer burst and measure it with the C estimator."""
+    import subprocess
+    import tempfile
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fs = rate_msps * 1e6
+    f_nom = 1.25e6
+    f_rf = 2.41325e9
+    gap = int(round(dwell_us * 1e-6 * fs))
+    gap_start = (samples - gap) // 2
+    gap_end = gap_start + gap
+    idx = np.arange(samples)
+    t = idx / fs
+    rng = np.random.default_rng(7)
+    noise_i = 1.8 * rng.normal(size=samples)
+    noise_q = 1.8 * rng.normal(size=samples)
+    phase = 2.0 * math.pi * (f_nom + df_hz) * t + 0.35
+    phase = np.where(idx >= gap_end, phase + math.radians(jump_deg), phase)
+    tone = (idx < gap_start) | (idx >= gap_end)
+    i_sig = noise_i + np.where(tone, 180.0 * np.cos(phase), 0.0)
+    q_sig = noise_q + np.where(tone, 180.0 * np.sin(phase), 0.0)
+    words = _encode_c3_words(i_sig + 1j * q_sig, gain=41)
+    raw_path = out_dir / "txrx_observer.raw"
+    raw_path.write_bytes(words.astype("<u4").tobytes())
+
+    common = Path(__file__).resolve().parent / "main" / "common"
+    cli = Path(__file__).resolve().parent / "tools" / "txrx_cli.c"
+    measured = {"ok": False, "status": "uncompiled"}
+    with tempfile.TemporaryDirectory() as tmp:
+        binary = Path(tmp) / "txrx_cli"
+        proc = subprocess.run(
+            ["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+             "-I" + str(common), str(common / "sawaiz_iq_align.c"),
+             str(common / "sawaiz_txrx_timing.c"), str(cli), "-lm", "-o", str(binary)],
+            capture_output=True, text=True,
+        )
+        if proc.returncode == 0:
+            run = subprocess.run(
+                [str(binary), str(fs), str(f_nom), str(f_rf), str(raw_path)],
+                capture_output=True, text=True,
+            )
+            if run.stdout.strip():
+                measured = json.loads(run.stdout)
+
+    err = None
+    if measured.get("delta_phase_deg") is not None:
+        err = abs((measured["delta_phase_deg"] - jump_deg + 180.0) % 360.0 - 180.0)
+    record = {
+        "format": "SAWAIZ_C3_TXRX_1",
+        "source": "demo_synthetic",
+        "planted_jump_deg": jump_deg,
+        "planted_df_hz": df_hz,
+        "dwell_us": dwell_us,
+        "phase_error_deg": None if err is None else round(err, 4),
+        "raw_file": raw_path.name,
+        **measured,
+    }
+    (out_dir / "txrx_observer.json").write_text(json.dumps(record, indent=2) + "\n")
+    return record
+
+
 def generate_demo_session(out_dir: Path, rate_msps: int = 40, samples: int = 16380) -> Path:
     """Create 3 synthetic C3 captures mimicking independent crystals, DC, and I/Q imbalance."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -233,11 +297,16 @@ def main():
 
     if args.demo:
         generate_demo_session(out_dir, rate_msps=args.rate_msps, samples=args.n)
-        report = render_mod.render([out_dir])
+        txrx = write_txrx_observer(out_dir, rate_msps=args.rate_msps, samples=args.n)
+        report = render_mod.render([out_dir], export_viewers=True)
         print(f"Demo session rendered -> {out_dir / 'dashboard.png'}")
+        print(f"Desktop viewer -> {ROOT / 'apps/c3_desktop/index.html'}")
+        print(f"Vision Pro viewer -> {ROOT / 'apps/c3_vision/index.html'}")
         print(json.dumps({
+            "acceptance_pass": report.get("acceptance_pass"),
             "pairwise": report["pairwise"],
-            "triangle_closure_ppm": report["triangle_closure_ppm"],
+            "txrx_phase_error_deg": txrx.get("phase_error_deg"),
+            "txrx_equiv_time_ps": txrx.get("equiv_time_ps"),
         }, indent=2))
         return
 
@@ -295,10 +364,11 @@ def main():
                 t.join()
             if errors:
                 raise RuntimeError(f"RX capture failed: {errors}")
-            report = render_mod.render([sub])
-            print(f"Round {rep} dashboard -> {sub / 'dashboard.png'}")
+            report = render_mod.render([sub], export_viewers=(rep == args.repeat))
+            print(f"Round {rep} dashboard -> {sub / 'dashboard.png'} pass={report.get('acceptance_pass')}")
         return
 
+    round_reports = []
     for rep in range(1, args.repeat + 1):
         sub = out_dir if args.repeat == 1 else (out_dir / f"round_{rep:02d}")
         sub.mkdir(parents=True, exist_ok=True)
@@ -314,11 +384,16 @@ def main():
                 )
             else:
                 pull_cap20(port, args.baud, args.n, args.rate_msps, prefix, setup, args.raw_cmd)
-        report = render_mod.render([sub])
-        print(f"Dashboard written -> {sub / 'dashboard.png'}")
+        report = render_mod.render([sub], export_viewers=(rep == args.repeat))
+        round_reports.append(report)
+        print(f"Dashboard written -> {sub / 'dashboard.png'} pass={report.get('acceptance_pass')}")
         if report["pairwise"]:
-            print("Pairwise clock offsets:", report["pairwise"],
-                  "closure ppm:", report["triangle_closure_ppm"])
+            print("Pairwise clock offsets:", report["pairwise"])
+    if args.repeat > 1:
+        from validate_c3_session import score_repeats
+        stability = score_repeats(round_reports)
+        (out_dir / "stability.json").write_text(json.dumps(stability, indent=2) + "\n")
+        print("Repeat clock stability:", json.dumps(stability["nodes"], indent=2))
 
 
 if __name__ == "__main__":

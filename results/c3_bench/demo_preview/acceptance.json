@@ -1,0 +1,206 @@
+{
+  "pass": true,
+  "n_gates": 33,
+  "n_failed": 0,
+  "gates": [
+    {
+      "name": "no_clip",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "clipped_samples=0"
+    },
+    {
+      "name": "gain_fixed",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "gain_changes=0 gain=37"
+    },
+    {
+      "name": "headroom",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "peak=170.14 counts, limit 450"
+    },
+    {
+      "name": "dc_offset",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "DC=(4.466, -3.145)"
+    },
+    {
+      "name": "estimator_ok",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "status=ok"
+    },
+    {
+      "name": "snr",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "snr_db=17.9269957326 limit 12.0"
+    },
+    {
+      "name": "image_rejection",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "irr_db=32.35 limit 20.0"
+    },
+    {
+      "name": "phase_rms",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "phase_rms_deg=0.1731 limit 2.0"
+    },
+    {
+      "name": "clock_identity",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "|reported-formula|=5.172e-11 ppm"
+    },
+    {
+      "name": "demo_truth",
+      "scope": "nodeA",
+      "pass": true,
+      "detail": "estimate 14.499958 ppm, planted 14.5 ppm, |err|=0.0000"
+    },
+    {
+      "name": "no_clip",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "clipped_samples=0"
+    },
+    {
+      "name": "gain_fixed",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "gain_changes=0 gain=37"
+    },
+    {
+      "name": "headroom",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "peak=168.77 counts, limit 450"
+    },
+    {
+      "name": "dc_offset",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "DC=(-6.079, 2.844)"
+    },
+    {
+      "name": "estimator_ok",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "status=ok"
+    },
+    {
+      "name": "snr",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "snr_db=17.8150334946 limit 12.0"
+    },
+    {
+      "name": "image_rejection",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "irr_db=30.13 limit 20.0"
+    },
+    {
+      "name": "phase_rms",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "phase_rms_deg=0.1808 limit 2.0"
+    },
+    {
+      "name": "clock_identity",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "|reported-formula|=1.085e-11 ppm"
+    },
+    {
+      "name": "demo_truth",
+      "scope": "nodeB",
+      "pass": true,
+      "detail": "estimate -18.200020 ppm, planted -18.2 ppm, |err|=0.0000"
+    },
+    {
+      "name": "no_clip",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "clipped_samples=0"
+    },
+    {
+      "name": "gain_fixed",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "gain_changes=0 gain=37"
+    },
+    {
+      "name": "headroom",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "peak=173.62 counts, limit 450"
+    },
+    {
+      "name": "dc_offset",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "DC=(2.243, 5.417)"
+    },
+    {
+      "name": "estimator_ok",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "status=ok"
+    },
+    {
+      "name": "snr",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "snr_db=17.869182853 limit 12.0"
+    },
+    {
+      "name": "image_rejection",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "irr_db=30.77 limit 20.0"
+    },
+    {
+      "name": "phase_rms",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "phase_rms_deg=0.1682 limit 2.0"
+    },
+    {
+      "name": "clock_identity",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "|reported-formula|=1.962e-12 ppm"
+    },
+    {
+      "name": "demo_truth",
+      "scope": "nodeC",
+      "pass": true,
+      "detail": "estimate 4.800007 ppm, planted 4.8 ppm, |err|=0.0000"
+    },
+    {
+      "name": "txrx_estimator",
+      "scope": "txrx",
+      "pass": true,
+      "detail": "status=ok"
+    },
+    {
+      "name": "txrx_jump",
+      "scope": "txrx",
+      "pass": true,
+      "detail": "measured 37.013 deg, planted 37.0 deg, |err|=0.013"
+    },
+    {
+      "name": "txrx_drift",
+      "scope": "txrx",
+      "pass": true,
+      "detail": "post-pre frequency drift 0.22 Hz"
+    }
+  ],
+  "note": "Triangle closure of the three clock estimates is algebraically zero. clock_identity checks the shared-reference formula instead."
+}
