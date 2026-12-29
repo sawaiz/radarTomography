@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 
-RATE_CODES = {80: 0, 40: 1, 16: 6}
+RATE_CODES = {80: 0, 40: 1, 16: 6, 20: 2, 10: 3, 8: 4, 4: 5}
 
 
 def parse_header(line):
@@ -76,9 +76,9 @@ def capture(port, baud, pilot_hz, pilot_rf_hz, samples, rate_msps, prefix, setup
         if query_info:
             if hasattr(dev, "reset_input_buffer"):
                 dev.reset_input_buffer()
-            for info_cmd in ("VERSION", "CAPS"):
+            for info_cmd in ("VERSION?", "CAPS"):
                 dev.write((info_cmd + "\n").encode())
-                device_info[info_cmd.lower()] = dev.readline().decode("ascii", "replace").strip()
+                device_info[info_cmd.rstrip("?").lower()] = dev.readline().decode("ascii", "replace").strip()
         for command in setup:
             dev.write((command + "\n").encode())
             reply = dev.readline().strip()
@@ -158,7 +158,7 @@ def main():
     )
     parser.add_argument(
         "--query-info", action="store_true",
-        help="query VERSION and CAPS before capture for provenance",
+        help="query VERSION? and CAPS before capture for provenance",
     )
     parser.add_argument(
         "--timeout", type=float, default=15.0,

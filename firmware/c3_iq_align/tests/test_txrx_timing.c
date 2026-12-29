@@ -18,6 +18,9 @@ static void reply(const char *s) { strncpy(last_reply, s, sizeof(last_reply) - 1
 static bool sawaiz_phy_tx_tone_start(unsigned f, unsigned b) { ++tx_starts; last_freq = f; last_backoff = b; return true; }
 static void sawaiz_phy_tx_tone_stop(void) { ++tx_stops; }
 static void sawaiz_delay_us(unsigned us) { total_delay_us += us; }
+static bool sawaiz_trigger(unsigned lead, unsigned f) {return lead==100 && f==2412;}
+static bool sawaiz_rx_dwell(unsigned us) {assert(tx_stops==1); total_delay_us+=us;return true;}
+static void sawaiz_send_dwell(void) {assert(tx_stops==2);}
 #include "sawaiz_tx_bench_command.h"
 
 static uint32_t rng_s = 0x12345678u;
@@ -90,6 +93,13 @@ static void check_jump(double fs, double jump_deg, double df_hz, double dwell_us
     if (dt_err < 0.0) dt_err += period_ps;
     dt_err -= 0.5 * period_ps;
     assert(fabs(dt_err) < 1.5);
+    /* A triggered observer sees quiet margins on both ends. */
+    for (unsigned j=0; j<1536; j++) {
+        w[j]=enc(0,0,41u);
+        w[n-1-j]=enc(0,0,41u);
+    }
+    assert(sawaiz_txrx_measure_jump(w,n,&cfg,&r)==SAWAIZ_TXRX_OK);
+    assert(fabs(wrap_deg(r.delta_phase_deg-jump_deg))<2.0);
     free(w);
 }
 
@@ -128,13 +138,13 @@ static void check_tx_cmd_guards(void)
     assert(strstr(last_reply, "FIXTURE") != NULL);
     assert(sawaiz_tx_bench_command("TXRX 2412 100 100 100 120"));
     assert(strstr(last_reply, "ERR") != NULL);
-    assert(sawaiz_tx_bench_command("TXRX 2412 100 100 100 120 BAD"));
+    assert(sawaiz_tx_bench_command("TXRX 2412 100 100 100 120 BAD 100"));
     assert(strstr(last_reply, "ERR txrx_fixture_token_required") != NULL);
-    assert(sawaiz_tx_bench_command("TXRX 2500 100 100 100 120 FIXTURE"));
+    assert(sawaiz_tx_bench_command("TXRX 2500 100 100 100 120 FIXTURE 100"));
     assert(strstr(last_reply, "ERR txrx_freq") != NULL);
     assert(tx_starts == 0 && tx_stops == 0);
 
-    assert(sawaiz_tx_bench_command("TXRX 2412 80 100 80 120 FIXTURE"));
+    assert(sawaiz_tx_bench_command("TXRX 2412 80 100 80 120 FIXTURE 100"));
     assert(strstr(last_reply, "TXRX OK 2412 80 100 80 120") != NULL);
     assert(tx_starts == 2 && tx_stops == 2 && total_delay_us == 260 && last_freq == 2412 && last_backoff == 120);
 }

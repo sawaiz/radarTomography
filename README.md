@@ -5,6 +5,22 @@
 The [A16](docs/hex64/A16-ideal-c5-unit.md) single-carrier and [A19](docs/hex64/A19-working-a16-and-fullbody.md) two-carrier studies remain historical references. A20 retains the A19 housing and RF geometry. Earlier sensor counts, electronics budgets and winding studies do not describe the current hardware.
 
 
+## First test with three ESP32-C3 boards
+
+**Start with three receive-only boards.** Label them A, B and C. The [three-board bring-up guide](firmware/c3_iq_align/TIMING.md#first-day-with-three-c3s) covers building, flashing, identifying each board and checking nine captures. No signal generator, shared trigger or transmitting firmware is needed for the USB check.
+
+1. Flash the same C3 RX image to all three boards and connect them with data cables.
+2. Run `three_c3.py` with the three ports in A/B/C order. Save the identity map to detect swapped USB ports next time.
+3. For timing measurements, give the receivers the same broadband event and use the three-event reference correction. Reserve the dedicated TX build for an attenuated shielded fixture.
+
+**Verification on 29 December 2026.** The host tests include both C3 command roles and a simulated three-board serial session. Target compilation is queued on Chimera behind the ESP-IDF installation. The physical captures have not been run. A20 remains C5-only.
+
+## Direct IQ timing and Chimera tests
+
+Start with the [triggered receiver and calibration guide](firmware/c3_iq_align/TIMING.md). It covers the C3 receive and fixture builds, experimental C5 IQALIGN port, direct waveform timing, three-burst drift correction and a separate TUM packet comparison. Physical validation is pending.
+
+The [Chimera solver comparison](results/tomography/solver_check/README.md) favors Rust ems for the next exploratory runs. Use matched time windows before subtracting field responses. Earlier adaptive-duration insert estimates can be dominated by different waveform lengths.
+
 ## Current build decision · one ESP32-C5 per node
 
 Keep **A20 C5-only** for the first ring. Each slot has one transmitter and the other nodes can listen concurrently. Switch bands and polarizations sequentially. Use a reserved C5 receiver for the proposed same-burst reference and retain the clock and sync interface. Reference routing and phase repeatability are still open. The first bench check uses two C5s on a known path, then adds the reference receiver to test phase after retuning.
@@ -150,9 +166,9 @@ The update is [archived unchanged](docs/references/ringlab-update-2026-12-27/Rin
 
 The first test is not an imaging run. Use a terminated shielded fixture, start RX-only and verify capture depth, then use a second continuously observing receiver for TX→RX→TX tests. The phase-kit is RX→TX→RX only, host-tested only and has not been applied. The highest-value software experiments are raw-word retention with gain/clipping metadata; clock and phase tracking; DC/IQ calibration; phase-aligned averaging; empty/loaded and pilot cancellation; reciprocal A–B–A interpolation; per-path calibration; and only then model-based reconstruction using all calibrated frequency, polarisation and spatial data.
 
-### Historical ESP32-C3 IQ firmware experiment
+### ESP32-C3 pilot calibration experiment
 
-The earlier software experiment targeted the **ESP32-C3**, because the open ESP-SDR C3 path already provides burst raw I/Q and `CAPPHASE`. [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) documents the optional `IQALIGN` firmware command: it captures a known CW pilot, estimates phase/frequency and a shared-reference clock error, and returns the untouched raw words. The patch applies to ESP-SDR commit `18edfec...`; the estimator and command parser pass host tests, but the **ESP-IDF C3 build and physical captures have not been run**.
+The earlier software experiment targeted the **ESP32-C3**, because the open ESP-SDR C3 path already provides burst raw I/Q and `CAPPHASE`. [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) documents the optional `IQALIGN` firmware command: it captures a known CW pilot, estimates phase/frequency and a shared-reference clock error, and returns the untouched raw words. The patch applies to ESP-SDR commit `18edfec...`; the estimator and command parser pass host tests. See the three-board guide above for the current build workflow.
 
 The two-node host simulation uses the compiled C estimator at 80, 40 and 16 MS/s. It closes a synthetic clock-error range to **below 0.002 ppm**. Under the simulated noise, the data-only correlation range is **0.9685–0.9846** with phase/LO correction only and **0.9849–0.9859** after full clock resampling and phase correction. That is a model result, not a measurement. A single CW pilot still cannot establish an absolute cross-device trigger epoch; common capture start is assumed for the waveform check. The firmware and its tests are under [firmware/c3_iq_align](firmware/c3_iq_align/README.md).
 

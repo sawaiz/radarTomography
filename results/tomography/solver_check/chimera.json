@@ -1,0 +1,50 @@
+{
+  "frequency_Hz": 2437000000,
+  "samples": 225,
+  "end_s": 6.93299950102e-09,
+  "solvers": {
+    "openEMS": {
+      "elapsed_s": {
+        "empty": 86.08478619996458,
+        "torso": 199.48450019955635,
+        "insert": 236.53762570023537
+      },
+      "relative_error": {
+        "empty": 0.0,
+        "torso": 0.0,
+        "scatter": 0.0,
+        "insert_delta": 0.0
+      },
+      "change_dB": -91.0325458179675
+    },
+    "ems": {
+      "elapsed_s": {
+        "empty": 50.76235628128052,
+        "torso": 74.45750427246094,
+        "insert": 80.69638109207153
+      },
+      "relative_error": {
+        "empty": 5.3104505150979496e-05,
+        "torso": 0.0010123660010246337,
+        "scatter": 0.0033004308612309204,
+        "insert_delta": 0.21552852640284453
+      },
+      "change_dB": -89.69376581263263
+    },
+    "light": {
+      "elapsed_s": {
+        "empty": 5.515037699602544,
+        "torso": 4.321261900477111,
+        "insert": 5.34612359944731
+      },
+      "relative_error": {
+        "empty": 0.07520042016974944,
+        "torso": 0.0780653188646185,
+        "scatter": 0.07986956047429598,
+        "insert_delta": 1.3640536213043422
+      },
+      "change_dB": -86.76951672827778
+    }
+  },
+  "note": "Chimera, TX128H, 255 probes. Concurrent load including overnight queue. Windows openEMS and WSL ems 0.0.18 ran 900 steps, 4 threads. RTX 3070 Vulkan LightSim 0.1.3 ran 910 steps, no axial HDF5 export. Host times include setup and probe extraction, different I/O. Errors relative to openEMS after empty fit."
+}

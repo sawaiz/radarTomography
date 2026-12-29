@@ -39,7 +39,7 @@ def score_capture(capture: dict) -> list[dict]:
     gates = [
         _gate("no_clip", capture.get("clipped_samples", 1) == 0 and not est.get("clipped"),
               f"clipped_samples={capture.get('clipped_samples')}", label),
-        _gate("gain_fixed", capture.get("gain_changes", 1) == 0 and not est.get("gain_changed"),
+        _gate("gain_fixed", capture.get("gain_index") is not None and capture.get("gain_changes", 1) == 0 and not est.get("gain_changed"),
               f"gain_changes={capture.get('gain_changes')} gain={capture.get('gain_index')}", label),
         _gate("headroom", capture.get("peak_counts", 999) <= PEAK_COUNTS_MAX,
               f"peak={capture.get('peak_counts')} counts, limit {PEAK_COUNTS_MAX:.0f}", label),

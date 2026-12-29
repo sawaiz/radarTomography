@@ -1,7 +1,7 @@
 """LightSim port of benchmark_rust's input. Compare calibrated responses, not raw volts."""
 import numpy as np
 from xml.etree.ElementTree import parse
-import time,sys,json
+import time,sys,json,os
 import lightsim as ls
 from benchmark_rust import work,states,generate
 
@@ -61,4 +61,4 @@ def run(state,device):
     (path/'elapsed.json').write_text(json.dumps(dict(elapsed=elapsed,sim=simtime,stats=r.stats),default=str))
 if __name__=='__main__':
     print(ls.devices())
-    for state in sys.argv[1:] or states:run(state,'metal:0')
+    for state in sys.argv[1:] or states:run(state,os.environ.get('LIGHTSIM_DEVICE','metal:0'))

@@ -201,7 +201,7 @@ def render(inputs: list[Path], out_png: Path | None = None, out_json: Path | Non
                 "rms_counts": round(rms, 3),
                 "peak_counts": round(peak, 2),
                 "clipped_samples": clipped,
-                "gain_index": int(gains[0]),
+                "gain_index": int(gains[0]) if meta.get("wire",{}).get("wire_bits",32)==32 else None,
                 "gain_changes": gain_changes,
                 "pilot_dbfs": None if pk_pos is None else round(pk_pos, 2),
                 "image_dbfs": None if pk_neg is None else round(pk_neg, 2),

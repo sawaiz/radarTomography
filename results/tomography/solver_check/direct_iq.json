@@ -1,0 +1,85 @@
+{
+  "note": "Synthetic, 40 MS/s, 18 MHz occupied bandwidth, 10-bit IQ, 12 kHz CFO, 18 ns echo. Same start offset within each pair, no ADC drift.",
+  "trials": 36,
+  "step_ps": 500,
+  "results": {
+    "direct": {
+      "10": {
+        "rejected": 0,
+        "median_bias_ps": 5.0,
+        "p90_abs_error_ps": 1065.0,
+        "correct_direction": 0.806
+      },
+      "20": {
+        "rejected": 0,
+        "median_bias_ps": 18.75,
+        "p90_abs_error_ps": 270.0,
+        "correct_direction": 1.0
+      },
+      "30": {
+        "rejected": 0,
+        "median_bias_ps": -11.25,
+        "p90_abs_error_ps": 80.0,
+        "correct_direction": 1.0
+      },
+      "40": {
+        "rejected": 0,
+        "median_bias_ps": 0.0,
+        "p90_abs_error_ps": 32.5,
+        "correct_direction": 1.0
+      }
+    },
+    "static_echo": {
+      "10": {
+        "rejected": 0,
+        "median_bias_ps": 100.0,
+        "p90_abs_error_ps": 957.5,
+        "correct_direction": 0.778
+      },
+      "20": {
+        "rejected": 0,
+        "median_bias_ps": 15.0,
+        "p90_abs_error_ps": 201.25,
+        "correct_direction": 1.0
+      },
+      "30": {
+        "rejected": 0,
+        "median_bias_ps": -12.5,
+        "p90_abs_error_ps": 78.75,
+        "correct_direction": 1.0
+      },
+      "40": {
+        "rejected": 0,
+        "median_bias_ps": 0.0,
+        "p90_abs_error_ps": 25.0,
+        "correct_direction": 1.0
+      }
+    },
+    "changed_echo": {
+      "10": {
+        "rejected": 0,
+        "median_bias_ps": -535.0,
+        "p90_abs_error_ps": 1221.25,
+        "correct_direction": 0.444
+      },
+      "20": {
+        "rejected": 0,
+        "median_bias_ps": -550.0,
+        "p90_abs_error_ps": 765.0,
+        "correct_direction": 0.444
+      },
+      "30": {
+        "rejected": 0,
+        "median_bias_ps": -575.0,
+        "p90_abs_error_ps": 651.25,
+        "correct_direction": 0.111
+      },
+      "40": {
+        "rejected": 0,
+        "median_bias_ps": -575.0,
+        "p90_abs_error_ps": 600.0,
+        "correct_direction": 0.0
+      }
+    }
+  }
+}

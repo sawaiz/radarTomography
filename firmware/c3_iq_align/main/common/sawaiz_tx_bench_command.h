@@ -25,17 +25,18 @@
 static bool sawaiz_tx_bench_command(const char *line)
 {
     if (!strcmp(line, "TXRX?")) {
-        reply("TXRX <freq_mhz> <pre_us> <dwell_us> <post_us> <backoff_qdb> FIXTURE\n");
+        reply("TXRX <freq_mhz> <pre_us> <dwell_us> <post_us> <backoff_qdb> FIXTURE <lead_us>\n");
         return true;
     }
     if (strncmp(line, "TXRX ", 5))
         return false;
 
     unsigned freq_mhz = 0, pre_us = 0, dwell_us = 0, post_us = 0, backoff = 0;
+    unsigned lead = 0;
     char token[16] = {0};
     char extra;
-    if (sscanf(line, "TXRX %u %u %u %u %u %15s %c",
-               &freq_mhz, &pre_us, &dwell_us, &post_us, &backoff, token, &extra) != 6) {
+    if (sscanf(line, "TXRX %u %u %u %u %u %15s %u %c",
+               &freq_mhz, &pre_us, &dwell_us, &post_us, &backoff, token, &lead, &extra) != 7) {
         reply("ERR txrx_args\n");
         return true;
     }
@@ -43,7 +44,7 @@ static bool sawaiz_tx_bench_command(const char *line)
         reply("ERR txrx_fixture_token_required\n");
         return true;
     }
-    if (freq_mhz < SAWAIZ_TX_MIN_MHZ || freq_mhz > SAWAIZ_TX_MAX_MHZ) {
+    if (freq_mhz < 2412 || freq_mhz > 2472 || (freq_mhz-2412)%5) {
         reply("ERR txrx_freq\n");
         return true;
     }
@@ -56,18 +57,26 @@ static bool sawaiz_tx_bench_command(const char *line)
         reply("ERR txrx_dwell\n");
         return true;
     }
+    if (lead < 50 || lead > 500 || dwell_us < 16 || dwell_us > 1000 || pre_us > 500 || post_us > 500) {
+        reply("ERR txrx_window\n");
+        return true;
+    }
     if (backoff < 40u || backoff > 200u) {
         reply("ERR txrx_backoff\n");
         return true;
     }
 
+    if (!sawaiz_trigger(lead, freq_mhz)) { reply("ERR trigger\n"); return true; }
     if (!sawaiz_phy_tx_tone_start(freq_mhz, backoff)) {
         reply("ERR txrx_start\n");
         return true;
     }
     sawaiz_delay_us(pre_us);
     sawaiz_phy_tx_tone_stop();
-    sawaiz_delay_us(dwell_us);
+    if (!sawaiz_rx_dwell(dwell_us)) {
+        reply("ERR rx_dwell\n");
+        return true;
+    }
     if (!sawaiz_phy_tx_tone_start(freq_mhz, backoff)) {
         reply("ERR txrx_restart\n");
         return true;
@@ -79,5 +88,6 @@ static bool sawaiz_tx_bench_command(const char *line)
     snprintf(resp, sizeof(resp), "TXRX OK %u %u %u %u %u\n",
              freq_mhz, pre_us, dwell_us, post_us, backoff);
     reply(resp);
+    sawaiz_send_dwell();
     return true;
 }

@@ -23,8 +23,15 @@ static double sawaiz_iqalign_rate_hz(unsigned rate)
         return 80e6;
     case 1:
         return 40e6;
+#if CONFIG_IDF_TARGET_ESP32C5
+    case 2: return 20e6;
+    case 3: return 10e6;
+    case 4: return 8e6;
+    case 5: return 4e6;
+#else
     case 6:
         return 16e6;
+#endif
     default:
         return 0.0;
     }
@@ -69,7 +76,11 @@ static bool sawaiz_iqalign_command(const char *line)
         reply("ERR iqalign_rf\n");
         return true;
     }
-    if (gain_mode != GAIN_MANUAL || !gain_applied) {
+    if (gain_mode != GAIN_MANUAL
+#if !CONFIG_IDF_TARGET_ESP32C5
+        || !gain_applied
+#endif
+    ) {
         reply("ERR iqalign_manual_gain\n");
         return true;
     }

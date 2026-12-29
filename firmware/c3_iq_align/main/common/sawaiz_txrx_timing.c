@@ -241,6 +241,7 @@ sawaiz_txrx_status_t sawaiz_txrx_measure_jump(
     double thresh = frac * peak_env;
 
     /* Find longest contiguous low-envelope run (the RX dwell). */
+    unsigned first_on = samples, last_on = 0;
     unsigned best_s = 0, best_len = 0, cur_s = 0, cur_len = 0;
     for (unsigned w = 0; w < nw; ++w) {
         double p = 0.0;
@@ -256,11 +257,13 @@ sawaiz_txrx_status_t sawaiz_txrx_measure_jump(
             if (cur_len == 0)
                 cur_s = w * win;
             cur_len += win;
-            if (cur_len > best_len) {
+        } else {
+            if (first_on == samples) first_on = w*win;
+            last_on = (w+1)*win;
+            if (cur_s > 0 && cur_len > best_len) {
                 best_s = cur_s;
                 best_len = cur_len;
             }
-        } else {
             cur_len = 0;
         }
     }
@@ -268,12 +271,15 @@ sawaiz_txrx_status_t sawaiz_txrx_measure_jump(
         return SAWAIZ_TXRX_E_NO_GAP;
 
     unsigned guard = config->guard_samples > 0 ? config->guard_samples : 16u;
-    if (best_s <= guard + 128u || best_s + best_len + guard + 128u >= samples)
+    /* Real observer bursts contain silence before and after both pulses. */
+    unsigned pre_start = first_on ? first_on+guard : 0;
+    unsigned post_end = last_on < nw*win ? last_on-guard : samples;
+    if (best_s <= pre_start + guard + 128u || best_s + best_len + guard + 128u >= post_end)
         return SAWAIZ_TXRX_E_SHORT_SEGMENT;
 
-    unsigned pre_len = best_s - guard;
+    unsigned pre_len = best_s - guard - pre_start;
     unsigned post_start = best_s + best_len + guard;
-    unsigned post_len = samples - post_start;
+    unsigned post_len = post_end - post_start;
 
     out->gap_start = best_s;
     out->gap_end = best_s + best_len;
@@ -284,7 +290,7 @@ sawaiz_txrx_status_t sawaiz_txrx_measure_jump(
 
     double phi0_pre = 0.0, df_pre = 0.0, rms_pre = 0.0, snr_pre = 0.0;
     sawaiz_txrx_status_t st = fit_segment(
-        words, 0, pre_len, config->sample_rate_hz, config->carrier_offset_hz,
+        words, pre_start, pre_len, config->sample_rate_hz, config->carrier_offset_hz,
         &phi0_pre, &df_pre, &rms_pre, &snr_pre);
     if (st != SAWAIZ_TXRX_OK)
         return st;
@@ -296,7 +302,7 @@ sawaiz_txrx_status_t sawaiz_txrx_measure_jump(
     if (st != SAWAIZ_TXRX_OK)
         return st;
 
-    /* Evaluate phase jump at the start of the post segment using the pre-dwell
+    /* Evaluate phase jump at the midpoint of the post segment using the pre-dwell
      * slope to extrapolate across the RX dwell. */
     double t_eval = (double)(post_start + post_len / 2u) / config->sample_rate_hz;
     double phi_pre_extrap = phi0_pre + 2.0 * SAWAIZ_PI * df_pre * t_eval;

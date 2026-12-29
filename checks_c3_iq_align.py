@@ -86,6 +86,8 @@ def check_patch():
     patch = PATCH.read_text()
     added = edited_files(patch)
     expected = {
+        "main/common/sawaiz_fixture.h": COMMON / "sawaiz_fixture.h",
+        "main/common/sawaiz_tx_bench_command.h": COMMON / "sawaiz_tx_bench_command.h",
         "main/common/sawaiz_iq_align.c": COMMON / "sawaiz_iq_align.c",
         "main/common/sawaiz_iq_align.h": COMMON / "sawaiz_iq_align.h",
         "main/common/sawaiz_iqalign_command.h": COMMON / "sawaiz_iqalign_command.h",
@@ -277,6 +279,16 @@ def main():
     assert shutil.which("cc"), "Host C compiler required"
     with tempfile.TemporaryDirectory() as directory:
         directory = Path(directory)
+        for header in ("driver/gpio.h","esp_rom_sys.h","esp_mac.h","esp_phy_cert_test.h"):
+            (directory/header).parent.mkdir(exist_ok=True)
+            (directory/header).touch()
+        for role in ([], ["-DSAWAIZ_FIXTURE_TX=1"]):
+            binary = directory / "test_fixture"
+            subprocess.run(["cc","-std=c11","-Wall","-Wextra","-Werror",*role,
+                            "-I"+str(COMMON),"-I"+str(directory),str(FW/"tests/test_fixture.c"),
+                            "-o",str(binary)],check=True)
+            subprocess.run([str(binary)],check=True)
+        print("PASS: C3 fixture GPIO timeout, role identity, and TX/RX/TX command sequence")
         run_cc(FW / "tests/test_sawaiz_iq_align.c", directory / "test_iq")
         run_cc(FW / "tests/test_command.c", directory / "test_command")
         subprocess.run(

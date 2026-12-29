@@ -1,5 +1,7 @@
 # SAWAIZ ESP32-C3 IQ phase/clock bench firmware
 
+Start with [three C3 receivers](TIMING.md#first-day-with-three-c3s). See the [direct IQ timing and trigger guide](TIMING.md) for the new C3 fixture, C5 receiver port, packet comparison and measured-data workflow.
+
 This is the **first raw-I/Q timing experiment** for the C3 boards. It adds an
 optional diagnostic command to the open [ESP-SDR](https://github.com/ESPARGOS/esp-sdr)
 ESP32-C3 receiver. The command captures a CW pilot, estimates its phase,
@@ -8,8 +10,7 @@ words.
 
 **Status:** the portable estimator, command parser and capture client pass
 host tests, the two-device simulation runs, and the patch applies cleanly to ESP-SDR commit
-`18edfec1d3ca0477a99aaf9c7a4158bb55ee7b0b`. **The ESP-IDF target build and
-physical C3 captures have not been run.** See [A18](../../docs/hex64/A18-c3-iq-alignment-firmware.md)
+`18edfec1d3ca0477a99aaf9c7a4158bb55ee7b0b`. **Target compilation is pending on Chimera. Physical captures are outstanding.** See [A18](../../docs/hex64/A18-c3-iq-alignment-firmware.md)
 for the model, evidence and unresolved timing-epoch question.
 
 ## Files
@@ -141,7 +142,7 @@ IQALIGN <n> <rate> <phase_rad> <freq_offset_hz> <phase_rms_rad> <freq_stderr_hz>
 it is not an ADC sample time or a cross-device timestamp. `CAPS` appends
 `IQALIGN`, and `IQALIGN?` returns the syntax.
 
-Both `IQALIGN` and the `CAP20` path use C3 raw words whose second 10-bit field
+The second 10-bit field of IQALIGN and unpacked CAP20 samples
 is `-Q`. Decode standard complex I/Q as `I - jQ_wire`; the test tools and
 command preserve that convention. `IQALIGN` returns the raw words, not an
 8-bit or packed rewrite, so gain bits and later phase reprocessing survive.

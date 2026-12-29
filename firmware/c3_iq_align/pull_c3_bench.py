@@ -7,11 +7,13 @@ Supports:
   3. --mode iqalign     Pull calibrated IQALIGN raw captures from 1-3 boards
                         over USB, verify CRC32 + SHA-256, and auto-render dashboard
   4. --mode cap20       Pull raw bursts with upstream CAP20 (no CW pilot needed)
-                        for day-1 noise floor, DC offset, gain and spectrum checks.
+                        for day-1 noise floor, DC offset and spectrum checks. CAP retains gain bits.
                         Pass --raw-cmd to override if upstream syntax differs.
   5. --mode txrx        3-board TX->RX->TX bench mode (shielded fixture ONLY):
                         triggers Board A with guarded TXRX ... FIXTURE while
                         Boards B (observer) and C (reference) capture raw I/Q.
+
+  6. --mode trigger     Receive a common broadband event on 2-3 C3 boards.
 
 Examples:
   # List USB ports once the 3 boards are plugged in:
@@ -38,6 +40,7 @@ from pathlib import Path
 import numpy as np
 
 import capture_c3_iqalign as cap_mod
+from burst_wire import read_burst
 import render_c3_captures as render_mod
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,9 +88,6 @@ def write_txrx_observer(out_dir: Path, jump_deg: float = 37.0,
                         rate_msps: int = 40, samples: int = 16380,
                         dwell_us: float = 80.0, df_hz: float = 18000.0) -> dict:
     """Plant a known carrier-phase jump in one observer burst and measure it with the C estimator."""
-    import subprocess
-    import tempfile
-
     out_dir.mkdir(parents=True, exist_ok=True)
     fs = rate_msps * 1e6
     f_nom = 1.25e6
@@ -109,25 +109,7 @@ def write_txrx_observer(out_dir: Path, jump_deg: float = 37.0,
     raw_path = out_dir / "txrx_observer.raw"
     raw_path.write_bytes(words.astype("<u4").tobytes())
 
-    common = Path(__file__).resolve().parent / "main" / "common"
-    cli = Path(__file__).resolve().parent / "tools" / "txrx_cli.c"
-    measured = {"ok": False, "status": "uncompiled"}
-    with tempfile.TemporaryDirectory() as tmp:
-        binary = Path(tmp) / "txrx_cli"
-        proc = subprocess.run(
-            ["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-             "-I" + str(common), str(common / "sawaiz_iq_align.c"),
-             str(common / "sawaiz_txrx_timing.c"), str(cli), "-lm", "-o", str(binary)],
-            capture_output=True, text=True,
-        )
-        if proc.returncode == 0:
-            run = subprocess.run(
-                [str(binary), str(fs), str(f_nom), str(f_rf), str(raw_path)],
-                capture_output=True, text=True,
-            )
-            if run.stdout.strip():
-                measured = json.loads(run.stdout)
-
+    measured = estimate_jump(raw_path, fs, f_nom, f_rf)
     err = None
     if measured.get("delta_phase_deg") is not None:
         err = abs((measured["delta_phase_deg"] - jump_deg + 180.0) % 360.0 - 180.0)
@@ -208,9 +190,41 @@ def generate_demo_session(out_dir: Path, rate_msps: int = 40, samples: int = 163
     return out_dir
 
 
+def dwell_quality(iq):
+    # Switching into RX must produce live samples. This gate cannot by itself
+    # verify reception of a specific external signal.
+    spread = iq.std(axis=0)
+    clipped = int(np.count_nonzero(np.max(np.abs(iq),axis=1)>=511))
+    return dict(iq_sd=spread.tolist(),clipped=clipped,ok=bool(np.all(spread>0) and not clipped))
+
+
+def estimate_jump(raw_path, fs, f_nom, f_rf):
+    import subprocess, tempfile
+    common = Path(__file__).resolve().parent / "main" / "common"
+    cli = Path(__file__).resolve().parent / "tools" / "txrx_cli.c"
+    measured = {"ok": False, "status": "uncompiled"}
+    with tempfile.TemporaryDirectory() as tmp:
+        binary = Path(tmp) / "txrx_cli"
+        proc = subprocess.run(
+            ["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+             "-I" + str(common), str(common / "sawaiz_iq_align.c"),
+             str(common / "sawaiz_txrx_timing.c"), str(cli), "-lm", "-o", str(binary)],
+            capture_output=True, text=True,
+        )
+        if proc.returncode == 0:
+            run = subprocess.run(
+                [str(binary), str(fs), str(f_nom), str(f_rf), str(raw_path)],
+                capture_output=True, text=True,
+            )
+            if run.stdout.strip():
+                measured = json.loads(run.stdout)
+
+    return measured
+
+
 def pull_cap20(port: str, baud: int, samples: int, rate_msps: int, prefix: Path,
-               setup: list[str], raw_cmd_template: str, timeout: float = 15.0) -> dict:
-    """Pull raw 32-bit C3 words using upstream CAP20 (no CW pilot required)."""
+               setup: list[str], raw_cmd_template: str, timeout: float = 15.0, armed=None) -> dict:
+    """Verify framed data, storing unpacked words for the existing viewer."""
     import serial
 
     rate_code = cap_mod.RATE_CODES[rate_msps]
@@ -219,23 +233,26 @@ def pull_cap20(port: str, baud: int, samples: int, rate_msps: int, prefix: Path,
     with serial.Serial(port, baud, timeout=timeout) as dev:
         if hasattr(dev, "reset_input_buffer"):
             dev.reset_input_buffer()
-        for info_cmd in ("VERSION", "CAPS"):
+        for info_cmd in ("VERSION?", "CAPS"):
             dev.write((info_cmd + "\n").encode())
-            info[info_cmd.lower()] = dev.readline().decode("ascii", "replace").strip()
+            info[info_cmd.rstrip("?").lower()] = dev.readline().decode("ascii", "replace").strip()
         for sc in setup:
             dev.write((sc + "\n").encode())
             rep = dev.readline().strip()
             if not rep or rep.startswith(b"ERR"):
                 raise RuntimeError(f"{sc} failed on {port}: {rep!r}")
         dev.write((cmd_str + "\n").encode())
-        # Upstream binary CAP20 may send either raw bytes directly or a header line.
-        # Read expected payload; if an ERR line arrives, surface it clearly.
-        first = dev.read(4)
-        if first.startswith(b"ERR"):
-            rest = dev.readline()
-            raise RuntimeError((first + rest).decode("ascii", "replace").strip())
-        payload = first + cap_mod.read_exact(dev, samples * 4 - len(first))
-    words = np.frombuffer(payload, dtype="<u4")
+        trigger = {}
+        if armed is not None:
+            if dev.readline().strip() != b'ARMED':
+                raise RuntimeError("Observer failed to arm")
+            armed.set()
+            line = dev.readline().split()
+            if len(line) != 4 or line[0] != b'TRIGGER':
+                raise RuntimeError(f"Missing trigger: {line!r}")
+            trigger = dict(zip(("sequence", "edge_us", "capture_us"), map(int, line[1:])))
+        words, wire = read_burst(dev, samples, "CAP" if armed else cmd_str.split()[0])
+    payload = words.tobytes()
     raw_path = Path(str(prefix) + ".raw")
     iq_path = Path(str(prefix) + ".iq.npy")
     raw_path.write_bytes(payload)
@@ -243,7 +260,8 @@ def pull_cap20(port: str, baud: int, samples: int, rate_msps: int, prefix: Path,
     np.save(iq_path, iq)
     meta = {
         "format": "SAWAIZ_C3_CAP20_1",
-        "source": "hardware_cap20",
+        "source": "hardware_trigger" if armed else "hardware_cap20",
+        "wire": wire, "trigger": trigger,
         "host_time_unix_ns": time.time_ns(),
         "port": port,
         "device_info": info,
@@ -256,7 +274,7 @@ def pull_cap20(port: str, baud: int, samples: int, rate_msps: int, prefix: Path,
         },
         "setup_commands": setup,
         "raw_sha256": hashlib.sha256(payload).hexdigest(),
-        "gain_index": int((words[0] >> 20) & 0xFF),
+        "gain_index": int((words[0] >> 20) & 0xFF) if wire["wire_bits"] == 32 else None,
         "raw_file": raw_path.name,
         "iq_file": iq_path.name,
     }
@@ -268,9 +286,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--list-ports", action="store_true", help="list detected serial ports and exit")
     p.add_argument("--demo", action="store_true", help="generate 3 synthetic C3 captures and render")
-    p.add_argument("--mode", choices=("iqalign", "cap20", "txrx"), default="iqalign")
+    p.add_argument("--mode", choices=("iqalign", "cap20", "txrx", "trigger"), default="iqalign")
     p.add_argument("--fixture-confirmed", action="store_true",
                    help="required safety flag for --mode txrx (terminated shielded fixture only)")
+    p.add_argument("--lead-us", type=int, default=100, help="trigger lead before first TX")
+    p.add_argument("--tx-mhz", type=int, default=2412)
     p.add_argument("--dwell-us", type=int, default=100, help="TX->RX->TX dwell duration in us")
     p.add_argument("--tx-backoff-qdb", type=int, default=120, help="TX backoff in quarter-dB units (40-200)")
     p.add_argument("--ports", nargs="+", default=None, help="explicit serial ports (default: auto-detect)")
@@ -284,10 +304,16 @@ def main():
     p.add_argument("--fixed-phase-us", type=int, default=None)
     p.add_argument("--set-frequency", action="store_true")
     p.add_argument("--raw-cmd", default="CAP20 {n} {rate}", help="raw command template for --mode cap20")
+    p.add_argument("--bracket", type=int, nargs=4, metavar=("FIRST","PROBE","LAST","LENGTH"))
+    p.add_argument("--cfo-limit", type=float, default=0, help="direct IQ CFO search half-span in Hz")
     p.add_argument("--repeat", type=int, default=1, help="number of sequential capture rounds")
     p.add_argument("--output-dir", type=Path, default=None)
     args = p.parse_args()
 
+    if args.bracket and args.mode != "trigger":
+        raise SystemExit("--bracket requires --mode trigger")
+    if not 1 <= args.repeat <= 1000:
+        raise SystemExit("--repeat must be 1..1000")
     if args.list_ports:
         list_ports_cli()
         return
@@ -325,6 +351,49 @@ def main():
     if args.fixed_phase_us is not None:
         setup.append(f"CAPPHASE FIXED {args.fixed_phase_us}")
 
+    if args.mode == "trigger":
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from path_timing import bracket_delay, iq_delay, load_iq
+        from three_c3 import inventory
+        if not args.ports or len(set(ports)) != len(ports) or not 2 <= len(ports) <= 3:
+            raise SystemExit("Specify --ports with reference first, then 1-2 receivers")
+        if args.manual_gain is None or args.rate_msps not in (16,40,80):
+            raise SystemExit("Trigger mode requires fixed gain and a C3 rate")
+        boards = inventory(ports,args.baud,["RX"]*len(ports))
+        (out_dir/"boards.json").write_text(json.dumps({"boards":boards},indent=2))
+        setup=[f"FREQ {args.center_mhz}", f"GAIN MANUAL {args.manual_gain}", "CAPPHASE OFF"]
+        for rep in range(1,args.repeat+1):
+            sub=out_dir if args.repeat==1 else out_dir/f"round_{rep:02d}"
+            sub.mkdir(parents=True,exist_ok=True)
+            ready=[Event() for _ in ports]
+            with ThreadPoolExecutor(max_workers=len(ports)) as pool:
+                jobs=[pool.submit(pull_cap20, port,args.baud,args.n,args.rate_msps,
+                                  sub/NODE_LABELS[i],setup,"ARMCAP {n} {rate}",armed=ready[i])
+                      for i,port in enumerate(ports)]
+                deadline=time.monotonic()+3
+                if not all(e.wait(max(0,deadline-time.monotonic())) for e in ready):
+                    raise RuntimeError("Missing ARMED acknowledgment")
+                print("ARMED. Apply common external trigger now.",flush=True)
+                records=[job.result() for job in jobs]
+            reference=load_iq(sub/records[0]['iq_file'])
+            estimates={}
+            for item in records[1:]:
+                try:
+                    pair=(reference,load_iq(sub/item['iq_file']),args.rate_msps*1e6)
+                    if any(np.max(np.abs(z.real))>=511 or np.max(np.abs(z.imag))>=511 for z in pair[:2]):
+                        raise ValueError("Clipped IQ")
+                    if args.bracket:
+                        estimate=bracket_delay(*pair,args.bracket[:3],args.bracket[3],args.cfo_limit)
+                    else:
+                        estimate=iq_delay(*pair,args.cfo_limit)
+                    estimates[item['port']]=estimate
+                except ValueError as err:
+                    estimates[item['port']]={"rejected":str(err)}
+            (sub/'relative_timing.json').write_text(json.dumps(estimates,indent=2))
+            print(estimates)
+        return
+
     if args.mode == "txrx":
         if not args.fixture_confirmed:
             raise SystemExit(
@@ -335,37 +404,90 @@ def main():
             raise SystemExit("--mode txrx requires at least 2 boards (A=TX, B=observer; optional C=reference).")
         import serial
         import threading
-        import subprocess
-        import tempfile
-
+        if not args.ports or len(set(ports)) != len(ports) or len(ports)>3:
+            raise SystemExit("Specify distinct --ports in TX, observer, optional reference order")
+        if args.rate_msps not in (16,40,80) or not 16 <= args.dwell_us <= 1000:
+            raise SystemExit("C3 TXRX needs 16, 40 or 80 MS/s and 16..1000 us dwell")
+        if args.manual_gain is None or args.fixed_phase_us is not None:
+            raise SystemExit("Use --manual-gain and omit --fixed-phase-us for trigger mode")
+        offset = (args.tx_mhz - args.center_mhz)*1000000
+        if abs(offset)>5000000 or not 0 < abs(offset) < args.rate_msps*450000:
+            raise SystemExit("Select a distinct receiver --center-mhz within Nyquist")
+        if not (2412 <= args.tx_mhz <= 2472 and (args.tx_mhz-2412)%5 == 0):
+            raise SystemExit("Expected a Wi-Fi channel center")
+        if not 50 <= args.lead_us <= 500 or args.n/args.rate_msps < args.lead_us + 240 + 100 + 150 + args.dwell_us:
+            raise SystemExit("Need trigger lead, both pulses and settling margin. Try --rate-msps 16")
+        setup = [f"FREQ {args.center_mhz}", f"GAIN MANUAL {args.manual_gain}", "CAPPHASE OFF"]
+        from three_c3 import inventory, identify
+        boards = inventory(ports,args.baud,["FIXTURE_TX"]+["RX"]*(len(ports)-1))
+        (out_dir/"boards.json").write_text(json.dumps({"boards":boards},indent=2))
+        phase_trials = []
         tx_port, rx_ports = ports[0], ports[1:]
         print(f"3-board TX->RX->TX: TX={tx_port}, RX={rx_ports} (dwell={args.dwell_us} us, backoff={args.tx_backoff_qdb} qdB)")
         for rep in range(1, args.repeat + 1):
             sub = out_dir if args.repeat == 1 else (out_dir / f"round_{rep:02d}")
             sub.mkdir(parents=True, exist_ok=True)
             errors = []
+            ready = [threading.Event() for _ in rx_ports]
 
             def rx_worker(idx, port):
                 try:
                     label = NODE_LABELS[idx + 1] if idx + 1 < len(NODE_LABELS) else f"rx{idx+1}"
-                    pull_cap20(port, args.baud, args.n, args.rate_msps, sub / label, setup, args.raw_cmd)
+                    pull_cap20(port, args.baud, args.n, args.rate_msps, sub / label, setup, "ARMCAP {n} {rate}", armed=ready[idx])
                 except Exception as exc:
                     errors.append((port, str(exc)))
 
             threads = [threading.Thread(target=rx_worker, args=(i, rp)) for i, rp in enumerate(rx_ports)]
             for t in threads:
                 t.start()
-            time.sleep(0.01)  # allow observers to arm raw burst
-            with serial.Serial(tx_port, args.baud, timeout=5) as txdev:
-                cmd = f"TXRX {args.center_mhz} 120 {args.dwell_us} 120 {args.tx_backoff_qdb} FIXTURE\n"
-                txdev.write(cmd.encode())
-                print("TX reply:", txdev.readline().decode("ascii", "replace").strip())
-            for t in threads:
-                t.join()
+            try:
+                deadline = time.monotonic()+4
+                if not all(e.wait(max(0, deadline-time.monotonic())) for e in ready) or errors:
+                    raise RuntimeError(f"Arm failure {errors}")
+                with serial.Serial(tx_port, args.baud, timeout=3) as txdev:
+                    txdev.reset_input_buffer()
+                    if identify(txdev,"FIXTURE_TX") != boards[0]["id"]:
+                        raise RuntimeError("Transmitter changed after preflight")
+                    cmd = f"TXRX {args.tx_mhz} 120 {args.dwell_us} 120 {args.tx_backoff_qdb}"
+                    txdev.write(f"{cmd} FIXTURE {args.lead_us}\n".encode())
+                    response = txdev.readline().decode().strip()
+                    if response != cmd.replace("TXRX ", "TXRX OK "):
+                        raise RuntimeError(f"Bad TX acknowledgement: {response}")
+                    tx_words, tx_info = read_burst(txdev, args.dwell_us*16, "CAP")
+                    dwell_iq = cap_mod.decode_words(tx_words)
+                    dwell = dwell_quality(dwell_iq)
+                    np.save(sub/"tx_dwell.iq.npy", dwell_iq)
+                    (sub/"tx_dwell.raw").write_bytes(tx_words.tobytes())
+                    (sub/"dwell.json").write_text(json.dumps(dict(command=cmd, lead_us=args.lead_us,
+                        rate_msps=16, wire=tx_info, response=response, quality=dwell)))
+            finally:
+                for t in threads:
+                    t.join()
             if errors:
                 raise RuntimeError(f"RX capture failed: {errors}")
+            jumps = {label: estimate_jump(sub/(label+".raw"), args.rate_msps*1e6,
+                                          offset, args.tx_mhz*1e6)
+                     for label in NODE_LABELS[1:1+len(rx_ports)]}
+            summary = dict(jumps["nodeB"], format="SAWAIZ_C3_TXRX_1", source="hardware",
+                           observers=jumps, dwell_quality=dwell, pilot_offset_hz=offset, dwell_us=args.dwell_us)
+            summary["ok"] = dwell["ok"] and all(x.get("ok") and not x.get("clipped")
+                                and x.get("gap_duration_us",0) >= args.dwell_us-5
+                                and min(x["pre_samples"],x["post_samples"]) >= 80*args.rate_msps
+                                and min(x["pre_snr_db"],x["post_snr_db"]) >= 12
+                                for x in jumps.values())
+            if summary["ok"]:
+                phase_trials.append([x["delta_phase_deg"] for x in jumps.values()])
+            (sub/"txrx_observer.json").write_text(json.dumps(summary, indent=2))
             report = render_mod.render([sub], export_viewers=(rep == args.repeat))
             print(f"Round {rep} dashboard -> {sub / 'dashboard.png'} pass={report.get('acceptance_pass')}")
+        if args.repeat > 1:
+            stability=dict(rounds=args.repeat,usable=len(phase_trials),observers={})
+            if phase_trials:
+                means=np.mean(np.exp(1j*np.deg2rad(phase_trials)),axis=0)
+                for port,mean in zip(rx_ports,means):
+                    stability['observers'][port]=dict(mean_deg=float(np.angle(mean,deg=True)),
+                        resultant=float(abs(mean)))
+            (out_dir/'txrx_stability.json').write_text(json.dumps(stability,indent=2))
         return
 
     round_reports = []
