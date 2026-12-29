@@ -35,6 +35,14 @@ The 256 and 512 MHz simulations found broad fields and substantial off-target pe
 
 Open the downloaded HTML locally to rotate the array, move the three slices or change phase. At 2.437 GHz the reconstruction uses both complex H/V components at 255 simulated receivers, an empty baseline and an approximate torso envelope. It estimates the field in the surrounding air. The blank center excludes the tissue interior, where this model is invalid.
 
+### Blender cutaways
+
+![Oblique 3D wavefronts around a cutaway thorax and the 255 receivers](results/tomography/phase_ring/reconstruction/cutaway_2_124V.png)
+
+The translucent red and blue surfaces show opposite signs of the reconstructed field at one phase. The yellow ring marks the transmitter. The anatomy comes from the supplied phantom. [All four views and rendering details](results/tomography/phase_ring/reconstruction/README.md#blender-cutaways) · [Editable Blender scene](results/tomography/phase_ring/reconstruction/oblique.blend)
+
+### Validation against the forward simulation
+
 ![Three reconstructed exterior fields and the independent openEMS check](results/tomography/phase_ring/reconstruction/comparison.png)
 
 Holding out 51 receivers per transmitter gave **12.7–16.4% complex total-field error**, compared with 27.7–39.0% for the direct source alone. The most visible mismatch is in the deep shadow behind the torso for TX 124 V. The organ outlines in the forward examples below come from the known phantom.

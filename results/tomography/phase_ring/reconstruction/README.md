@@ -6,6 +6,28 @@ Download the HTML and open it locally. Drag to orbit. Toggle any of the three or
 
 ![Three 3D estimates and one independent slice comparison](comparison.png)
 
+## Blender cutaways
+
+[Editable oblique scene](oblique.blend) · [Blender generator](../../../../blender/receiver_cutaway.py)
+
+| Empty reference, TX 128 H | Loaded, TX 128 H |
+|---|---|
+| ![Empty](cutaway_0_128H.png) | ![Side](cutaway_1_128H.png) |
+| **Oblique, TX 124 V** | **Elevated, TX 216 H** |
+| ![Oblique](cutaway_2_124V.png) | ![Elevated](cutaway_3_216H.png) |
+
+The red and blue translucent surfaces are the +0.52 and −0.52 levels of the real field component along the drive at one phase, normalized by that case’s empty H/V receiver RMS. A marching tetrahedra extraction uses the full 3D grid and skips cells touching excluded regions. The camera-side upper portion of the surfaces is removed to expose the phantom. The front support rails are omitted and foreground detector markers reduced in size. All 255 receiver positions and the yellow TX marker use the snapped simulation coordinates. Dot color in Blender marks role only.
+
+The cutaway anatomy comes from selected input material boundaries of the simplified openEMS torso. Its translucent skin and stepped internal shapes are illustrative and excluded from the field fit. The base and rails provide orientation. These surfaces show phase structure, not rays, power contours, tissue boundaries inferred from data or a time sequence.
+
+Rebuild from the repository root with Blender 5 and the committed datasets. The script uses macOS Arial and Arial Bold for labels. On other systems substitute local font paths. The editable scene is saved for case 2. Use the other case numbers to regenerate the remaining images.
+
+```sh
+for case_id in 0 1 2 3; do
+  blender -b --python-exit-code 1 -P blender/receiver_cutaway.py -- "$case_id"
+done
+```
+
 ## What enters the fit
 
 The calculation uses one frequency bin, 2.437 GHz, from the first 24 complete Chimera triplets. It uses TX 128 H, 124 V and 216 H and their empty references, with complex tangential H and vertical V electric-field components at 255 positions each. The four views include an empty run for TX 128 H. The air model uses the snapped array coordinates, source orientation and a rough exterior ellipse with 160 and 110 mm semi-axes. No internal tissue properties, insert data or openEMS field sections enter the fit.
