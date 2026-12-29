@@ -86,6 +86,7 @@ def check_patch():
     patch = PATCH.read_text()
     added = edited_files(patch)
     expected = {
+        "main/common/sawaiz_rotate.h": COMMON / "sawaiz_rotate.h",
         "main/common/sawaiz_fixture.h": COMMON / "sawaiz_fixture.h",
         "main/common/sawaiz_tx_bench_command.h": COMMON / "sawaiz_tx_bench_command.h",
         "main/common/sawaiz_iq_align.c": COMMON / "sawaiz_iq_align.c",
@@ -253,7 +254,7 @@ def check_simulation():
 def check_docs():
     note = NOTE.read_text()
     for phrase in (
-        "ESP-IDF C3 build and physical C3 captures are still outstanding",
+        "Both ESP-IDF C3 builds passed on Chimera. Physical C3 captures are still outstanding",
         "shared-reference estimate",
         "same true start",
         "Absolute epoch",

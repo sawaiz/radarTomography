@@ -1,6 +1,6 @@
 # SAWAIZ ESP32-C3 IQ phase/clock bench firmware
 
-Start with [three C3 receivers](TIMING.md#first-day-with-three-c3s). See the [direct IQ timing and trigger guide](TIMING.md) for the new C3 fixture, C5 receiver port, packet comparison and measured-data workflow.
+For one sender and two receivers on stock boards use the [C3 rotation guide](ROTATION.md). For RX-only checks start with [three C3 receivers](TIMING.md#first-day-with-three-c3s). See the [direct IQ timing and trigger guide](TIMING.md) for the new C3 fixture, C5 receiver port, packet comparison and measured-data workflow.
 
 This is the **first raw-I/Q timing experiment** for the C3 boards. It adds an
 optional diagnostic command to the open [ESP-SDR](https://github.com/ESPARGOS/esp-sdr)
@@ -10,7 +10,7 @@ words.
 
 **Status:** the portable estimator, command parser and capture client pass
 host tests, the two-device simulation runs, and the patch applies cleanly to ESP-SDR commit
-`18edfec1d3ca0477a99aaf9c7a4158bb55ee7b0b`. **Target compilation is pending on Chimera. Physical captures are outstanding.** See [A18](../../docs/hex64/A18-c3-iq-alignment-firmware.md)
+`18edfec1d3ca0477a99aaf9c7a4158bb55ee7b0b`. **All four target images built on Chimera with ESP-IDF 6.2. Physical captures are outstanding.** See [A18](../../docs/hex64/A18-c3-iq-alignment-firmware.md)
 for the model, evidence and unresolved timing-epoch question.
 
 ## Files
@@ -38,6 +38,7 @@ different files and a different diagnostics path.
 git clone https://github.com/ESPARGOS/esp-sdr.git ~/esp-sdr
 cd ~/esp-sdr
 git checkout 18edfec1d3ca0477a99aaf9c7a4158bb55ee7b0b
+git submodule update --init --recursive -- components/esp-dsp
 git apply --check /path/to/repo/firmware/c3_iq_align/esp-sdr-c3-iqalign.patch
 git apply /path/to/repo/firmware/c3_iq_align/esp-sdr-c3-iqalign.patch
 ```

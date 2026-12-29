@@ -3,7 +3,7 @@
 **Date:** 27 December 2026  
 **Decision:** the first raw-I/Q timing bench targets the **ESP32-C3**, using the open ESP-SDR C3 receive path. The selected A16 C5 geometry/MCU and the unresolved C5 calibration provision do not change.
 
-**Status:** the portable estimator, `IQALIGN` command parser, raw capture tool and two-node host simulation exist and pass host tests. The optional ESP-SDR patch applies cleanly to commit `18edfec1d3ca0477a99aaf9c7a4158bb55ee7b0b`; the relevant upstream C3 command, burst-command, capture-packing and `CAPPHASE` host tests pass with the option off by default. **An ESP-IDF C3 build and physical C3 captures are still outstanding.**
+**Status:** the portable estimator, `IQALIGN` command parser, raw capture tool and two-node host simulation exist and pass host tests. The optional ESP-SDR patch applies cleanly to commit `18edfec1d3ca0477a99aaf9c7a4158bb55ee7b0b`; the relevant upstream C3 command, burst-command, capture-packing and `CAPPHASE` host tests pass with the option off by default. **Both ESP-IDF C3 builds passed on Chimera. Physical C3 captures are still outstanding.**
 
 The implementation is in [firmware/c3_iq_align](../../firmware/c3_iq_align/README.md), with simulation results in [summary.json](../../results/c3_iq_align/summary.json) and the validation plot below.
 

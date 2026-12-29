@@ -7,13 +7,17 @@ The [A16](docs/hex64/A16-ideal-c5-unit.md) single-carrier and [A19](docs/hex64/A
 
 ## First test with three ESP32-C3 boards
 
-**Start with three receive-only boards.** Label them A, B and C. The [three-board bring-up guide](firmware/c3_iq_align/TIMING.md#first-day-with-three-c3s) covers building, flashing, identifying each board and checking nine captures. No signal generator, shared trigger or transmitting firmware is needed for the USB check.
+Use the same **c3-rotate** firmware on all three stock USB-C boards. Each has one fixed chip antenna. The [rotation guide](firmware/c3_iq_align/ROTATION.md) covers building, flashing and collecting six directed links per round. A transmits while B and C capture raw IQ, then B and C take their turns. No switch, external access point or trigger wire is required by this design.
 
-1. Flash the same C3 RX image to all three boards and connect them with data cables.
-2. Run `three_c3.py` with the three ports in A/B/C order. Save the identity map to detect swapped USB ports next time.
-3. For timing measurements, give the receivers the same broadband event and use the three-event reference correction. Reserve the dedicated TX build for an attenuated shielded fixture.
+The host estimates local packet timing, frequency offset, phase and amplitude directly from IQ. The boards restart between roles. Independent clocks and oscillator phases prevent interpreting the measured lag as distance or combining phases across turns without calibration. For USB diagnostics only, use the separate [receive-only image and three-board check](firmware/c3_iq_align/TIMING.md#first-day-with-three-c3s).
 
-**Verification on 29 December 2026.** The host tests include both C3 command roles and a simulated three-board serial session. Target compilation is queued on Chimera behind the ESP-IDF installation. The physical captures have not been run. A20 remains C5-only.
+**Verification on 29 December 2026.** Chimera built the C3 rotation, C3 receiver, C3 shielded fixture source and C5 receiver images. All four passed checksum checks. The simulated rotation passed. The physical captures have not been run. A20 remains C5-only.
+
+## Eight-level reconstruction
+
+[Explore the 32 × 8 simulation and fixed-antenna comparisons](results/tomography/overnight/README.md). Including paths between levels reduced prediction error by 28% in the dual-polarization model. The reconstruction shows broad attenuation structure, with weak agreement inside the phantom. A single fixed antenna per node is a separate simulation case. Three physical boards will test repeatability and contrast.
+
+![Three orthogonal slices of the eight-level inversion](results/tomography/overnight/density.png)
 
 ## Direct IQ timing and Chimera tests
 
@@ -195,7 +199,7 @@ The two-node host simulation uses the compiled C estimator at 80, 40 and 16 MS/s
 
 | PSF | Baseline scalar horizontal FWHM **33.1 mm at 2.4 GHz / 13.9 mm at 5.8 GHz**; vertical resolution undefined for one ring. A19's 16 × 8/32 × 8 free-space two-point test splits at 57→55 mm (2.44 GHz) and 28→24 mm (5.8 GHz); larger ring did not improve torso/arm interior recovery |
 | Raw I/Q and phase | ESP-SDR reports C5 receive I/Q up to **80 MS/s** through an undocumented capture engine; ZSDR reports bounded TX replay. Phase-kit RX→TX→RX is host-tested only. No TX→RX→TX bench result, coherent multi-node TX or picosecond-accuracy claim. See [A17](docs/hex64/A17-ringlab-iq-software-backlog.md) |
-| C3 IQ timing firmware | Optional ESP-SDR C3 `IQALIGN` command plus host simulator at 80/40/16 MS/s. Host tests and a 12-trial simulation pass; **ESP-IDF target build and hardware validation outstanding**. See [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) |
+| C3 IQ timing firmware | Optional ESP-SDR C3 `IQALIGN` command plus host simulator at 80/40/16 MS/s. Host tests and a 12-trial simulation pass; **ESP-IDF builds passed, hardware validation outstanding**. See [A18](docs/hex64/A18-c3-iq-alignment-firmware.md) |
 | Isolated tile pattern | Two-carrier working tile in openEMS: 2.44 GHz ring peak inward, **8.51 dBi**, rear −7.95 dB, but only −35.05 dB final energy at the 25,000-step stop (preliminary); 5.80 GHz patch peak **48° off inward**, on-axis −10.54 dB, rear −8.12 dB, **6.56 dBi**. Ideal PEC, no housing/neighbours/target. See [A19](docs/hex64/A19-working-a16-and-fullbody.md) |
 | A16 tomography evidence | 16 × 8 and 32 × 8 **synthetic** torso/forearm studies: strong outline/transmission, weak interior (interior r .405 at 16 × 8, .393 at 32 × 8) and **no reliable bone pair**. Native chest32: one low-band H transmitter plus empty reference converged; relative complex change **0.3067**. High-band native timing run invalid; full 256-column native sweep not run |
 | Full-body 64 × 32 | **Planning only:** 2,048 nodes, 4,096 ports, **1,372.413 mm** outer housing diameter, **1,803.296 mm** outer height, 12-tone ordered data 1.61 GB per array. The separate 512-port study uses a synthetic full-height body. See [A19](docs/hex64/A19-working-a16-and-fullbody.md) |

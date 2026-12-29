@@ -1,0 +1,163 @@
+"""Rotate three USB C3s through one ESP-NOW sender and two raw IQ observers."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+from contextlib import ExitStack
+import json
+from pathlib import Path
+import re
+import secrets
+import time
+import serial
+from burst_wire import read_burst
+from rotate_iq import N, estimate, compare, payload_match
+
+LABELS = 'ABC'
+
+
+def command(dev, line):
+    dev.write((line+'\n').encode('ascii'))
+    return dev.readline().decode('ascii',errors='replace').strip()
+
+
+def connect(stack, port, baud, expected):
+    deadline=time.monotonic()+12
+    dev=serial.Serial(port=None, baudrate=baud, timeout=.45, write_timeout=2)
+    dev.dtr=dev.rts=False
+    dev.port=port
+    stack.callback(dev.close)
+    while time.monotonic()<deadline:
+        try:
+            if not dev.is_open:
+                dev.open()
+            dev.reset_input_buffer()
+            response=command(dev,'ROTATE?')
+            match=re.fullmatch(r'ROTATE 1 ((?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}) (READY|RESET)',response)
+            if match:
+                uid=match[1].lower()
+                if expected and uid!=expected:
+                    raise ValueError(f'{port} board changed')
+                if match[2]=='READY':
+                    dev.timeout=6
+                    return dev,uid
+                command(dev,'ROTATE RESET')
+                dev.close()
+                time.sleep(1)
+            elif response.startswith('ERR'):
+                raise ValueError(f'{port} needs c3-rotate firmware')
+        except serial.SerialException:
+            dev.close()
+        time.sleep(.15)
+    raise TimeoutError(f'{port}: no rotation handshake')
+
+
+def read_capture(dev,token):
+    fields=dev.readline().split()
+    if len(fields)!=4 or fields[:2]!=[b'PILOT',token.encode()]:
+        raise ValueError(f'pilot header {fields!r}')
+    raw,meta=read_burst(dev,N,'CAP')
+    meta.update(marker_us=int(fields[2]), adc_start_us=int(fields[3]))
+    return raw,meta
+
+
+def slot(devices, ids, tx, gain, directory):
+    token=f'{1+secrets.randbelow(0xffffffff):08x}'
+    rx=[k for k in LABELS if k!=tx]
+    report=dict(tx=tx,rx=rx,token=token,captures={},ok=False)
+    directory.mkdir()
+    try:
+        for k in rx:
+            response=command(devices[k],f'ROTATE RX {token} {ids[tx]} {gain}')
+            if response!='ARMED':
+                raise ValueError(f'{k} failed to arm: {response}')
+        response=command(devices[tx],f'ROTATE TX {token}')
+        if response!='SENT '+token:
+            raise ValueError(f'{tx} send failed: {response}')
+        raw=[]
+        # Drain both USB streams immediately. Preserve a good single capture
+        # even if its partner timed out or failed CRC.
+        errors=[]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs={k:pool.submit(read_capture,devices[k],token) for k in rx}
+            for k,job in jobs.items():
+                try:
+                    words,meta=job.result()
+                except (ValueError,TimeoutError,serial.SerialException) as exc:
+                    errors.append(f'{k}: {exc}')
+                    continue
+                words.tofile(directory/(k+'.raw'))
+                report['captures'][k]=meta
+                raw.append(words)
+        if errors:
+            raise ValueError('; '.join(errors))
+        fits=[]
+        for k,words in zip(rx,raw):
+            fit=estimate(words)
+            report['captures'][k].update(fit)
+            fits.append(fit)
+        report['payload_match']=payload_match(raw,fits)
+        if report['payload_match']<.35:
+            raise ValueError('low shared-payload correlation')
+        report.update(ok=True,second_minus_first=compare(*fits))
+    except (ValueError,TimeoutError,serial.SerialException) as exc:
+        report['error']=str(exc)
+    finally:
+        (directory/'slot.json').write_text(json.dumps(report,indent=2,allow_nan=False))
+    return report
+
+
+def repeatability(results):
+    stats={}
+    for tx in LABELS:
+        rows=[s['second_minus_first'] for s in results if s['ok'] and s['tx']==tx]
+        if len(rows)<2:
+            continue
+        phases=np.deg2rad([r['phase_deg'] for r in rows])
+        stats[tx]=dict(count=len(rows), phase_concentration=abs(np.exp(1j*phases).mean()),
+                       local_lag_sd_ns=np.std([r['local_lag_ns'] for r in rows],ddof=1),
+                       amplitude_sd_db=np.std([r['amplitude_db'] for r in rows],ddof=1))
+    return stats
+
+
+def run(ports, baud, gain, rounds, output):
+    if len(set(ports))!=3 or not 0<=gain<=79 or rounds<1:
+        raise ValueError('require three distinct ports, gain 0..79 and positive rounds')
+    output.mkdir(parents=True,exist_ok=False)
+    ids={}
+    results=[]
+    for i in range(rounds):
+        for tx in LABELS:
+            with ExitStack() as stack:
+                devices={}
+                for k,port in zip(LABELS,ports):
+                    devices[k],ids[k]=connect(stack,port,baud,ids.get(k))
+                if len(set(ids.values()))!=3:
+                    raise ValueError('duplicate C3 identity')
+                try:
+                    result=slot(devices,ids,tx,gain,output/f'{i:03d}-{tx}')
+                    results.append(result)
+                    print(i,tx,json.dumps(result.get('second_minus_first',result.get('error'))),flush=True)
+                    summary=dict(boards=ids,center_mhz=2412,rate_msps=16,gain=gain,slots=results,
+                                 repeatability=repeatability(results),
+                                 complete=len(results)==rounds*3,valid=sum(s['ok'] for s in results))
+                    (output/'session.json').write_text(json.dumps(summary,indent=2,allow_nan=False))
+                finally:
+                    # After direct PHY access the next role must boot cleanly.
+                    for dev in devices.values():
+                        try:
+                            dev.write(b'ROTATE RESET\n')
+                        except serial.SerialException:
+                            pass
+            time.sleep(1.3)
+    return all(s['ok'] for s in results)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--ports',nargs=3,required=True)
+    p.add_argument('--baud',type=int,default=2000000)
+    p.add_argument('--gain',type=int,default=42)
+    p.add_argument('--rounds',type=int,default=1)
+    p.add_argument('--output',type=Path,required=True)
+    args=p.parse_args()
+    raise SystemExit(0 if run(**vars(args)) else 1)

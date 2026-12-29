@@ -1,6 +1,8 @@
 # Timing from direct IQ
 
-Use **two receivers and one shared broadband source** for the first timing experiment. Split the same event into a reference channel and a test channel. Change one known delay in the test path. Keep the CW test separate for carrier-phase stability.
+For rotating transmission on chip-antenna boards use the [single-image rotation test](ROTATION.md). The following RX-only and fixture instructions use different images.
+
+For a later cabled fixture, use **two receivers and one shared broadband source** for the first timing experiment. Split the same event into a reference channel and a test channel. Change one known delay in the test path. Keep the CW test separate for carrier-phase stability.
 
 The bench build is experimental. The GPIO markers are polled software timestamps in local microseconds. The delay estimator works on ADC samples. Neither the GPIO markers nor the USB arrivals establish a shared time epoch. No board measurements have qualified this code.
 
@@ -32,9 +34,20 @@ The check uses pyserial and NumPy. It queries `BENCH?` for each board's eFuse MA
 
 Expect one PASS per board. At 16, 40 and 80 MS/s the tool checks 16,380 raw words, CRC, changing I and Q, no clipping and stable gain bits. These are requested sample rates. Timing accuracy needs an independent source. Lower gain if clipped. A timeout or ERR command warrants checking the flashed role, data cable, port and patch revision. After a clean pass, compare A/B/C with the same pilot. Then use broadband timing below.
 
+### Single chip antenna test
+
+These three USB-C boards each have one fixed RF path. Use RX on all three. No switch GPIO, H/V selection, antenna connector or shared clock is assumed. On 29 December Chimera built all three firmware roles with ESP-IDF 6.2. The fixture-only build drops the unused spectrum display buffers to stay below the protected IQ region. RX retains spectrum support.
+
+After the USB checks, use a stationary Wi-Fi access point on a fixed 2.4 GHz channel with repeatable traffic. Place A as an unobstructed reference, B across the test object from the AP and C beside the AP looking toward the object. Leave enough separation to avoid clipping. Photograph the setup and record board orientation, positions, channel, gain, cable routing and hub. Keep hands away during captures.
+
+1. Record repeated empty, object and empty-again blocks. Use the same gain and capture settings throughout. Verify that each block contains traffic and reject clipped or empty records.
+2. Compare median burst power per board against its own empty baseline. Check reference drift and empty-to-empty spread before attributing a change to the object. C measures direct leakage plus multipath. Treat its response as a change in the combined field.
+3. Swap B and C, repeat their empty calibrations and check whether the effect follows position. A separate 90° rotation test needs a fresh baseline. Board rotation also moves the ground plane and USB cable.
+4. USB-only captures are asynchronous. Do not subtract complex fields between boards or claim phase-stepped interference. A timing experiment needs the same identifiable event in overlapping captures and clock/phase correction. Three fixed receivers alone cannot reproduce the simulated ring volume.
+
 ### Private bench build outputs
 
-[build_bench.sh](build_bench.sh) runs inside the patched ESP-SDR checkout with ESP-IDF exported. It writes a new directory with a status file, logs, SHA256SUMS and one merged image per successful role. It never flashes a board. Check status.txt and run `shasum -a 256 -c SHA256SUMS` in the output directory. Use only c3-rx.bin for the first three boards. The merged C3 image includes the bootloader and partition table at the offsets chosen by IDF.
+[build_bench.sh](build_bench.sh) runs inside the patched ESP-SDR checkout with ESP-IDF exported. It writes a new directory with a status file, logs, SHA256SUMS and one merged image per successful role. It never flashes a board. Check status.txt and run `shasum -a 256 -c SHA256SUMS` in the output directory. Use c3-rx.bin for the receive-only test and c3-rotate.bin for rotation. The merged C3 image includes the bootloader and partition table at the offsets chosen by IDF.
 
 On Chimera, WSL setup logs are in `~/ringbench1229/{idf,finish}.log`. The Windows output root is `C:/Users/sawaiz/radarTomography/bench1229/firmware`. After setup, latest.txt points to the run directory. A missing file means no build has started or setup failed. Check individual build logs before accepting a role. Keep experimental images off the public release path.
 
