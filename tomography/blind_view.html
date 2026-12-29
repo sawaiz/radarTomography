@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RingLab | Blind 3D</title>
+<style>
+*{box-sizing:border-box}body{background:#081420;color:#ecf4fb;font:16px/1.5 system-ui;margin:3% auto;width:94%;max-width:1170px}small,p{color:#afc8dc}h1{font-size:clamp(23px,4vw,36px);margin:.25rem 0}h2{font-size:16px;margin:6px 0}label{font-size:14px;color:#b9d8ee}select,button{color:#f5fcff;background:#163047;border:1px solid #365065;padding:9px;border-radius:6px;display:block;font:inherit}header,section{display:flex;gap:14px;flex-wrap:wrap;align-items:end}main{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin:18px 0}article{background:#0f2234;padding:15px;border-radius:10px}canvas{background:#04101b;width:100%;display:block;margin:12px 0;border-radius:6px;touch-action:none}input{accent-color:#62dfcc;vertical-align:middle;max-width:100%}strong{color:#6de7cc}button{cursor:pointer}#rot{cursor:grab}#range{width:100%}@media(max-width:720px){main{grid-template-columns:1fr}}
+</style>
+<small>RINGLAB &nbsp; / &nbsp; 100 RADIOS &nbsp; / &nbsp; 3 CM VOXELS</small>
+<h1>Where did the RF measurements put the body?</h1>
+<p>Drag the volume to rotate. Scrub the slice to look for gaps between returns. Each volume uses its own peak as the brightness reference.</p>
+<header>
+<label>Geometry<select id="layout"><option value="cyl">Cylinder</option><option value="flat">Flat panel</option><option value="angled">Two angled panels</option><option value="curved">Curved panel</option><option value="door">Doorway</option></select></label>
+<label id="cz">Cylinder scene<select id="trial"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label>
+<label id="cm">Cylinder data<select id="method"><option value="2">Transmission loss</option><option value="1">Reflections</option><option value="0">Local pairs</option><option value="3">Equal blend</option><option value="4">Ground truth</option></select></label>
+<label id="pz">Scene for scoring<select id="target"><option>1</option><option selected>2</option><option>3</option><option>5</option><option>10</option><option>20</option></select></label>
+<label id="pm">Panel data<select id="type"><option value="1">Grouped power</option><option value="2">Coherent power</option></select></label>
+</header>
+<main><article><h2>Rotating maximum intensity view</h2><canvas id="rot" width="580" height="570"></canvas>
+<section><button id="front">Front</button><button id="side">Side</button><button id="top">Top</button><label>Floor <strong id="floor"></strong><input type="range" id="cut" min="3" max="28" value="12"></label></section></article>
+<article><h2>Cross-section &nbsp; <strong id="pos"></strong></h2><canvas id="slice" width="460" height="490"></canvas><label>Slice orientation<select id="axis"><option value="2">Depth • front view</option><option value="1">Height • top view</option><option value="0">Width • side view</option></select></label><input type="range" id="range" min="0" aria-label="Slice index"></article></main>
+<strong id="status"></strong>
+<p>Panels show the first trial of the nine-channel blind search. A return at a different distance from the selected scene can be a range ambiguity. The cylinder uses an independent attenuation model inside a known bore. Its origin is the scanner centre. All measurements are synthetic. The front and side views project the brightest response along each sightline.</p>
+<script>
+const vols=VOLUMES, $=id=>document.getElementById(id);
+let v,d,center,az=.35,el=.08;
+const palette=[[4,16,27],[20,42,89],[97,36,126],[196,54,88],[245,118,49],[253,206,89],[255,253,220]];
+function paint(id,slicing){
+ const c=$(id),ctx=c.getContext('2d'),w=c.width,h=c.height,im=ctx.createImageData(w,h),pix=new Uint8Array(w*h);
+ const axis=+$('axis').value,at=+$('range').value,floor=+$('cut').value;
+ let z0=slicing&&axis===2?at:0,z1=slicing&&axis===2?at+1:d[2], y0=slicing&&axis===1?at:0,y1=slicing&&axis===1?at+1:d[1],x0=slicing&&axis===0?at:0,x1=slicing&&axis===0?at+1:d[0];
+ let ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el),step=.90*h/(slicing&&axis===1?Math.max(d[0]*h/w,d[2]):Math.max(...d)),r=Math.ceil(step*.55);
+ for(let z=z0;z<z1;z++)for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+  const a=v[(z*d[1]+y)*d[0]+x];if(a<255-floor*8.5)continue;
+  const X=x-(d[0]-1)/2,Y=y-(d[1]-1)/2,Z=z-(d[2]-1)/2;
+  const u=slicing?(axis===0?Z:X):ca*X+sa*Z,b=slicing?(axis===1?Z:Y):ce*Y+se*(ca*Z-sa*X);
+  const i=Math.round(w/2+step*u),j=Math.round(h/2-step*b);
+  for(let yy=Math.max(0,j-r);yy<Math.min(h,j+r);yy++)for(let xx=Math.max(0,i-r);xx<Math.min(w,i+r);xx++){
+   const k=yy*w+xx;if(pix[k]<a)pix[k]=a;
+  }
+ }
+ for(let i=0;i<pix.length;i++){
+  const val=Math.max(0,6*(1-(255-pix[i])/8.5/floor)),k=Math.min(5,Math.floor(val)),f=val-k;
+  for(let l=0;l<3;l++)im.data[4*i+l]=palette[k][l]*(1-f)+palette[k+1][l]*f;
+  im.data[4*i+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+}
+function slice(){let axis=+$('axis').value;$('pos').textContent=((axis===2?center:0)+.03*(+$('range').value-(d[axis]-1)/2)).toFixed(3)+' m';paint('slice',true)}
+function axis(){let m=d[+$('axis').value]-1;$('range').max=m;$('range').value=m/2;slice()}
+function draw(){$('floor').textContent='−'+$('cut').value+' dB';paint('rot',false);slice()}
+function load(){
+ const n=$('layout').value,cyl=n==='cyl';
+ for(const id of ['cz','cm'])$(id).hidden=!cyl;for(const id of ['pz','pm'])$(id).hidden=cyl;
+ const key=cyl?'cyl_'+$('trial').value+'_'+$('method').value:n+'_'+$('target').value+'_'+$('type').value;
+ const [mid,dims,s]=vols[key];center=mid;d=dims.slice().reverse();v=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ $('status').textContent=cyl?'Cylinder • 1.31 m clear diameter • 1.73 m vertical antenna span':'True scene '+$('target').value+' m • blind search selected '+center.toFixed(3)+' m • fine volume spans ±36 cm';
+ axis();draw()
+}
+for(const id of ['layout','trial','target','type','method'])$(id).onchange=load;
+$('axis').onchange=axis;$('range').oninput=slice;$('cut').oninput=draw;
+for(const [id,a,e] of [['front',0,0],['side',Math.PI/2,0],['top',0,Math.PI/2]])$(id).onclick=()=>{az=a;el=e;paint('rot',false)};
+let drag=null;$('rot').onpointerdown=e=>{drag=[e.clientX,e.clientY,az,el];$('rot').setPointerCapture(e.pointerId)};
+$('rot').onpointermove=e=>{if(drag){az=drag[2]+.012*(e.clientX-drag[0]);el=drag[3]+.012*(e.clientY-drag[1]);paint('rot',false)}};
+$('rot').onlostpointercapture=()=>drag=null;load()
+</script></html>

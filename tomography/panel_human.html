@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel radar | Human reconstructions</title>
+<style>body{background:#081527;color:#ebf4ff;font:16px/1.55 system-ui;margin:4% auto;width:94%;max-width:1350px}p,small{color:#b0c9de}select{display:block;padding:10px;background:#173556;color:white;border:1px solid #456076;font:inherit;border-radius:6px}header{display:flex;flex-wrap:wrap;gap:20px}main{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:26px 0}article{background:#122842;padding:10px;text-align:center;border-radius:8px}img{width:100%;display:block;margin:8px 0}strong{color:#62dfcc} @media(max-width:900px){main{grid-template-columns:repeat(3,1fr)}}@media(max-width:550px){main{grid-template-columns:repeat(2,1fr)}}</style>
+<h1>Human reconstruction across five radar bands</h1>
+<p>Static 1.77 m phantom • same panel footprint • 15 dBm sequential transmission • 1 ms total illumination</p>
+<header><label>Panel<select id="panel"><option value="10">100 sites</option><option value="20">400 sites at 2 m</option></select></label>
+<label>Distance<select id="distance"><option>1</option><option selected>2</option><option>3</option><option>5</option><option>10</option><option>20</option></select></label>
+<label>Calibration and noise<select id="mode"><option value="clean">Ideal</option><option value="thermal">Thermal only</option><option value="phase1">1° + noise</option><option value="phase5">5° + noise</option><option value="phase10">10° + noise</option><option value="phase30">30° + noise</option><option value="leak">Leakage + noise</option><option selected value="combined">10° + leakage + noise</option><option value="better">10° + 20 dB less leakage + noise</option><option value="worse">10° + 20 dB more leakage + noise</option></select></label></header>
+<main id="grid"></main>
+<p>Brighter pixels show stronger focused returns. Each image spans 1.50 × 2.17 m at the known depth and uses its own 20 dB display scale. Brightness cannot be compared across panels. Width refers to the central horizontal point response before display smoothing.</p>
+<p>The first trial is shown. Silhouette AUC compares brightness inside and outside the target across trials, with 0.50 indicating chance. ± shows sample standard deviation. High AUC can still represent a blurred blob. Contrast compares average power inside and outside. All images use 2 cm RMS smoothing. This is a single-frequency simulation without room clutter or clipping.</p>
+<script>
+const pics=PICTURE_DATA,stats=STATS_DATA;
+const pick=id=>document.getElementById(id);
+function draw(){
+ const n=pick('panel').value,d=pick('distance');d.disabled=n==='20';if(d.disabled)d.value='2';
+ const image=k=>'<img alt="Radar view '+k+'" src="data:image/png;base64,'+pics[k]+'">';
+ let h='<article>Target'+image('target')+'<small>Projected outline</small></article>';
+ for(const f of [2.437,5.18,12,24,60]){
+ const k=[n,d.value,f,pick('mode').value].join('_'),[w,a,s,c]=stats[k];
+ h+='<article>'+f+' GHz'+image(k)+'<strong>'+w.toFixed(1)+' cm width</strong><br><small>AUC '+a.toFixed(2)+' ± '+s.toFixed(2)+'<br>'+c.toFixed(1)+' dB contrast</small></article>'}
+ pick('grid').innerHTML=h
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=draw);draw()
+</script></html>

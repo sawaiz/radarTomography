@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RingLab • 32-ring cylinder</title>
+<style>body{background:#081624;color:#e9f3ff;font:16px/1.5 system-ui;margin:3% auto;width:94%;max-width:1150px}p,small{color:#bdd3e8}strong{color:#6be1d4}h1{font-size:clamp(24px,3vw,34px)}h2{font-size:16px;margin:4px 0}section{display:flex;gap:14px;flex-wrap:wrap;align-items:end}main{display:grid;grid-template-columns:2fr 3fr;gap:15px;margin:18px 0}article{background:#102b40;border-radius:12px;padding:14px}canvas{width:100%;display:block;image-rendering:pixelated;background:#020912;margin:10px 0}select,button{display:block;padding:10px;color:white;background:#18405b;border:1px solid #446781;border-radius:6px;font:inherit}input{accent-color:#64d3c4;max-width:100%}#z{width:100%}#body{touch-action:none;cursor:grab}button{cursor:pointer}@media(max-width:720px){main{grid-template-columns:1fr}#body{max-height:55vh;object-fit:contain}}</style>
+<small>RINGLAB &nbsp; / &nbsp; SYNTHETIC FULL-BODY PHANTOM</small><h1>32 rings around a 1.31 m bore</h1>
+<section><label>Antenna sites per ring<select id="count"><option>64</option><option>32</option></select></label>
+<label>Reconstruction<select id="mode"><option value="joint">Weighted fusion</option><option value="transmission">Transmission only • 3D rays</option><option value="reflection">Reflection only • wave slices</option><option value="wave_shadow">Transmission only • wave slices</option><option value="blend">Equal blend</option><option value="truth">Anatomy input • permittivity</option></select></label><button id="front">Front</button><button id="side">Side</button></section>
+<main><article><h2>Drag to rotate the projection</h2><canvas id="body" width="390" height="576"></canvas><label>Rotation <input id="angle" type="range" min="-180" max="180" value="0"></label></article>
+<article><h2>Ring <strong id="which"></strong> • reconstructed cross-section</h2><canvas id="slice" width="111" height="47"></canvas><input id="z" type="range" min="0" max="31" value="22" aria-label="Height">
+<section><button id="head">Head</button><button id="chest">Chest</button><button id="abdomen">Abdomen</button><button id="legs">Thighs</button></section>
+<h2>Known phantom • for comparison only</h2><canvas id="truth" width="111" height="47"></canvas>
+<small>Anterior at top. The reference shows relative permittivity at 2.437 GHz on a 0–65 scale. Reconstructed brightness is normalized separately for each method. A bright return is not an identified tissue.</small></article></main>
+<p>Grid spacing is 10 mm across the displayed slices and 55.8 mm vertically. The transmission solver uses a 20 mm working grid. Wave slices include scattering within each ring. Inter-ring rays approximate propagation by attenuation. Neither establishes clinical imaging performance.</p>
+<script>
+const data=RINGDATA, $=id=>document.getElementById(id),pal=[[3,10,22],[35,28,86],[118,38,118],[204,62,73],[255,174,55],[255,252,208]];
+const colors=Array.from({length:256},(_,i)=>{const a=i*5/255,k=Math.min(Math.floor(a),4);return pal[k].map((x,j)=>x+(a-k)*(pal[k+1][j]-x))});
+function draw(id,p){
+ const c=$(id),ctx=c.getContext('2d'),im=ctx.createImageData(c.width,c.height);
+ p.forEach((a,i)=>{im.data.set(colors[a],4*i);im.data[4*i+3]=255});ctx.putImageData(im,0,0)
+}
+function volume(key){return Uint8Array.from(atob(data[$('count').value+'_'+key]),s=>s.charCodeAt(0))}
+let v,truth=volume('truth')
+function render(){
+ const t=+$('z').value,ang=+$('angle').value*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang);
+ $('which').textContent=(t+1)+'  /  '+Math.round((t-15.5)*55.772)+' mm';
+ const a=new Uint8Array(390*576),p=new Uint8Array(111*47),b=p.slice();
+ for(let z=0;z<32;z++)for(let y=0;y<47;y++)for(let x=0;x<111;x++){
+   const i=(z*47+y)*111+x,h=Math.round(195+3.2*((x-55)*c+(y-23)*s));
+   if(z===t){p[(46-y)*111+x]=v[i];b[(46-y)*111+x]=truth[i]}
+   const j=(31-z)*18*390+h;
+   for(let l=-2;l<2;l++)a[j+l]=Math.max(a[j+l],v[i])
+ }
+ for(let j=0;j<32;j++)for(let l=1;l<18;l++)a.copyWithin((18*j+l)*390,j*18*390,j*18*390+390);
+ draw('slice',p);draw('truth',b);draw('body',a)
+ const ctx=$('body').getContext('2d');ctx.fillStyle='#63ffde';ctx.fillRect(0,(31-t)*18+9,390,1)
+}
+function load(){v=volume($('mode').value);render()}
+$('mode').onchange=$('count').onchange=load;$('z').oninput=$('angle').oninput=render;
+for(const [id,z] of [['head',29],['chest',22],['abdomen',18],['legs',9]])$(id).onclick=()=>{$('z').value=z;render()};
+for(const [id,a] of [['front',0],['side',90]])$(id).onclick=()=>{$('angle').value=a;render()};
+let start;$('body').onpointerdown=e=>{start=[e.clientX,+$('angle').value];$('body').setPointerCapture(e.pointerId)};
+$('body').onpointermove=e=>{if(start){$('angle').value=(start[1]+e.clientX-start[0]+540)%360-180;render()}};
+$('body').onlostpointercapture=()=>start=null;load()
+</script></html>

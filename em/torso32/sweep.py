@@ -26,7 +26,7 @@ def grid(a,limit,dx,air):
     g=np.array(g)
     return np.r_[-g[:0:-1],g]
 
-def setup(path,band,tx,pol,empty,limit):
+def setup(path,band,tx,pol,empty,limit,insert=False):
     lo=band=='low'
     f=2.44e9 if lo else 5.8e9
     width=.95e9 if lo else 1.50e9
@@ -43,7 +43,15 @@ def setup(path,band,tx,pol,empty,limit):
     props=tag(cs,'Properties')
     if not empty:
         from native import add_torso
-        add_torso(props,np.load(base/'materials.npz'),band)
+        material=np.load(base/'materials.npz')
+        add_torso(props,material,band)
+        if insert:
+            # 30 mm muscle-equivalent sphere inside the right-hand simulated lung.
+            eps,sigma=material[band][3]
+            obj=tag(props,'Material',Name='LungChange')
+            tag(obj,'Property',Epsilon=eps,Kappa=sigma)
+            sphere=tag(tag(obj,'Primitives'),'Sphere',Priority=25,Radius=15)
+            tag(sphere,'Center',X=79,Y=12,Z=0)
     for k,v in enumerate((H if pol=='H' else V)[tx]):
         if abs(v)<1e-7:continue
         vec=np.zeros(3);vec[k]=v
@@ -60,19 +68,21 @@ def setup(path,band,tx,pol,empty,limit):
     (path/'setup.json').write_text(json.dumps(info))
     print(info,flush=True)
     return snapped,info
-def solve(root,band,tx,pol,empty,steps):
-    path=root/(band+'_'+str(tx)+pol+('_empty' if empty else '_torso'))
+def solve(root,band,tx,pol,empty,steps,insert=False,wifi=False):
+    if insert and empty:raise ValueError('Insert requires torso')
+    path=root/(band+'_'+str(tx)+pol+('_empty' if empty else '_insert' if insert else '_torso'))
     result=path/'field.npz'
     if result.exists():return
     path.mkdir(parents=True,exist_ok=True)
     t=time.monotonic()
-    snapped,info=setup(path,band,tx,pol,empty,steps or (1700 if band=='low' else 3300))
+    snapped,info=setup(path,band,tx,pol,empty,steps or (1700 if band=='low' else 3300),insert)
     with open(path/'run.log','w') as log:
         subprocess.run(['openEMS','geometry.xml','--numThreads=4'],stdout=log,stderr=subprocess.STDOUT,cwd=path,check=True)
     simtime=time.monotonic()-t
     text=(path/'run.log').read_text(errors='replace')
     if 'unknown property' in text.lower() or 'error,' in text.lower() or 'unused primitive' in text.lower():raise RuntimeError(text[-2200:])
     f=np.linspace(2.4,2.48,5) if band=='low' else np.linspace(5.725,5.875,7)
+    if wifi:f=np.r_[2.4,2.407+.005*np.arange(1,12),2.48]
     ids=np.delete(np.arange(256),tx)
     samples=np.stack([np.loadtxt(path/f'e{i}',comments='%') for i in ids])
     assert samples.shape[2]==4 and np.isfinite(samples).all() and abs(samples[:,:,1:]).max()>0

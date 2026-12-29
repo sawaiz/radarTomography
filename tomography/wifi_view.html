@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wi-Fi panel comparison</title>
+<style>body{background:#071524;color:#e7f3ff;font:16px/1.55 system-ui;margin:3% auto;width:95%;max-width:1390px}h1{font-size:clamp(22px,3vw,36px);margin-bottom:4px}p,small{color:#b3cadf}small{display:block;font-size:13px}select{padding:10px;background:#14334d;color:white;border:1px solid #456076;font:inherit;border-radius:6px;display:block}header{display:flex;flex-wrap:wrap;gap:18px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin:24px 0}article{background:#11283f;padding:9px;text-align:center;border-radius:8px}img{width:100%;display:block;margin:9px 0}strong{color:#62dfcc}button{background:#3dd2bd;color:#071524;padding:10px 18px;border:0;border-radius:6px;align-self:end;cursor:pointer;font:inherit}article b{font-size:14px}section{margin:20px 0;display:flex;gap:16px;flex-wrap:wrap}</style>
+<h1>Wi-Fi radar • human reconstructions</h1>
+<p>100 sites &nbsp; / &nbsp; 15 dBm &nbsp; / &nbsp; 1 ms total illumination &nbsp; / &nbsp; 10° RMS per RF chain &nbsp; / &nbsp; residual direct coupling</p>
+<header>
+<label>Distance<select id="z"><option>1</option><option selected>2</option><option>3</option><option>5</option><option>10</option><option>20</option></select></label>
+<label>Compare<select id="compare"><option value="layout">Antenna layouts</option><option value="fusion">Frequency combinations</option><option value="range">Distances</option></select></label>
+<label id="layoutbox">Array<select id="layout"></select></label>
+<label id="modebox">Signal<select id="mode"></select></label>
+<button id="best">Show wider panel</button>
+</header>
+<main id="images"></main>
+<p id="info"></p>
+<p>Brighter pixels show higher focused power. Each view spans 1.50 × 2.17 m at the supplied depth. The first of five paired trials is shown, smoothed at 2 cm RMS and displayed over 20 dB per image. AUC is the chance that a pixel inside the silhouette is brighter than one outside it. ± indicates sample standard deviation. Contrast is the ratio of mean power inside and outside in dB.</p>
+<p>All four standard layouts span 612 × 502 mm between outermost phase centres. The two wider controls double both dimensions. Equal power fusion averages focused images after wavelength compensation. Coherent fusion sums complex fields and assumes cross-channel calibration. Simulated mismatch applies the isolated tile's input reflection estimate. The 24 GHz control is separate from Wi-Fi fusion. This model excludes room clutter, motion and clipping.</p>
+<script>
+const [methods,labels,stats,pics]=DATA_HERE;
+const el=id=>document.getElementById(id);
+for(const [id,data] of [['mode',methods],['layout',labels]])for(const [k,v] of Object.entries(data))el(id).add(new Option(v,k))
+el('mode').value='high';
+function show(){
+const kind=el('compare').value,z=el('z').value,name=el('layout').value,mode=el('mode').value;
+el('layoutbox').hidden=kind==='layout';el('modebox').hidden=kind==='fusion';el('z').disabled=kind==='range';
+const img=k=>'<img alt="'+k+'" src="data:image/png;base64,'+pics[k]+'">';
+let h='<article><b>Target</b>'+img('target')+'<small>Projected silhouette</small></article>';
+function card(n,d,c,label){
+const k=[n,d,c].join('_'),[a,s,b]=stats[k];
+h+='<article><b>'+label+'</b>'+img(k)+'<strong>'+a.toFixed(3)+' ± '+s.toFixed(3)+'</strong><small>'+b.toFixed(1)+' dB contrast</small></article>'}
+if(kind==='layout')for(const n in labels)card(n,z,mode,labels[n])
+if(kind==='range')for(const d of [1,2,3,5,10,20])card(name,d,mode,d+' m')
+if(kind==='fusion')for(const [c,t] of Object.entries({ch6:'Channel 6',ch36:'Channel 36',all:'20 channels',coherent:'20 coherent',high:'5 GHz only',high2:'36 + 165'}))card(name,z,c,t)
+el('images').innerHTML=h;
+el('info').textContent=[kind==='range'?'':z+' m',kind==='layout'?'':labels[name],kind==='fusion'?'':methods[mode]].filter(Boolean).join('   /   ')
+}
+document.querySelectorAll('select').forEach(e=>e.onchange=show)
+el('best').onclick=()=>{el('compare').value='range';el('layout').value='wideRandom';el('mode').value='high';show()}
+show()
+</script></html>
