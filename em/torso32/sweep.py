@@ -26,7 +26,7 @@ def grid(a,limit,dx,air):
     g=np.array(g)
     return np.r_[-g[:0:-1],g]
 
-def setup(path,band,tx,pol,empty,limit,insert=False):
+def setup(path,band,tx,pol,empty,limit,insert=False,*,end_criteria=.001):
     lo=band=='low'
     f=2.44e9 if lo else 5.8e9
     width=.95e9 if lo else 1.50e9
@@ -36,7 +36,7 @@ def setup(path,band,tx,pol,empty,limit,insert=False):
     snapped=np.stack([g[np.abs(g[:,None]-v).argmin(0)] for g,v in zip(grids,nodes.T)],axis=1)
     assert len(np.unique(snapped,axis=0))==256
     root=Element('openEMS')
-    fd=tag(root,'FDTD',NumberOfTimesteps=limit,endCriteria=.001,f_max=int(f+width))
+    fd=tag(root,'FDTD',NumberOfTimesteps=limit,endCriteria=end_criteria,f_max=int(f+width))
     tag(fd,'Excitation',Type=0,f0=int(f),fc=int(width))
     tag(fd,'BoundaryCond',**{k+s:'PML_8' for k in 'xyz' for s in ['min','max']})
     cs=tag(root,'ContinuousStructure',CoordSystem=0)
@@ -68,14 +68,21 @@ def setup(path,band,tx,pol,empty,limit,insert=False):
     (path/'setup.json').write_text(json.dumps(info))
     print(info,flush=True)
     return snapped,info
-def solve(root,band,tx,pol,empty,steps,insert=False,wifi=False):
+def solve(root,band,tx,pol,empty,steps,insert=False,wifi=False,*,fixed=False):
     if insert and empty:raise ValueError('Insert requires torso')
     path=root/(band+'_'+str(tx)+pol+('_empty' if empty else '_insert' if insert else '_torso'))
     result=path/'field.npz'
-    if result.exists():return
+    if fixed and (band!='low' or steps<=0 or steps%4):
+        raise ValueError('Fixed low-band runs require a positive multiple of four steps')
+    if result.exists():
+        if fixed:
+            with np.load(result) as d:
+                if len(d['time_s'])!=steps//4 or d['field'].dtype!=np.float64:
+                    raise ValueError(f'Incompatible cached run in {path}')
+        return
     path.mkdir(parents=True,exist_ok=True)
     t=time.monotonic()
-    snapped,info=setup(path,band,tx,pol,empty,steps or (1700 if band=='low' else 3300),insert)
+    snapped,info=setup(path,band,tx,pol,empty,steps or (1700 if band=='low' else 3300),insert,end_criteria=1e-20 if fixed else .001)
     with open(path/'run.log','w') as log:
         subprocess.run(['openEMS','geometry.xml','--numThreads=4'],stdout=log,stderr=subprocess.STDOUT,cwd=path,check=True)
     simtime=time.monotonic()-t
@@ -86,13 +93,19 @@ def solve(root,band,tx,pol,empty,steps,insert=False,wifi=False):
     ids=np.delete(np.arange(256),tx)
     samples=np.stack([np.loadtxt(path/f'e{i}',comments='%') for i in ids])
     assert samples.shape[2]==4 and np.isfinite(samples).all() and abs(samples[:,:,1:]).max()>0
+    # Some openEMS builds also write the terminal sample. Keep the same
+    # half-open interval [0, steps) on all platforms.
+    if fixed:
+        if samples.shape[1] not in (steps//4, steps//4+1):
+            raise RuntimeError(f"Unexpected sample count in {path}: {samples.shape[1]}")
+        samples=samples[:,:steps//4]
     time_s=samples[0,:,0]
     assert np.allclose(time_s[None,:],samples[:,:,0],atol=1e-17)
     e=samples[:,:,1:]
     waveform=np.stack([(e*H[ids,None,:]).sum(2),e[:,:,2]],axis=-1)
     iq=np.einsum('ft,rtp->frp',np.exp(-2j*np.pi*1e9*np.outer(f,time_s)),waveform)*np.mean(np.diff(time_s))
     np.savez_compressed(path/'temp.npz',rx=ids,tx=tx,pol=pol,f_GHz=f,nodes_mm=snapped,time_s=time_s,
-                        iq=iq,field=waveform.astype('f'),elapsed=simtime)
+                        iq=iq,field=waveform if fixed else waveform.astype('f'),elapsed=simtime)
     os.replace(path/'temp.npz',result)
     for i in ids:(path/f'e{i}').unlink()
     print('Finished',path.name,simtime,'s',iq.shape,flush=True)

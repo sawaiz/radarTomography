@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>RingLab • Volumetric comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:32px 24px 50px;max-width:1260px;background:#0c1825;color:#edf7ff;font:15px/1.5 system-ui}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}h1{line-height:1.12;font-size:clamp(25px,4vw,40px);margin:10px 0}h2{margin:4px;font-size:16px}p{color:#b1c5d6;max-width:940px}b{color:#79d9cd}button,select{font:inherit;color:inherit;background:#213548;border:1px solid #476072;border-radius:6px;padding:6px 12px}button{cursor:pointer}.options{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0;align-items:center}label{display:flex;align-items:center;gap:7px}input{accent-color:#6bdbcb}input[type=range]{width:120px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}article{padding:12px;border:1px solid #2d495e;border-radius:10px;background:#142639;text-align:center}canvas{width:100%;display:block}canvas:first-of-type{cursor:grab;touch-action:none}span{font-size:13px;color:#b1c5d6}.bar{width:145px;height:10px;border-radius:8px;background:linear-gradient(90deg,#000004,#51127c,#b73779,#fc8961,#fcfdbf)}footer{margin-top:22px;border-top:1px solid #385269}output{min-width:55px;font-variant-numeric:tabular-nums}@media(max-width:740px){section{grid-template-columns:1fr}article canvas{max-width:420px;margin:auto}.options{gap:12px}}
+</style>
+<header><div><b>RINGLAB &nbsp; / &nbsp; 32 × 8 ARRAY</b><h1>Inside the simulated ring</h1></div><button id="reset">Reset view</button></header>
+<p>Drag any volume to rotate all three. Select a reconstruction above each view. The plane slider moves the cut and the matching slice. The eight cyan marks show antenna levels.</p>
+<div class="options">
+<label>Rotate <input id="yaw" type="range" min="-180" max="180" value="26"></label>
+<label>Elevation <input id="pitch" type="range" min="-85" max="85" value="19"></label>
+<label>Threshold <input id="threshold" type="range" min="0" max="235" value="65"><output id="pct"></output></label>
+</div>
+<div class="options">
+<select aria-label="Slice plane" id="plane"><option>Axial · XY</option><option>Coronal · XZ</option><option>Sagittal · YZ</option></select>
+<label>Plane <input id="height" type="range" min="0" max="14" value="7"><output id="mm"></output></label>
+<label><input id="cut" type="checkbox"> Cut away positive side</label>
+<span>Low</span><div class="bar"></div><span>High</span>
+</div>
+<section id="panels"></section>
+<footer>
+<p><b>How to read the maps</b> &nbsp; Transmission, same-level, cross-level and synthetic interference share an attenuation scale. Reflection is a scattering magnitude. The reference is the known conductivity. Each of the last two has its own scale. The slice shows all values, including those below the 3D threshold.</p>
+<p>The reconstruction uses 21 × 21 × 15 samples over 400 × 400 × 392 mm. Grid pitch is not resolution. The attenuation proxy depends on diffraction, reflection, temporal truncation and model error. It cannot identify organs or measure mass density. The interference data use synthetic equal-power transmitter pairs at four relative phases.</p>
+</footer>
+<script>
+const data=__FIELDS__,palette=__PALETTE__,labels=__LABELS__,el=id=>document.getElementById(id);
+const descriptions=['Known conductivity • reference only','704 same-level links','5,376 opposite-side links','5,312 same-side links','5,376 synthetic pairs','4,672 cross-level links'];
+let panels=[2,3,4].map((index,i)=>{
+ let a=document.createElement('article');a.innerHTML='<select aria-label="Map '+(i+1)+'"></select><p></p><canvas width="570" height="555"></canvas><span>Slice</span><canvas width="400" height="400"></canvas>';
+ el('panels').appendChild(a);let sel=a.querySelector('select');labels.forEach((l,j)=>sel.add(new Option(l,j)));sel.selectedIndex=index;
+ let [vol,sl]=a.querySelectorAll('canvas');let start;
+ vol.onpointerdown=e=>{vol.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY,+el('yaw').value,+el('pitch').value]};
+ vol.onpointermove=e=>{if(start){el('yaw').value=start[2]+.6*(e.clientX-start[0]);el('pitch').value=start[3]+.45*(e.clientY-start[1]);draw()}};
+ vol.onlostpointercapture=()=>start=null;
+ return {sel,vol,sl,desc:a.querySelector('p')};
+});
+function draw(){
+ let axis=2-el('plane').selectedIndex,mid=[10,10,7],step=[20,20,28],idx=+el('height').value,h=(idx-mid[axis])*step[axis];
+ el('mm').textContent=h+' mm';el('pct').textContent=Math.round(el('threshold').value/2.55)+'%';
+ let a=el('yaw').value*Math.PI/180,b=el('pitch').value*Math.PI/180;
+ function project(x,y,z){
+ let f=x*Math.sin(a)+y*Math.cos(a);
+ return [285+.81*(x*Math.cos(a)-y*Math.sin(a)),280-.81*(f*Math.sin(b)+z*Math.cos(b)),f*Math.cos(b)-z*Math.sin(b)]}
+ let dots=[],threshold=+el('threshold').value;
+ for(let x=0;x<21;x++)for(let y=0;y<21;y++)for(let z=0;z<15;z++){
+ if(el('cut').checked&&[x,y,z][axis]>idx) continue;
+ dots.push([...project((x-10)*20,(y-10)*20,(z-7)*28),(x*21+y)*15+z]);}
+ dots.sort((a,b)=>b[2]-a[2]);
+ for(let {sel,vol,sl,desc} of panels){
+ let values=data[+sel.value],ctx=vol.getContext('2d'),pixels=sl.getContext('2d');
+ desc.textContent=descriptions[+sel.value];ctx.clearRect(0,0,570,555);
+ ctx.lineWidth=1;ctx.strokeStyle='#476178';
+ for(let i of [-1,1])for(let j of [-1,1])for(let k=0;k<3;k++){
+ let p=[i*200,j*200];p.splice(k,0,-200);let q=p.slice();q[k]=200;ctx.beginPath();ctx.moveTo(...project(...p));ctx.lineTo(...project(...q));ctx.stroke()}
+ for(let [x,y,depth,j] of dots){
+ let v=values[j];if(v<=threshold)continue;
+ ctx.globalAlpha=.04+.72*(v-threshold)/(255-threshold);ctx.fillStyle='rgb('+palette[v]+')';
+ ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fill()}
+ ctx.globalAlpha=1;ctx.strokeStyle='#89e8db';ctx.lineWidth=2;ctx.beginPath();
+ for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]]){
+ let p=[200*i,200*j];p.splice(axis,0,h);ctx.lineTo(...project(...p))}
+ ctx.stroke();
+ ctx.fillStyle='#89e8db';for(let k=-196;k<=196;k+=56)ctx.fillRect(7,280-k*.81,14,2);
+ let ny=axis==2?21:15;
+ for(let x=0;x<21;x++)for(let y=0;y<ny;y++){
+ let ind=[x,y];ind.splice(axis,0,idx);let v=values[(ind[0]*21+ind[1])*15+ind[2]];
+ pixels.fillStyle='rgb('+palette[v]+')';pixels.fillRect(400*x/21,400*(ny-1-y)/ny,20,Math.ceil(400/ny)+1)}
+ }}
+function center(){el('height').max=el('plane').selectedIndex===0?14:20;el('height').value=el('height').max/2;draw()}
+el('plane').onchange=center;document.oninput=e=>{if(e.target!==el('plane'))draw()};el('reset').onclick=()=>{panels.forEach(({sel},i)=>sel.selectedIndex=i+2);el('plane').selectedIndex=0;el('yaw').value=26;el('pitch').value=19;el('threshold').value=65;el('cut').checked=false;center()};draw();
+</script></html>

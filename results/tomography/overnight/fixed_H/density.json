@@ -1,0 +1,76 @@
+{
+  "polarization": "H",
+  "paths": 16320,
+  "same_side": 5312,
+  "opposite_side": 5376,
+  "opposite_cross_level": 4672,
+  "opposite_same_level": 704,
+  "cross_level_tx_pairs": 5376,
+  "phase_pairs": 5376,
+  "heldout_links": 1068,
+  "fits": {
+    "transmission": {
+      "holdout_rmse": 0.22045334745257994,
+      "corr": 0.9378412241825754,
+      "peak": 1.4402527386331445
+    },
+    "in_plane": {
+      "holdout_rmse": 0.2932043505277401,
+      "corr": 0.8868367874438532,
+      "peak": 1.3232285703636844
+    },
+    "cross_only": {
+      "holdout_rmse": 0.22523536743132325,
+      "corr": 0.9353238593375379,
+      "peak": 1.4420951325337177
+    },
+    "interference": {
+      "holdout_rmse": 0.24508795389486007,
+      "corr": 0.9218684619322303,
+      "peak": 1.220149683475919
+    }
+  },
+  "shape_checks": {
+    "transmission": {
+      "internal_conductivity_corr": 0.16833990605593674,
+      "envelope_correlation": 0.6447879882643311,
+      "inside_outside": 3.6523559426238603,
+      "vertical_variation": 0.036864835224816365
+    },
+    "in_plane": {
+      "internal_conductivity_corr": 0.1629213928423903,
+      "envelope_correlation": 0.6714182013268165,
+      "inside_outside": 3.835440519710721,
+      "vertical_variation": 0.044795940708298704
+    },
+    "cross_only": {
+      "internal_conductivity_corr": 0.1749450331855697,
+      "envelope_correlation": 0.6245339067096155,
+      "inside_outside": 3.4040713880409075,
+      "vertical_variation": 0.03900468339403859
+    },
+    "interference": {
+      "internal_conductivity_corr": 0.17599903714339654,
+      "envelope_correlation": 0.6593029240253251,
+      "inside_outside": 3.597367910548053,
+      "vertical_variation": 0.039187563019482466
+    },
+    "reflection": {
+      "internal_conductivity_corr": -0.14919370743920277,
+      "envelope_correlation": 0.3866837324409324,
+      "inside_outside": 1.6450013507692085,
+      "vertical_variation": 0.07783703784460429
+    }
+  },
+  "map_correlation": 0.9890987857609386,
+  "median_opposite_dB_by_level_separation": [
+    7.967318892813823,
+    9.28234805997668,
+    8.218940022814433,
+    9.75816011872993,
+    9.168908168675395,
+    10.504295305695525,
+    9.518607942264698,
+    10.306226453167309
+  ]
+}

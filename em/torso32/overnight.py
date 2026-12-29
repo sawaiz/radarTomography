@@ -2,19 +2,22 @@
 import sys,os,time,csv,json,shutil
 import numpy as np
 from sweep import solve,base
+from common_matrix import collect_matrix
+STEPS=1700
+output=base/f"fixed_{STEPS}"
 from suite import order
 from analyze_overnight import read_case, match_windows, summarize
 def run():
-    os.chdir(base)
+    os.chdir(output)
     if os.name=='nt':os.environ['PATH']=r'C:\opt\openEMS'+os.pathsep+os.environ['PATH']
-    root=base/'runs'
+    root=output/'runs'
     jobs=[(i,p) for i in order()[:64] for p in 'HV']
     for index,(tx,pol) in enumerate(jobs):
         paths=[]
         for state in ['torso','insert','empty']:
             if shutil.disk_usage(base).free<3*1024**3:raise RuntimeError('Less than 3 GiB disk space free')
             print(time.ctime(),index+1,len(jobs),tx,pol,state,flush=True)
-            solve(root,'low',tx,pol,state=='empty',0,insert=state=='insert',wifi=True)
+            solve(root,'low',tx,pol,state=='empty',STEPS,insert=state=='insert',wifi=True,fixed=True)
             paths.append(root/f'low_{tx}{pol}_{state}')
         data=[read_case(p) for p in paths]
         for x in data:
@@ -29,12 +32,14 @@ def run():
             elapsed_s=[float(x['elapsed']) for x in data],change_vs_scatter_dB=diff,
             decay_reached=[x['decay'] for x in data])
         print(json.dumps(record),flush=True)
-        (base/'progress.tmp').write_text(json.dumps(record,indent=2))
-        os.replace(base/'progress.tmp',base/'progress.json')
-    summarize(base)
+        (output/'progress.tmp').write_text(json.dumps(record,indent=2))
+        os.replace(output/'progress.tmp',output/'progress.json')
+    summarize(output)
+    collect_matrix(root)
     print('Completed all matched runs',time.ctime(),flush=True)
 if __name__=='__main__':
-    with open(base/'overnight.log','a',buffering=1) as stream:
+    output.mkdir(exist_ok=True)
+    with open(output/'overnight.log','a',buffering=1) as stream:
         sys.stdout=sys.stderr=stream
         try:run()
         except Exception:
