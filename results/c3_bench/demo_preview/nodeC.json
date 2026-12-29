@@ -1,0 +1,26 @@
+{
+  "format": "SAWAIZ_C3_DEMO_1",
+  "source": "demo_synthetic",
+  "host_time_unix_ns": 1798541046521434000,
+  "port": "DEMO:nodeC",
+  "command": {
+    "samples": 16380,
+    "rate_msps": 40,
+    "pilot_offset_hz": 1250000.0,
+    "pilot_rf_hz": 2413250000.0
+  },
+  "raw_sha256": "5977607d5fd01803cf6e1b715f25b27249ad89c6e2689bdedb895925bbfe75de",
+  "gain_index": 37,
+  "raw_file": "nodeC.raw",
+  "iq_file": "nodeC.iq.npy",
+  "demo_truth": {
+    "clock_ppm": 4.8,
+    "phase0_rad": 2.31,
+    "dc_iq": [
+      2.3,
+      5.4
+    ],
+    "iq_amp_ratio": 1.05,
+    "iq_phase_err_deg": 1.8
+  }
+}
