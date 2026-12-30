@@ -41,7 +41,7 @@ Dual-channel correlations with simulated conductivity within the nominal ellipse
 
 The adaptive runs produced 140–180 samples. All differences use the same first 140 samples (4.283 ns). The [Rust comparison](comparison.json) uses 48 Rust ems runs, eight transmitting sites at z ≈ +28 mm, both transmit orientations, all eight receiver levels and three scenes. One complex scale per frequency is fitted on empty fields. Relative complex error was 0.224% for torso scattering and 26.4% for the much weaker insert difference. Magnitude volume correlations were 0.999999 and 0.9982. Shared modeling errors can produce very similar images.
 
-In the [full openEMS reconstruction](full.png) the insert peak at (120, 50, 0) mm missed (79, 12, 0) mm by 55.9 mm. The [fixed-duration check](time_window.json) on TX128H at 2.437 GHz changed the openEMS insert-to-scattering ratio from −120.7 dB at 4.28 ns to −91.0 dB at 13.10 ns. That one trace stabilized around 9 ns. The original run missed late arrivals. The next sweep is configured for 1,700 fixed steps in a separate cache. It has not been run across the full array. Check convergence on multiple heights before committing to the full sweep.
+In the [full openEMS reconstruction](full.png) the insert peak at (120, 50, 0) mm missed (79, 12, 0) mm by 55.9 mm. The [fixed-duration check](time_window.json) on TX128H at 2.437 GHz changed the openEMS insert-to-scattering ratio from −120.7 dB at 4.28 ns to −91.0 dB at 13.10 ns. That one trace stabilized around 9 ns. The original run missed late arrivals. The [completed 1,700-step follow-up](../night1230/README.md) covers 32 H transmitters across all eight heights and compares the same links against this run.
 
 ## Reproduce
 

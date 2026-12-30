@@ -40,3 +40,8 @@ cad/hex_geometry.dat
 !/results/tomography/a16_arm/calibrated.npz
 !/results/tomography/a16_arm/shadow.npz
 /results/**/*.html
+# Compact matched 3D reconstructions from the December 30 Chimera comparison.
+!/results/tomography/night1230/density.html
+!/results/tomography/night1230/long/density.npz
+!/results/tomography/night1230/short/density.npz
+!/results/tomography/night1230/insert.npz

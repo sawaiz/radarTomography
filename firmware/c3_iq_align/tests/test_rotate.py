@@ -55,11 +55,12 @@ class Port:
         cmd=packet.decode().strip().split()
         if cmd==['ROTATE?']:
             self.lines.append(f'ROTATE 1 {self.uid} READY\n'.encode())
-        elif cmd[1] in ('RX','IQ'):
-            self.rate=int(cmd[5]) if cmd[1]=='IQ' else 16
+        elif cmd[1] in ('RX','IQ','LATE'):
+            self.rate=int(cmd[5]) if cmd[1]!='RX' else 16
+            self.lead=16 if cmd[1]=='LATE' else LEAD_US[self.rate]
             self.armed=cmd[2:4]
             self.lines.append(b'ARMED\n' if self.rate==16 else
-                              f'ARMED {self.rate} {LEAD_US[self.rate]}\n'.encode())
+                              f'ARMED {self.rate} {self.lead}\n'.encode())
         elif cmd[1]=='TX':
             token=cmd[2]
             self.sent.append(self.label)
@@ -67,7 +68,7 @@ class Port:
             observers=[p for p in self.peers.values() if p!=self]
             for i,p in enumerate(observers):
                 assert p.armed==[token,self.uid]
-                lead=LEAD_US[p.rate]
+                lead=p.lead
                 p.raw=record((lead+32)*p.rate+.25+i*20,38000-i*60000,20+i*57,rate=p.rate).tobytes()
                 p.lines.extend([f'PILOT {token} 100 {20100-lead}\n'.encode(),
                                 f'DATA {N} {zlib.crc32(p.raw):08x} {round(N/p.rate)}\n'.encode()])
@@ -111,18 +112,28 @@ class Tests(unittest.TestCase):
             with self.subTest(rate=rate):
                 self.session(rate)
 
-    def session(self,rate):
+    def test_late_80(self):
+        self.session(80,True)
+        with self.assertRaises(ValueError):
+            host.trigger_lead(40,True)
+        with tempfile.TemporaryDirectory() as d, patch.object(host,'command',return_value='ARMED 80 32') as cmd:
+            result=host.slot(dict.fromkeys('ABC'),{'A':'mac'},'A',42,Path(d)/'failed',80,True)
+            self.assertFalse(result['ok'])
+            self.assertEqual(cmd.call_count,1)
+
+    def session(self,rate,late80=False):
         Port.sent=[]
         Port.peers={k:Port(k) for k in 'ABC'}
         with tempfile.TemporaryDirectory() as d, patch.object(host.time,'sleep'), \
              patch.object(host.serial,'Serial',side_effect=list(Port.peers.values())*3):
             out=Path(d)/'test'
-            self.assertTrue(host.run(list('ABC'),2000000,42,1,out,rate))
+            self.assertTrue(host.run(list('ABC'),2000000,42,1,out,rate,late80))
             self.assertEqual(Port.sent,list('ABC'))
             self.assertEqual(len(list(out.glob('*/*.raw'))),6)
             report=json.loads((out/'session.json').read_text())
             self.assertEqual(report['valid'],3)
             self.assertEqual(report['rate_msps'],rate)
+            self.assertEqual(report['lead_us'],16 if late80 else LEAD_US[rate])
             for slot in report['slots']:
                 diff=slot['second_minus_first']
                 self.assertAlmostEqual(diff['local_lag_ns'],20000/rate,delta=4)

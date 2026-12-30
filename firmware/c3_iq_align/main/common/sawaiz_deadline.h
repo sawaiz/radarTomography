@@ -18,11 +18,12 @@ typedef struct {
     unsigned divider, lead_us;
 } rotate_rate_t;
 
-static inline bool rotate_rate(unsigned msps, rotate_rate_t *plan) {
+static inline bool rotate_rate(unsigned msps, bool late, rotate_rate_t *plan) {
+    if (late && msps!=80) return false;
     switch (msps) {
         case 16: *plan=(rotate_rate_t){6,400}; break;
         case 40: *plan=(rotate_rate_t){1,120}; break;
-        case 80: *plan=(rotate_rate_t){0,32}; break;
+        case 80: *plan=(rotate_rate_t){0,late ? 16u : 32u}; break;
         default: return false;
     }
     return true;

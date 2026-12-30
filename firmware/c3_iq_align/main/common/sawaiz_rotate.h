@@ -84,14 +84,15 @@ static void rotate_command(const char *line) {
         return;
     }
     unsigned rate=16;
-    bool extended=!strncmp(line,"ROTATE IQ ",10);
+    bool late=!strncmp(line,"ROTATE LATE ",12);
+    bool extended=late || !strncmp(line,"ROTATE IQ ",10);
     int fields=extended ?
-        sscanf(line,"ROTATE IQ %8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %u %c",
+        sscanf(line+(late ? 12 : 10),"%8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %u %c",
                &token,&mac[0],&mac[1],&mac[2],&mac[3],&mac[4],&mac[5],&gain,&rate,&extra) :
         sscanf(line,"ROTATE RX %8x %hhx:%hhx:%hhx:%hhx:%hhx:%hhx %u %c",
                &token,&mac[0],&mac[1],&mac[2],&mac[3],&mac[4],&mac[5],&gain,&extra);
     rotate_rate_t plan;
-    if (fields!=(extended ? 9 : 8) || !token || gain>79 || !rotate_rate(rate,&plan)) {
+    if (fields!=(extended ? 9 : 8) || !token || gain>79 || !rotate_rate(rate,late,&plan)) {
         reply("ERR rotate_args\n"); return;
     }
     needs_reset=true;

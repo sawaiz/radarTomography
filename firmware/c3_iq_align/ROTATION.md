@@ -71,6 +71,19 @@ A separate 100,000-pair test per condition uses a shared uniform packet delay of
 
 **Bench recommendation.** Start at 40 MS/s for a wider timing margin than 80 MS/s and nearly identical direct-path phase accuracy. Measure valid-slot fraction and empty-scene repeatability before deciding whether 80 MS/s is worthwhile. Both the rate and trigger lead change in this comparison. The nearly equal 40 and 80 MS/s grid errors show that the shorter lead accounts for much of the elapsed-time improvement. None of these errors is a range resolution.
 
+## Late capture at 80 MS/s
+
+For a busy channel, try the optional 16 µs lead after recording a standard 32 µs baseline. Flash the updated rotation image on all three boards. Keep placement, channel, gain and scene fixed. The stock CPU remains at 160 MHz.
+
+```sh
+python firmware/c3_iq_align/rotate_c3.py --ports PORT_A PORT_B PORT_C \
+  --rate-msps 80 --late-80 --rounds 10 --gain 42 --output build/rotation/late80
+```
+
+The host sends ROTATE LATE and waits for both boards to acknowledge ARMED 80 16. If either fails to confirm, it skips transmission. The firmware starts RX 19,984 µs after the marker callback. The 204.75 µs buffer can now include 48 µs of a packet starting up to 140.75 µs after nominal TX. A launch already 16 µs late is rejected. The default 80 MS/s mode retains the 32 µs lead and accepts earlier arrivals. Both images use the same payload checks.
+
+A [channel 6 simulation](../../results/tomography/night1230/README.md) recovered more pairs with the later trigger under variable delay. With light delay, a separate timing-only test saw a decline from 99.96% to 98.37%. Compare accepted pairs, missed windows, and empty-scene repeatability on hardware before selecting a lead. The simulated frequency sweep is separate from the firmware's fixed channel 1.
+
 ## Timing and interpretation
 
 1. The host checks station MACs and requires both RX acknowledgments before TX. A normal [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/network/esp_now.html) broadcast on channel 1 carries a fresh slot token. Each observer checks the source and token. The sender requests 802.11g 6 Mb/s with a maximum power setting of 8 quarter-dBm units.
@@ -94,7 +107,7 @@ On Chimera the linked rotation image has the five-instruction polling loop in in
 riscv32-esp-elf-objdump -d build-rotate/*.elf | sed -n '/<dump_trigger.*>:/,/^$/p; /<rotate_tx_due.*>:/,/^$/p'
 ```
 
-Run the empty scene for at least ten rounds. For each valid raw capture, launch_offset_us equals adc_start_us minus marker_us minus the chosen marker delay in microseconds. The launch_offset section in session.json includes the count, median and extremes per board, even for captures rejected by the IQ fit. Check missing slots and missed_window errors separately. A small repeatable offset includes register writes and timer quantization. Compare packet hit rate and the spread of ltf_us against the previous build in the same setup. The counter loop cannot remove radio callback latency, medium contention or independent oscillator phase. No physical jitter improvement has been measured yet.
+Run the empty scene for at least ten rounds. For each valid raw capture, launch_offset_us equals adc_start_us minus marker_us minus the chosen marker delay in microseconds, including 19,984 for late capture. The launch_offset section in session.json includes the count, median and extremes per board, even for captures rejected by the IQ fit. Check missing slots and missed_window errors separately. A small repeatable offset includes register writes and timer quantization. Compare packet hit rate and the spread of ltf_us against the previous build in the same setup. The counter loop cannot remove radio callback latency, medium contention or independent oscillator phase. No physical jitter improvement has been measured yet.
 
 ## Clock options and the RF window
 
@@ -116,7 +129,7 @@ Use the matching rotation ELF with its symbol table retained. Debug sections are
 
 ```sh
 python -m pip install unicorn==2.1.4 pyelftools==0.33
-python firmware/c3_iq_align/tests/emulate_rotate.py build/rotate-rates/rotation.elf
+python firmware/c3_iq_align/tests/emulate_rotate.py build/late80/rotation.elf
 python firmware/c3_iq_align/tests/test_rotate.py
 ```
 
@@ -126,9 +139,9 @@ The [Unicorn test](tests/emulate_rotate.py) executes four linked RV32 routines. 
 |---|---|
 | 4 receive markers | Accepted a broadcast marker with the correct prefix and length. Rejected a pilot, a short marker and a unicast packet. |
 | 2 transmit completions | Queued the success timestamp and the failure sentinel correctly. |
-| 135 RX deadlines | Verified the six register writes and timestamp on success. Rejected cases left the registers and output timestamp untouched. |
+| 180 RX deadlines | Verified the six register writes and timestamp on success. Rejected cases left the registers and output timestamp untouched. |
 | 42 TX deadlines | Checked the decision to request the pilot, including rollover, stalled counter, stale wall time, interruptions and clock mismatches. |
 
-All 183 passed. The harness injects the expected divider bits and lateness bound for each RX rate. The host C tests separately check the rate-to-divider mapping. The ±1% CPU-only mismatch probes were evaluated 15 µs before the nominal deadline with a fixed wall timer. Both signs caused rejection on TX and RX. Counter-wrap cases include targets near zero, the signed boundary and the end of the 32-bit range. No clock settings were modified.
+All 228 passed. The harness injects the expected divider bits and lateness bound for each RX rate. The host C tests separately check the rate-to-divider mapping. The ±1% CPU-only mismatch probes were evaluated 15 µs before the nominal deadline with a fixed wall timer. Both signs caused rejection on TX and RX. Counter-wrap cases include targets near zero, the signed boundary and the end of the 32-bit range. No clock settings were modified.
 
-The tested ELF with debug sections removed has SHA-256 `1460566f680223a00afd0f9fc6fb3b6f792e406775a9a972553645d7751b6719`. The four functions matched all 596 corresponding bytes in the merged image with SHA-256 `9d0f84a6fbb1ec2a7bb0ea90273b0b2ce1005ed4385d25e5a6873101216cff40`. These checks do not boot ESP-IDF, emulate real ADC data, model RF propagation or exercise the radio scheduler. Use the three-board empty run to measure late packets, actual gain and phase repeatability.
+The tested ELF with debug sections removed has SHA-256 `16f638d370ba19afc6bd55ae591dbfdef98f7582ffb9905fcd7c1653921ef59b`. The four functions matched all 596 corresponding bytes in the merged image with SHA-256 `ce1dadf8384ed601ac481e9c1ecee0463344b795d419a9157cf48546b37180eb`. These checks do not boot ESP-IDF, emulate real ADC data, model RF propagation or exercise the radio scheduler. Use the three-board empty run to measure late packets, actual gain and phase repeatability.

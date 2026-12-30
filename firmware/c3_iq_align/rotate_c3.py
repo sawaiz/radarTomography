@@ -51,20 +51,27 @@ def connect(stack, port, baud, expected):
     raise TimeoutError(f'{port}: no rotation handshake')
 
 
-def read_capture(dev,token,rate):
+def trigger_lead(rate,late80):
+    if late80 and rate!=80:
+        raise ValueError('--late-80 requires --rate-msps 80')
+    return 16 if late80 else LEAD_US[rate]
+
+
+def read_capture(dev,token,lead):
     fields=dev.readline().split()
     if len(fields)!=4 or fields[:2]!=[b'PILOT',token.encode()]:
         raise ValueError(f'pilot header {fields!r}')
     raw,meta=read_burst(dev,N,'CAP')
     meta.update(marker_us=int(fields[2]), adc_start_us=int(fields[3]))
-    meta["launch_offset_us"]=meta["adc_start_us"]-meta["marker_us"]-(20000-LEAD_US[rate])
+    meta["launch_offset_us"]=meta["adc_start_us"]-meta["marker_us"]-(20000-lead)
     return raw,meta
 
 
-def slot(devices, ids, tx, gain, directory, rate=16):
+def slot(devices, ids, tx, gain, directory, rate=16, late80=False):
+    lead=trigger_lead(rate,late80)
     token=f'{1+secrets.randbelow(0xffffffff):08x}'
     rx=[k for k in LABELS if k!=tx]
-    report=dict(rate_msps=rate,lead_us=LEAD_US[rate],tx=tx,rx=rx,token=token,captures={},ok=False)
+    report=dict(rate_msps=rate,lead_us=lead,tx=tx,rx=rx,token=token,captures={},ok=False)
     directory.mkdir()
     try:
         for k in rx:
@@ -73,8 +80,9 @@ def slot(devices, ids, tx, gain, directory, rate=16):
                 response=command(devices[k],f'ROTATE RX {token} {ids[tx]} {gain}')
                 expected='ARMED'
             else:
-                response=command(devices[k],f'ROTATE IQ {token} {ids[tx]} {gain} {rate}')
-                expected=f'ARMED {rate} {LEAD_US[rate]}'
+                verb='LATE' if late80 else 'IQ'
+                response=command(devices[k],f'ROTATE {verb} {token} {ids[tx]} {gain} {rate}')
+                expected=f'ARMED {rate} {lead}'
             if response!=expected:
                 raise ValueError(f'{k} failed to arm: {response}')
         response=command(devices[tx],f'ROTATE TX {token}')
@@ -85,7 +93,7 @@ def slot(devices, ids, tx, gain, directory, rate=16):
         # even if its partner timed out or failed CRC.
         errors=[]
         with ThreadPoolExecutor(max_workers=2) as pool:
-            jobs={k:pool.submit(read_capture,devices[k],token,rate) for k in rx}
+            jobs={k:pool.submit(read_capture,devices[k],token,lead) for k in rx}
             for k,job in jobs.items():
                 try:
                     words,meta=job.result()
@@ -138,11 +146,12 @@ def repeatability(results):
     return stats
 
 
-def run(ports, baud, gain, rounds, output, rate=16):
+def run(ports, baud, gain, rounds, output, rate=16, late80=False):
     if rate not in LEAD_US:
         raise ValueError("unsupported sample rate")
     if len(set(ports))!=3 or not 0<=gain<=79 or rounds<1:
         raise ValueError('require three distinct ports, gain 0..79 and positive rounds')
+    lead=trigger_lead(rate,late80)
     output.mkdir(parents=True,exist_ok=False)
     ids={}
     results=[]
@@ -155,10 +164,10 @@ def run(ports, baud, gain, rounds, output, rate=16):
                 if len(set(ids.values()))!=3:
                     raise ValueError('duplicate C3 identity')
                 try:
-                    result=slot(devices,ids,tx,gain,output/f'{i:03d}-{tx}',rate)
+                    result=slot(devices,ids,tx,gain,output/f'{i:03d}-{tx}',rate,late80)
                     results.append(result)
                     print(i,tx,json.dumps(result.get('second_minus_first',result.get('error'))),flush=True)
-                    summary=dict(boards=ids,center_mhz=2412,rate_msps=rate,gain=gain,slots=results,
+                    summary=dict(boards=ids,center_mhz=2412,rate_msps=rate,lead_us=lead,gain=gain,slots=results,
                                  launch_offset=launch_stats(results),repeatability=repeatability(results),
                                  complete=len(results)==rounds*3,valid=sum(s['ok'] for s in results))
                     (output/'session.json').write_text(json.dumps(summary,indent=2,allow_nan=False))
@@ -179,6 +188,8 @@ if __name__=='__main__':
     p.add_argument('--baud',type=int,default=2000000)
     p.add_argument('--gain',type=int,default=42)
     p.add_argument('--rate-msps',dest='rate',type=int,choices=sorted(LEAD_US),default=16)
+    p.add_argument('--late-80',action='store_true',dest='late80',
+                   help='At 80 MS/s only, arm 16 us before the request instead of 32 us')
     p.add_argument('--rounds',type=int,default=1)
     p.add_argument('--output',type=Path,required=True)
     args=p.parse_args()

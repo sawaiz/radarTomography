@@ -82,8 +82,8 @@ def reference():
     return data['low'][labels,1]
 
 
-def run(matrix, pol=None):
-    out=OUT if pol is None else OUT/("fixed_"+pol)
+def run(matrix, pol=None, *, output=None):
+    out=output or (OUT if pol is None else OUT/("fixed_"+pol))
     out.mkdir(parents=True,exist_ok=True)
     d=np.load(matrix)
     tx=d['tx']

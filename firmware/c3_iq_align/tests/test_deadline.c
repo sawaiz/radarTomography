@@ -6,14 +6,16 @@
 
 int main(void) {
     rotate_rate_t plan;
-    assert(!rotate_rate(0,&plan) && !rotate_rate(20,&plan));
-    assert(rotate_rate(16,&plan) && plan.divider==6 && plan.lead_us==400);
-    assert(rotate_rate(40,&plan) && plan.divider==1 && plan.lead_us==120);
-    assert(rotate_rate(80,&plan) && plan.divider==0 && plan.lead_us==32);
+    assert(!rotate_rate(0,false,&plan) && !rotate_rate(20,false,&plan));
+    assert(rotate_rate(16,false,&plan) && plan.divider==6 && plan.lead_us==400);
+    assert(rotate_rate(40,false,&plan) && plan.divider==1 && plan.lead_us==120);
+    assert(rotate_rate(80,false,&plan) && plan.divider==0 && plan.lead_us==32);
+    assert(rotate_rate(80,true,&plan) && plan.divider==0 && plan.lead_us==16);
+    assert(!rotate_rate(40,true,&plan) && !rotate_rate(16,true,&plan));
     /* All intervals cross the 32-bit wrap here. */
     uint32_t base=UINT32_MAX-1000000u;
-    const unsigned intervals[]={19600,19880,19968,20000};
-    for (unsigned i=0; i<4; ++i) {
+    const unsigned intervals[]={19600,19880,19968,19984,20000};
+    for (unsigned i=0; i<5; ++i) {
         unsigned us=intervals[i];
         uint32_t target=base+us*ROTATE_MHZ;
         assert(target<base);

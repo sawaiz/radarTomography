@@ -17,7 +17,7 @@ EXIT = 0x403ff000
 CTRL = 0x60033d5c
 ROUTE = 0x60033d90
 OWNER = 0x600c1020
-PLANS = {16:(400,1<<16),40:(120,1<<15),80:(32,0)}
+PLANS = {16:(400,1<<16),40:(120,1<<15),80:(32,0),'80-late':(16,0)}
 INITIAL = 0x12345005
 
 
@@ -170,7 +170,7 @@ def main():
            ('late',24000,1,149,False),('stale-wall',-1,4,150,False),
            ('interrupted',-50,24100,0,False),('stalled',-10,0,0,False),
            ('clock-mismatch',-310000,1,-15,False)]
-    for rate in [16,40,80,None]:
+    for rate in [*PLANS,None]:
         tx=rate is None
         # Keep the wall timer unchanged. Read PCCR 15 us before the deadline.
         interval=20000 if tx else 20000-PLANS[rate][0]

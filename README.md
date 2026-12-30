@@ -5,12 +5,14 @@
 The [A16](docs/hex64/A16-ideal-c5-unit.md) single-carrier and [A19](docs/hex64/A19-working-a16-and-fullbody.md) two-carrier studies remain historical references. A20 retains the A19 housing and RF geometry. Earlier sensor counts, electronics budgets and winding studies do not describe the current hardware.
 
 
-## Chimera overnight simulations · 30 December 2026
+## Chimera results · 30 December 2026
 
-Both jobs were running at 00:54 CET. [Interim results, CSVs and reproduction instructions](results/tomography/night1230/README.md) cover the first complete comparisons.
+Both jobs finished successfully. [View the 3D comparison offline](results/tomography/night1230/density.html) by downloading the HTML and opening it in a browser. The [full report](results/tomography/night1230/README.md) includes the field images, arrays and final CSV tables.
 
-- **Three C3 boards** — 260 of 396 batches saved. Across seven complete simulated channels, both receivers captured usable packets in 100% of trials at 16 and 40 MS/s and 75% at 80 MS/s. Start with **40 MS/s** on the bench. The room and chip-antenna responses are modeled.
-- **32 × 8 torso ring** — 10 of 96 openEMS cases saved. At the first three transmitter positions the insert signal was 30–48 dB stronger relative to torso scattering with 13.06 ns of data than with 4.28 ns. The longer window captures late arrivals. Whether it improves localization remains open.
+- **32 × 8 torso ring** — All 96 openEMS cases completed. Matching 32 H transmitters across both runs, the longer window moved the insert peak from 35.0 to 30.1 mm off target. The two attenuation volumes correlate at 0.979. The extended map predicted unseen links less accurately, and neither map resolved the insert reliably.
+- **Three C3 boards** — All 396 batches completed, totaling 76,032 simulated receiver pairs. The 16 and 40 MS/s tests passed every pair. At 80 MS/s, 75% passed. The optional [later capture mode](firmware/c3_iq_align/ROTATION.md#late-capture-at-80-mss) raised that to 83.7% in a channel 6 replay with variable packet delays. Start with 40 MS/s for the physical test.
+
+![Matched torso attenuation maps and their signed difference](results/tomography/night1230/density.png)
 
 ## First test with three ESP32-C3 boards
 
@@ -28,7 +30,7 @@ The host estimates local packet timing, frequency offset, phase and amplitude di
 
 These are **simulated receiver-pair errors** with independent ±10 ppm sampling offsets. The final column is a separate timing-window stress test. The shorter lead at 80 MS/s reduces accumulated clock error, but also leaves less room for delayed packets. See the [simulation assumptions and three-rate test](firmware/c3_iq_align/ROTATION.md#sample-rate-comparison) before interpreting these numbers as hardware performance.
 
-**Verification on 29 December 2026.** Chimera built the C3 rotation, C3 receiver, C3 shielded fixture source and C5 receiver images. All four passed checksum checks. The simulated rotation passed at all three rates, along with 183 linked-code emulator cases. The physical captures have not been run. A20 remains C5-only.
+**Verification on 30 December 2026.** Chimera built the C3 rotation, C3 receiver, C3 shielded fixture source and C5 receiver images. All four passed checksum checks. The simulated rotation passed at all three rates, along with 228 linked-code emulator cases. The physical captures have not been run. A20 remains C5-only.
 
 ## Eight-level reconstruction
 
