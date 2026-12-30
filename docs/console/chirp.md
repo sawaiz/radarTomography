@@ -6,7 +6,7 @@ Open [Chirp Lab](http://127.0.0.1:8765/#chirp) with the [local server](README.md
 
 ## First experiment
 
-Select 40 MS/s, 20 MHz and 51.2 µs. Switch between the up/down pair and phase-coded quartet. Compare the direct path with the 25% echo. **New trial** draws fresh noise. The phase history resets when the waveform or scenario changes. The quartets alternate up and down slopes with phase signs + + + − and combine coherently in a single matched filter. The time shown is the total duration across all ramps.
+Start with 80 MS/s, 20 MHz and 51.2 µs. At 80 MS/s you can also select the exploratory 40 MHz sweep. Switch between the up/down pair and phase-coded quartet. Compare the direct path with the 25% echo. **New trial** draws fresh noise. The phase history resets when the waveform or scenario changes. The quartets alternate up and down slopes with phase signs + + + − and combine coherently in a single matched filter. The time shown is the total duration across all ramps.
 
 **Open IQ** reads one canonical little-endian C3 capture, up to 16,380 words. Choose the correct rate and reference first. The orange traces show the imported data and blue shows a synthetic comparison at the displayed settings. The clock of a bare file is unknown. A score below 0.35 produces a warning. This heuristic does not establish that the transmitter sent the selected signal. The beat spectrum uses the reference aligned to the nearest fitted sample. The matched response shows relative magnitude versus start position at the nearest frequency bin. Neither plot is a calibrated distance axis.
 
@@ -14,7 +14,7 @@ Select 40 MS/s, 20 MHz and 51.2 µs. Switch between the up/down pair and phase-c
 
 ## Timing and phase comparison
 
-Each entry gives **differential timing RMSE in ns / wrapped phase RMSE in degrees** for two receivers. The new trials use 100 pairs per row per scene. All fits contribute. [10 MHz results](lab-10.json) and [20 MHz results](lab-20.json) include relative carrier offset RMSE in Hz. Wi-Fi and pilot controls repeat unchanged between sweeps.
+Each entry gives **differential timing RMSE in ns / wrapped phase RMSE in degrees** for two receivers. The new trials use 100 pairs per row per scene. All fits contribute. [10 MHz results](lab-10.json), [20 MHz results](lab-20.json) and [40 MHz results](lab-40.json) include relative carrier offset RMSE in Hz. Wi-Fi and pilot controls repeat unchanged between sweeps.
 
 | MS/s | Reference | Direct | One echo |
 |---:|---|---:|---:|
@@ -42,6 +42,11 @@ Each entry gives **differential timing RMSE in ns / wrapped phase RMSE in degree
 | 80 | Linear up · 20 MHz | 7.051 / 25.369 | 25.843 / 89.326 |
 | 80 | Up / down · 20 MHz | 0.236 / 0.420 | 2.801 / 3.121 |
 | 80 | Phase-coded quartet · 20 MHz | 0.233 / 0.221 | 2.773 / 3.073 |
+| 80 | Linear up · 40 MHz | 6.342 / 45.818 | 27.936 / 104.921 |
+| 80 | Up / down · 40 MHz | 0.230 / 0.773 | 0.750 / 1.559 |
+| 80 | Phase-coded quartet · 40 MHz | 0.225 / 0.245 | 0.723 / 1.401 |
+
+**80 MS/s follow-up.** With the same sample rate, widening the coded sweep from 20 to 40 MHz cut timing RMSE by 74% and phase RMSE by 54% in this echo distribution. Direct-path phase was slightly worse. The model assumes a flat 40 MHz path and includes no channel filter. Actual C3 bandwidth and arbitrary replay remain unverified. A 51.2 µs waveform occupies 4,096 of the 16,380 samples available at 80 MS/s. The whole buffer lasts 204.75 µs, so arrival-window misses matter in hardware.
 
 **Interpretation.** Use Wi-Fi training for the stock C3 bench. If replay becomes available, test the 20 MHz quartet first. At 40 MS/s with one echo it improves timing by about 28% and phase by about 20% relative to the new L-LTF control. The 10 MHz chirps fare worse in multipath. Doubling the rate to 80 MS/s gives little additional benefit in this echo model. The gap between the pair and quartet is small. One rising ramp couples delay with oscillator error along a frequency–delay ambiguity ridge. Its apparent timing depends heavily on the grid search. A continuous pilot supplies phase at sample zero with no unique delay.
 
@@ -69,5 +74,6 @@ The next hardware check is a bounded, isolated fixture test with a separately mo
 node apps/rf/test_chirp.cjs
 node apps/rf/benchmark.cjs 100 10 > docs/console/lab-10.json
 node apps/rf/benchmark.cjs 100 20 > docs/console/lab-20.json
+node apps/rf/benchmark.cjs 100 40 > docs/console/lab-40.json
 .venv/bin/python apps/rf/build.py
 ```

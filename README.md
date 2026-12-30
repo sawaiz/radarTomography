@@ -23,6 +23,8 @@ For the four stock C3s, start with Wi-Fi training at 40 MS/s. The C3 test librar
 
 At 40 MS/s with one simulated echo, differential timing and phase RMSE were **2.75 ns and 3.04°** for the 20 MHz coded quartet, **3.79 ns and 3.78°** for the new Wi-Fi control and **4.15 ns and 4.10°** in the earlier full-packet test. The new short-buffer trials omit trigger-window failures and use different noise assumptions. The comparison measures waveform fitting.
 
+**80 MS/s simulation.** The [40 MHz sweep](docs/console/lab-40.json) gave the lowest echo-case error with the coded quartet at **0.723 ns and 1.40°**. At the same rate the 20 MHz quartet gave 2.77 ns and 3.07°. Confirm the actual analog passband and capture success rate before relying on the wider sweep. Chirp Lab defaults to 80 MS/s for simulation. The hardware receiver retains its own settings.
+
 **Displacement sensitivity** describes the motion distinguishable from measured phase fluctuations. At 2.44 GHz, 1 mm of path change in air produces about 2.93° of phase change. The lab converts phase noise to motion for two simple geometries. Tomographic resolution requires a separate spatial test.
 
 [![Chirp Lab simulation](docs/console/chirp.png)](docs/console/chirp.md)

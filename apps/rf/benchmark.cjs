@@ -4,7 +4,7 @@ const rand=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
 const rms=a=>Math.sqrt(a.reduce((s,x)=>s+x*x,0)/a.length)
 const rows=[],bw=Number(process.argv[3]||10)
-for(const fs of (bw===20?[40,80]:[40,16,80]))for(let mode=0;mode<5;mode++){
+for(const fs of (bw===40?[80]:bw===20?[40,80]:[40,16,80]))for(let mode=0;mode<5;mode++){
  const w=L.make(mode,fs,bw)
  for(const echo of [0,.25]){
   const random=rand(2412),t=[],p=[],f=[]

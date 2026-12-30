@@ -21,3 +21,10 @@ const words=new DataView(L.packC5({fs:40,n:2,ref:new Float64Array([1,-1,-1,1])})
 assert.equal(words.getUint32(0,true),511+(513<<10))
 assert.equal(words.getUint32(4,true),513+(511<<10))
 console.log('Waveform, capture and ZSDR packing checks passed')
+
+for(const m of [3,4]){
+ const w=L.make(m,80,40)
+ assert.equal(w.n,4096)
+ const r=L.analyze(w,L.simulate(w,{delay:2.011,cfo:-35000,phase:.5},()=>0))
+ assert(Math.abs(r.delay-2.011)<.001 && Math.abs(r.phase-.5)<.02)
+}

@@ -140,3 +140,5 @@ button:disabled,select:disabled{opacity:.55;cursor:default}
 #labControls select{max-width:100%}
 #motionRead{color:var(--signal);font:14px var(--mono)}
 #labLog{margin:20px 0 32px}
+
+#labBench{margin:12px 0 32px}

@@ -4,8 +4,8 @@ function chirpLab(){
  `<section id="content"><input type="file" id="labFile" hidden accept=".raw">
  <div class="form" id="labControls">
  ${select('signal','Waveform',Lab.modes.map((v,i)=>[i,v]),3)}
- ${select('rate','Rate · MS/s',[16,40,80],40)}
- ${select('sweep','Sweep · MHz',[5,10,20],10)}
+ ${select('rate','Rate · MS/s',[16,40,80],80)}
+ ${select('sweep','Sweep · MHz',[5,10,20,40],20)}
  ${select('duration','Total · µs',[25.6,51.2,102.4],51.2)}
  ${select('noise','SNR · dB',[0,10,20,30,40],20)}
  ${select('path','Echo',[[0,'Direct only'],[.25,'25% · 65 ns'],[.5,'50% · 65 ns']],0)}
@@ -21,6 +21,8 @@ function chirpLab(){
  <div class="pair"><div><h3>Beat spectrum · kHz / dB</h3><canvas id="beat"></canvas></div>
  <div><h3>Phase history · burst / °</h3><canvas id="stability"></canvas></div></div>
  <div id="labLog"></div>
+ <h3>Timing and phase · simulation benchmark</h3>
+ <p class="quiet" id="labBenchNote"></p><div id="labBench"></div>
  <h3>Displacement sensitivity</h3>
  <div class="form" id="motion">
  ${select('rf','Carrier · MHz',[2412,2440,2472,5800],2440)}
@@ -33,10 +35,19 @@ function chirpLab(){
  function render(){
   const m=value('signal'),fs=value('rate'),B=value('sweep'),duration=value('duration')
   ctrl('sweep').querySelector('[value="20"]').disabled=fs===16
-  if(fs===16&&B===20)ctrl('sweep').value=10
+  ctrl('sweep').querySelector('[value="40"]').disabled=fs!==80
+  if(fs===16&&B>10)ctrl('sweep').value=10
+  if(fs===40&&B>20)ctrl('sweep').value=20
   $('exportC5').disabled=fs===16;ctrl('sweep').disabled=m<2;ctrl('duration').disabled=m===0
   for(const name of ['noise','path','offset','carrier','rotation'])ctrl(name).disabled=!!capture
   ref=Lab.make(m,fs,value('sweep'),duration)
+  const report=JSON.parse($('labResults')?.textContent||'[]').find(x=>x.bw===ref.B)
+  $('labBenchNote').textContent=report?fs+' MS/s · '+ref.B+' MHz chirps · 100 simulated receiver pairs per scene · 20 dB SNR · 51.2 µs nominal chirps. RMSE in ns / degrees. Fixed study, independent of trial controls.':'No benchmark for this sweep. Choose 10, 20 or 40 MHz.'
+  const prior={16:['4.32 / 1.29','5.96 / 4.30'],40:['1.67 / 0.99','4.15 / 4.10'],80:['0.93 / 0.96','3.91 / 4.11']}
+  $('labBench').innerHTML=report?table(['Waveform','Direct','25% echo'],[
+   ['Earlier full packet · different trigger model',...prior[fs]],
+   ...Lab.modes.map((name,i)=>[name,...report.rows.filter(r=>r.fs===fs&&r.mode===i).map(r=>(r.lag_ns?.toFixed(3)??'—')+' / '+r.phase_deg.toFixed(3))])
+  ]):''
   const opt={delay:value('offset')/1000,cfo:value('carrier')*1000,phase:value('rotation')*rad,snr:value('noise'),echo:value('path')}
   const key=JSON.stringify([m,fs,ref.B,duration,capture?null:opt])
   if(key!==previous)history=[]
@@ -54,7 +65,7 @@ function chirpLab(){
   history.push([capture?filename:'Trial '+(history.length+1),trial.delay==null?'—':(trial.delay*1000).toFixed(2),phase.toFixed(2),trial.cfo.toFixed(1),trial.score.toFixed(3)])
   if(history.length>100)history.shift()
   $('match').textContent=(capture?filename:'Synthetic IQ')+' · '+ref.n+' samples · '+(100*trial.score).toFixed(1)+'% correlation power'
-  $('labNote').textContent=(trial.score<.35?'Weak match. Treat estimates as unreliable. ':'')+
+  $('labNote').textContent=(m>=2&&ref.B===40?'40 MHz is exploratory. Verify usable RF bandwidth on hardware. ':'')+(trial.score<.35?'Weak match. Treat estimates as unreliable. ':'')+
    (m===1?'No timing reference. Phase is measured at sample zero.':m===2?'One slope couples delay and frequency offset. Use both slopes to separate them.':'Start is relative to the local buffer. Phase is referenced to the fitted start.')+
    ' '+(capture?'Orange shows imported IQ. Blue shows the noiseless simulation at the displayed settings. Compare phase only with a common reference.':'True settings are shown above.')+' '+(m===4?'Four alternating ramps use the phase signs + + + −.':'')
   $('labStats').innerHTML=[['Start',trial.delay==null?'—':(trial.delay*1000).toFixed(1)+' ns'],['Frequency offset',(trial.cfo/1000).toFixed(3)+' kHz'],['Phase',phase.toFixed(2)+'°']].map(([a,b])=>`<div><span class="cap">${a}</span><b>${b}</b></div>`).join('')
