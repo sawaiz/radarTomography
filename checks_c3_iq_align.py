@@ -88,6 +88,7 @@ def check_patch():
     expected = {
         "main/common/sawaiz_deadline.h": COMMON / "sawaiz_deadline.h",
         "main/common/sawaiz_rotate.h": COMMON / "sawaiz_rotate.h",
+        "main/common/sawaiz_iqtx.h": COMMON / "sawaiz_iqtx.h",
         "main/common/sawaiz_fixture.h": COMMON / "sawaiz_fixture.h",
         "main/common/sawaiz_tx_bench_command.h": COMMON / "sawaiz_tx_bench_command.h",
         "main/common/sawaiz_iq_align.c": COMMON / "sawaiz_iq_align.c",

@@ -19,9 +19,10 @@ failed=0
 read -r -a roles <<< "${BENCH_ROLES:-c3-rx c3-fixture-tx c5-rx c3-rotate}"
 for role in "${roles[@]}"; do
     case "$role" in
-        c3-rx|c3-fixture-tx|c5-rx|c3-rotate) ;;
+        c3-rx|c3-fixture-tx|c5-rx|c3-rotate|c3-iq-tx) ;;
         *) echo "Unknown role $role" >&2; exit 1 ;;
     esac
+    replay=OFF
     rotate=OFF
     target=esp32c3
     tx=OFF
@@ -30,10 +31,11 @@ for role in "${roles[@]}"; do
     dir="$PWD/build-$target-$tx"
     config="$PWD/sdkconfig-$target-$tx"
     if [[ $role = c3-rotate ]]; then config="$PWD/sdkconfig-rotate"; rotate=ON; dir="$PWD/build-rotate"; fi
+    if [[ $role = c3-iq-tx ]]; then config="$PWD/sdkconfig-iqtx"; tx=ON; replay=ON; dir="$PWD/build-iqtx"; fi
     echo "Building $role"
     if idf.py -B "$dir" -DIDF_TARGET="$target" -DSDKCONFIG="$config" \
         -DSDKCONFIG_DEFAULTS="sdkconfig.defaults.$target" -DSAWAIZ_C3_IQALIGN=ON \
-        -DSAWAIZ_FIXTURE_TX="$tx" -DSAWAIZ_ROTATE="$rotate" build >"$run/$role.log" 2>&1 &&
+        -DSAWAIZ_FIXTURE_TX="$tx" -DSAWAIZ_ROTATE="$rotate" -DSAWAIZ_IQTX="$replay" build >"$run/$role.log" 2>&1 &&
         cmake --build "$dir" --target merge-bin >>"$run/$role.log" 2>&1 &&
         test -s "$dir/merged-binary.bin" &&
         cp "$dir/merged-binary.bin" "$run/$role.bin"; then

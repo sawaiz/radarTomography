@@ -1,8 +1,8 @@
 diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
-index bb82010..3ad5d78 100644
+index bb82010..9c1eb6d 100644
 --- a/main/CMakeLists.txt
 +++ b/main/CMakeLists.txt
-@@ -9,6 +9,18 @@ if(NOT IDF_TARGET IN_LIST esp_sdr_supported_targets)
+@@ -9,6 +9,22 @@ if(NOT IDF_TARGET IN_LIST esp_sdr_supported_targets)
  endif()
 
  option(SAMPLE_RATE_PROBE "Build volatile hardware sample-rate diagnostics (never package)" OFF)
@@ -12,6 +12,10 @@ index bb82010..3ad5d78 100644
 +    message(FATAL_ERROR "Rotation needs C3 IQALIGN without fixture TX")
 +endif()
 +option(SAWAIZ_FIXTURE_TX "Shielded C3 fixture source only" OFF)
++option(SAWAIZ_IQTX "One-shot C3 IQ replay fixture" OFF)
++if(SAWAIZ_IQTX AND (NOT SAWAIZ_FIXTURE_TX OR SAWAIZ_ROTATE OR NOT IDF_TARGET STREQUAL "esp32c3"))
++    message(FATAL_ERROR "IQTX requires a dedicated C3 fixture")
++endif()
 +if(SAWAIZ_FIXTURE_TX AND (NOT SAWAIZ_C3_IQALIGN OR NOT IDF_TARGET STREQUAL "esp32c3"))
 +    message(FATAL_ERROR "Fixture TX requires C3 IQALIGN")
 +endif()
@@ -21,7 +25,7 @@ index bb82010..3ad5d78 100644
 
  set(target_dir "targets/${IDF_TARGET}")
  set(target_includes "${target_dir}")
-@@ -18,6 +30,9 @@ if(IDF_TARGET STREQUAL "esp32s31")
+@@ -18,6 +34,9 @@ if(IDF_TARGET STREQUAL "esp32s31")
  endif()
  set(receiver "${target_dir}/receiver.c")
  set(sources "common/burst_serial.c" "common/burst_gpio.c" "common/burst_version.c" "common/spectrum_stats.c" "common/rx_recalibration.c" "common/rx_calibration_state.c")
@@ -31,12 +35,15 @@ index bb82010..3ad5d78 100644
  set(dependencies esp_driver_gpio esp_hw_support esp_phy esp_wifi nvs_flash esp_timer esp_driver_uart esp-dsp)
  option(RING_PROBE "Build bounded experimental ring diagnostics (never package)" OFF)
  if(IDF_TARGET STREQUAL "esp32c61" OR IDF_TARGET STREQUAL "esp32c6")
-@@ -96,6 +111,15 @@ foreach(probe IN LISTS probes)
+@@ -96,6 +115,18 @@ foreach(probe IN LISTS probes)
          target_compile_definitions(${COMPONENT_LIB} PRIVATE "${probe}=1")
      endif()
  endforeach()
 +if(SAWAIZ_C3_IQALIGN)
 +    target_compile_definitions(${COMPONENT_LIB} PRIVATE SAWAIZ_C3_IQALIGN=1)
++    if(SAWAIZ_IQTX)
++        target_compile_definitions(${COMPONENT_LIB} PRIVATE SAWAIZ_IQTX=1)
++    endif()
 +    if(SAWAIZ_ROTATE)
 +        target_compile_definitions(${COMPONENT_LIB} PRIVATE SAWAIZ_ROTATE=1)
 +    endif()
@@ -746,6 +753,205 @@ index 0000000..7e3b647
 +                     (size_t)n * sizeof(uint32_t));
 +    return true;
 +}
+diff --git a/main/common/sawaiz_iqtx.h b/main/common/sawaiz_iqtx.h
+new file mode 100644
+index 0000000..816d194
+--- /dev/null
++++ b/main/common/sawaiz_iqtx.h
+@@ -0,0 +1,193 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * Experimental, serial-task-only C3 source. No concurrent ADC or loop mode.
++ */
++#pragma once
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++
++#ifndef IQTX_FENCE
++#define IQTX_FENCE() __asm__ volatile("fence rw,rw" ::: "memory")
++#endif
++#define IQTX_DAC 0x60033d64u
++#define IQTX_ADC 0x60033d5cu
++#define IQTX_ROUTE 0x60033d90u
++#define IQTX_DONE (1u<<18)
++#define IQTX_EDGE (1u<<19)
++#define IQTX_RUN (1u<<31)
++#define IQTX_MAX 8192u
++#define IQTX_CHUNK 16u
++
++static struct {
++    unsigned n, used, rate;
++    uint32_t crc;
++    int64_t expires;
++    bool verified;
++} iqtx;
++static int64_t iqtx_next;
++
++static uint32_t iqtx_crc(void) {
++    return esp_rom_crc32_le(0, (const uint8_t *)IQ_BUFFER, 4*iqtx.n);
++}
++
++static inline bool iqtx_busy(void) {
++    return (REG_READ(SRAM_OWNER_REG)&8u) ||
++           ((REG_READ(IQTX_ADC)|REG_READ(IQTX_DAC))&IQTX_RUN);
++}
++
++/* Never call vendor dactrig: its first act fills 4096 ramp words at
++ * 0x3fcb0000 and would erase the upload.
++ *
++ * The trigger matches the S3 DAC burst that shares this register
++ * (0x60033d64, eight bytes above the ADC control). Measured there, the DAC
++ * runs at 40 MS/s unless bit 15 is set, which selects 80 MS/s. Bit 19 is a
++ * pulse, as on the ADC. The bank is handed over with the same owner value
++ * the C3 receiver uses for a capture. */
++static uint32_t iqtx_last_dac;
++
++static void iqtx_tx_on(void) {
++    rom_pbus_workmode();
++    rom_pbus_xpd_rx_on(0);
++    rom_pbus_xpd_tx_on(1);
++    /* Weakest vendor ladder step. The samples are also limited to ±127. */
++    force_tx_gain(0, 0, 0);
++    force_txon_mode(1, 0, 0);
++}
++
++static void iqtx_tx_off(void) {
++    force_txon_mode(0, 0, 0);
++    rom_pbus_xpd_tx_off();
++    rom_pbus_workmode();
++    rom_pbus_xpd_rx_on(1);
++}
++
++static bool IRAM_ATTR iqtx_dac(unsigned n, unsigned rate, unsigned *elapsed) {
++    bool done=false;
++    *elapsed=0;
++    taskENTER_CRITICAL(&capture_mux);
++    uint32_t owner=REG_READ(SRAM_OWNER_REG);
++    uint32_t dac=REG_READ(IQTX_DAC);
++    iqtx_last_dac=dac;
++    if ((owner&8u) || (dac&(IQTX_RUN|IQTX_DONE)) || (REG_READ(IQTX_ADC)&IQTX_RUN))
++        goto exit_dac;
++    REG_WRITE(SRAM_OWNER_REG,(owner&~7u)|2u|8u);
++    uint32_t ctrl=IQTX_RUN|(n&0x3fffu);
++    if (rate==80) ctrl|=1u<<15;
++    IQTX_FENCE();
++    int64_t start=esp_timer_get_time();
++    REG_WRITE(IQTX_DAC,0);
++    REG_WRITE(IQTX_DAC,ctrl);
++    REG_WRITE(IQTX_DAC,ctrl|IQTX_EDGE);
++    REG_WRITE(IQTX_DAC,ctrl);
++    do {
++        dac=REG_READ(IQTX_DAC);
++        iqtx_last_dac=dac;
++        done=(dac&IQTX_DONE)!=0;
++        *elapsed=(unsigned)(esp_timer_get_time()-start);
++    } while (!done && *elapsed<1500);
++    REG_WRITE(IQTX_DAC,0);
++    REG_WRITE(IQTX_ADC,0);
++    REG_WRITE(SRAM_OWNER_REG,owner);
++    IQTX_FENCE();
++exit_dac:
++    taskEXIT_CRITICAL(&capture_mux);
++    return done;
++}
++
++static bool iqtx_once(unsigned *elapsed, bool sync) {
++    if (sync) {
++        gpio_config_t cfg={.pin_bit_mask=1ULL<<FIXTURE_PIN,.mode=GPIO_MODE_OUTPUT};
++        if (gpio_set_level(FIXTURE_PIN,0) || gpio_config(&cfg)) return false;
++    }
++    frequency_mhz=2437;
++    channel=6;
++    rx_ready=false;
++    prepare_rx();
++    if (iqtx_busy() || iqtx_crc()!=iqtx.crc) return false;
++    iqtx_tx_on();
++    bool ok=false;
++    if (!iqtx_busy() && iqtx_crc()==iqtx.crc) {
++        if (sync && !gpio_set_level(FIXTURE_PIN,1)) {
++            esp_rom_delay_us(40);
++            if (!gpio_set_level(FIXTURE_PIN,0))
++                ok=iqtx_dac(iqtx.n,iqtx.rate,elapsed);
++        } else if (!sync) {
++            ok=iqtx_dac(iqtx.n,iqtx.rate,elapsed);
++        }
++    }
++    if (sync) gpio_set_level(FIXTURE_PIN,0);
++    iqtx_tx_off();
++    rx_ready=false;
++    return ok;
++}
++
++static bool iqtx_hex(const char *s, unsigned digits, uint32_t *value) {
++    uint32_t x=0;
++    for (unsigned i=0;i<digits;i++) {
++        unsigned c=(unsigned char)s[i];
++        if (c>='0' && c<='9') c-='0';
++        else if (c>='a' && c<='f') c=c-'a'+10;
++        else return false;
++        x=(x<<4)|c;
++    }
++    *value=x;
++    return true;
++}
++
++static void iqtx_reset(const char *message) {
++    memset(&iqtx,0,sizeof(iqtx));
++    reply(message);
++}
++
++/* Fixed-width lowercase hex fits burst_serial's 128-byte lines.
++ * CRC over little-endian uint32_t words. Each play consumes its upload. */
++static void iqtx_command(const char *s) {
++    int64_t now=esp_timer_get_time();
++    uint32_t rate,n,crc,offset;
++    char answer[96];
++    if (!strcmp(s,"IQTX?")) { iqtx_reset("IQTX 1 C3 2437 40,80 8192 16\n"); return; }
++    if (!strcmp(s,"IQABORT")) { iqtx_reset("ABORTED\n"); return; }
++    if (iqtx_busy()) { iqtx_reset("ERR busy\n"); return; }
++    if (!strncmp(s,"IQBEGIN ",8) && strlen(s)==26 && s[12]==' ' && s[17]==' ' &&
++        iqtx_hex(s+8,4,&rate) && iqtx_hex(s+13,4,&n) && iqtx_hex(s+18,8,&crc) &&
++        (rate==40 || rate==80) && n>=256 && n<=IQTX_MAX && !(n%IQTX_CHUNK)) {
++        memset(&iqtx,0,sizeof(iqtx));
++        iqtx.n=n; iqtx.rate=rate; iqtx.crc=crc; iqtx.expires=now+30000000LL;
++        reply("READY\n"); return;
++    }
++    if (!iqtx.n || now>=iqtx.expires) { iqtx_reset("ERR inactive\n"); return; }
++    if (!strncmp(s,"IQDATA ",7) && strlen(s)==12+5*IQTX_CHUNK && s[11]==' ' &&
++        iqtx_hex(s+7,4,&offset) && offset==iqtx.used && offset+IQTX_CHUNK<=iqtx.n) {
++        for (unsigned i=0;i<IQTX_CHUNK;i++) {
++            uint32_t word;
++            if (!iqtx_hex(s+12+5*i,5,&word)) { iqtx_reset("ERR hex\n"); return; }
++            for (unsigned k=0;k<2;k++) {
++                unsigned v=(word>>(10*k))&1023u;
++                if (v>127 && v<897) { iqtx_reset("ERR amplitude\n"); return; }
++            }
++            IQ_BUFFER[offset+i]=word;
++        }
++        iqtx.used+=IQTX_CHUNK;
++        snprintf(answer,sizeof(answer),"NEXT %u\n",iqtx.used);
++        reply(answer); return;
++    }
++    if (!strcmp(s,"IQCHECK") && iqtx.used==iqtx.n && iqtx_crc()==iqtx.crc) {
++        iqtx.verified=true;
++        snprintf(answer,sizeof(answer),"VERIFIED %08lx\n",(unsigned long)iqtx.crc);
++        reply(answer); return;
++    }
++    bool sync=!strncmp(s,"IQSYNC FIXTURE ",15);
++    if ((sync || !strncmp(s,"IQPLAY FIXTURE ",15)) && strlen(s)==23 && iqtx.verified &&
++        iqtx_hex(s+15,8,&crc) && crc==iqtx.crc && iqtx_crc()==crc) {
++        if (now<iqtx_next) { iqtx_reset("ERR cooldown\n"); return; }
++        iqtx.verified=false;
++        unsigned elapsed=0;
++        bool ok=iqtx_once(&elapsed,sync);
++        iqtx_next=esp_timer_get_time()+1000000LL;
++        snprintf(answer,sizeof(answer),"%s %u %u %u %08lx\n",ok?"DAC_DONE":"ERR dac",
++                 iqtx.rate,iqtx.n,elapsed,(unsigned long)iqtx_last_dac);
++        iqtx_reset(answer); return;
++    }
++    iqtx_reset("ERR protocol_or_crc\n");
++}
 diff --git a/main/common/sawaiz_rotate.h b/main/common/sawaiz_rotate.h
 new file mode 100644
 index 0000000..97d84c8
@@ -1018,10 +1224,21 @@ index fbe0814..d78d839 100644
      if (burst_gpio_command(line)) return;
  #ifdef RING_PROBE
 diff --git a/main/targets/esp32c3/receiver.c b/main/targets/esp32c3/receiver.c
-index d6e401a..01119f7 100644
+index d6e401a..0ed81ae 100644
 --- a/main/targets/esp32c3/receiver.c
 +++ b/main/targets/esp32c3/receiver.c
-@@ -57,6 +57,9 @@ static void rx_filter_restore(void) {
+@@ -35,7 +35,10 @@ #define SRAM_OWNER_REG 0x600c1020u
+ extern void stop_tx_tone(unsigned);
+ extern void rom_pbus_workmode(void);
+ extern void rom_pbus_xpd_rx_on(unsigned);
+ extern void rom_pbus_xpd_tx_off(void);
++extern void rom_pbus_xpd_tx_on(unsigned);
++extern void force_txon_mode(unsigned, unsigned, unsigned);
++extern void force_tx_gain(unsigned, unsigned, int);
+ extern void rom_set_rxclk_en(unsigned);
+ extern void set_chanfreq(unsigned, unsigned);
+ extern void phy_set_freq(unsigned, int);
+@@ -57,6 +60,9 @@ static void rx_filter_restore(void) {
  }
  static unsigned frequency_mhz = 2412;
  static bool rx_ready;
@@ -1031,7 +1248,7 @@ index d6e401a..01119f7 100644
  #define C3_FREQ_MIN RX_FREQ_MIN
  #define C3_FREQ_MAX RX_FREQ_MAX
  static bool frequency_valid(unsigned mhz) {
-@@ -81,7 +84,7 @@ static void reply(const char *s) {
+@@ -81,7 +87,7 @@ static void reply(const char *s) {
  #include "burst_gain.h"
  #include "burst_limits.h"
 
@@ -1040,7 +1257,7 @@ index d6e401a..01119f7 100644
      if (rx_ready && !rx_recalibration_stale()) {
          if (gain_mode == GAIN_MANUAL) gain_applied = rx_gain_verified_check(gain_code);
          return;
-@@ -93,30 +96,61 @@ static void prepare_rx(void) {
+@@ -93,30 +99,61 @@ static void prepare_rx(void) {
      rom_pbus_xpd_rx_on(1);
      rom_set_rxclk_en(1);
      rx_lo_select(rx_lo_plan(frequency_mhz).alternate);
@@ -1103,7 +1320,7 @@ index d6e401a..01119f7 100644
  static bool acquire_iq(unsigned n, unsigned divider, unsigned *capture_us) {
      if (divider != 0 && divider != 1 && divider != 6) {
          reply("ERR rate\n");
-@@ -127,15 +161,23 @@ static bool acquire_iq(unsigned n, unsigned divider, unsigned *capture_us) {
+@@ -127,15 +164,23 @@ static bool acquire_iq(unsigned n, unsigned divider, unsigned *capture_us) {
 
      for (unsigned j = 0; j < n; j++) IQ_BUFFER[j] = 0xa5a0055au;
      rx_filter_apply();
@@ -1127,7 +1344,7 @@ index d6e401a..01119f7 100644
      taskENTER_CRITICAL(&capture_mux);
      uint32_t owner = REG_READ(SRAM_OWNER_REG);
      /* Like the S3: bit 15 halves the 80 MS/s dump clock, bit 16 divides it by five. */
-@@ -143,7 +185,13 @@ retry:
+@@ -143,7 +188,13 @@ retry:
      int64_t start;
      if (!dump_trigger(owner, ctrl, &start)) {
          taskEXIT_CRITICAL(&capture_mux);
@@ -1141,7 +1358,7 @@ index d6e401a..01119f7 100644
      }
      while (!(REG_READ(0x60033d5c) & (1u << 18)) && esp_timer_get_time() - start < 20000) {}
      bool done = (REG_READ(0x60033d5c) & (1u << 18)) != 0;
-@@ -167,11 +215,19 @@ retry:
+@@ -167,11 +218,19 @@ retry:
      return true;
  }
 
@@ -1161,10 +1378,20 @@ index d6e401a..01119f7 100644
 
  #include "ring_probe.h"
 
-@@ -189,23 +245,52 @@ static bool capture(unsigned n, unsigned divider, unsigned format) {
+@@ -188,24 +247,62 @@ static bool capture(unsigned n, unsigned divider, unsigned format) {
+ #define BURST_MAX_RATE 6
  #include "burst_commands.h"
 
++#ifdef SAWAIZ_IQTX
++#include "sawaiz_iqtx.h"
++#endif
  static void handle_command(char *line) {
++#ifdef SAWAIZ_IQTX
++    if (line[0] == 'I' && line[1] == 'Q') {
++        iqtx_command(line);
++        return;
++    }
++#endif
 +#ifdef SAWAIZ_ROTATE
 +    rotate_command(line);
 +    return;
@@ -1214,7 +1441,7 @@ index d6e401a..01119f7 100644
      } else if (sscanf(line, "BANDWIDTH %u %c", &n, &extra) == 1 &&
                 (!n || (n >= RX_BANDWIDTH_MIN && n <= RX_BANDWIDTH_MAX))) {
          rx_filter = rx_bandwidth_dcap(n);
-@@ -236,15 +321,31 @@ void app_main(void) {
+@@ -236,15 +333,31 @@ void app_main(void) {
      usb_serial_jtag_driver_config_t usb = {.tx_buffer_size = 8192, .rx_buffer_size = 8192};
      ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
      ESP_ERROR_CHECK(esp_event_loop_create_default());
