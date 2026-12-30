@@ -5,6 +5,22 @@
 The [A16](docs/hex64/A16-ideal-c5-unit.md) single-carrier and [A19](docs/hex64/A19-working-a16-and-fullbody.md) two-carrier studies remain historical references. A20 retains the A19 housing and RF geometry. Earlier sensor counts, electronics budgets and winding studies do not describe the current hardware.
 
 
+## Vector and lower-band torso reconstruction
+
+**The 915 MHz sweep gave a stronger relative change signal, but 2.4 GHz localized it more accurately.** Chimera completed 96 Rust ems simulations across 32 transmit positions and eight layers. A final [openEMS check at one site](results/tomography/night1230/vector/check.json) agreed within 0.32 dB on the relative change signal. The comparison reuses the existing 2.4 GHz openEMS recordings. [Open the offline 3D comparison](results/tomography/night1230/vector/compare.html) or read the [methods, validation and limitations](results/tomography/night1230/vector/README.md).
+
+| Reconstruction | Interior conductivity correlation | 30 mm change peak error |
+|---|---:|---:|
+| 2.4 GHz full-window HH | 0.120 | 30.1 mm |
+| 2.4 GHz scalar nonlinear | 0.184 | — |
+| 2.4 GHz vector, H and V receive | 0.174 | 30.1 mm |
+| 915 MHz sweep | −0.048 | 63.6 mm |
+| Both bands | 0.173 | 51.6 mm |
+
+The density fit and differential localization are separate experiments. The two-band density fit uses a lower-band prior. The two-band localization combines normalized change images. Every peak fell outside the 15 mm radius of the simulated inclusion. Keep 2.4 GHz as the localization baseline. The lower band merits further testing for change detection with a realistic noise floor. These idealized field probes do not establish performance of an ESP radio or the PCB antenna.
+
+![Central density slices and locations of differential peaks](results/tomography/night1230/vector/compare.png)
+
 ## Chimera results · 30 December 2026
 
 Both jobs finished successfully. [View the 3D comparison offline](results/tomography/night1230/density.html) by downloading the HTML and opening it in a browser. The [full report](results/tomography/night1230/README.md) includes the field images, arrays and final CSV tables.

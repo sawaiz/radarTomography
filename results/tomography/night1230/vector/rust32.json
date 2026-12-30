@@ -1,0 +1,72 @@
+{
+  "highHH": {
+    "peak_mm": [
+      90,
+      40,
+      0
+    ],
+    "miss_mm": 30.083217912982647,
+    "peak_inside_sphere": 0.7712487536204146,
+    "half_max_voxels": 741
+  },
+  "highboth": {
+    "peak_mm": [
+      90,
+      40,
+      0
+    ],
+    "miss_mm": 30.083217912982647,
+    "peak_inside_sphere": 0.7750536522032073,
+    "half_max_voxels": 731
+  },
+  "highweighted": {
+    "peak_mm": [
+      90,
+      40,
+      0
+    ],
+    "miss_mm": 30.083217912982647,
+    "peak_inside_sphere": 0.7316991843415611,
+    "half_max_voxels": 402
+  },
+  "subHH": {
+    "peak_mm": [
+      150,
+      30,
+      0
+    ],
+    "miss_mm": 73.24616030891995,
+    "peak_inside_sphere": 0.5922843856043698,
+    "half_max_voxels": 7114
+  },
+  "subboth": {
+    "peak_mm": [
+      140,
+      30,
+      0
+    ],
+    "miss_mm": 63.60031446463138,
+    "peak_inside_sphere": 0.6144023479068501,
+    "half_max_voxels": 7175
+  },
+  "subweighted": {
+    "peak_mm": [
+      140,
+      30,
+      0
+    ],
+    "miss_mm": 63.60031446463138,
+    "peak_inside_sphere": 0.6833568002254486,
+    "half_max_voxels": 4662
+  },
+  "joint": {
+    "peak_mm": [
+      130,
+      20,
+      0
+    ],
+    "miss_mm": 51.62363799656123,
+    "peak_inside_sphere": 0.7386235867605672,
+    "half_max_voxels": 3311
+  }
+}

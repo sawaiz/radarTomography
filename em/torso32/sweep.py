@@ -32,6 +32,8 @@ def setup(path,band,tx,pol,empty,limit,insert=False,*,end_criteria=.001):
     width=.95e9 if lo else 1.50e9
     dx=4 if lo else 2
     air=9 if lo else 5.5
+    if band=="sub":
+        f,width,dx,air=915e6,450e6,8,16
     grids=[grid(a,l,dx,air) for a,l in [(176,356),(120,356),(204,214)]]
     snapped=np.stack([g[np.abs(g[:,None]-v).argmin(0)] for g,v in zip(grids,nodes.T)],axis=1)
     assert len(np.unique(snapped,axis=0))==256
@@ -44,6 +46,8 @@ def setup(path,band,tx,pol,empty,limit,insert=False,*,end_criteria=.001):
     if not empty:
         from native import add_torso
         material=np.load(base/'materials.npz')
+        if band=="sub":
+            material=dict(names=material["names"],sub=np.loadtxt(base/"materials915.csv",delimiter=","))
         add_torso(props,material,band)
         if insert:
             # 30 mm muscle-equivalent sphere inside the right-hand simulated lung.
@@ -68,34 +72,37 @@ def setup(path,band,tx,pol,empty,limit,insert=False,*,end_criteria=.001):
     (path/'setup.json').write_text(json.dumps(info))
     print(info,flush=True)
     return snapped,info
-def solve(root,band,tx,pol,empty,steps,insert=False,wifi=False,*,fixed=False):
+def solve(root,band,tx,pol,empty,steps,insert=False,wifi=False,*,fixed=False,solver=None):
     if insert and empty:raise ValueError('Insert requires torso')
     path=root/(band+'_'+str(tx)+pol+('_empty' if empty else '_insert' if insert else '_torso'))
     result=path/'field.npz'
-    if fixed and (band!='low' or steps<=0 or steps%4):
+    if fixed and (band not in ('low','sub') or steps<=0 or steps%4):
         raise ValueError('Fixed low-band runs require a positive multiple of four steps')
     if result.exists():
         if fixed:
             with np.load(result) as d:
-                if len(d['time_s'])!=steps//4 or d['field'].dtype!=np.float64:
+                if (band!='sub' and len(d['time_s'])!=steps//4) or d['field'].dtype!=np.float64:
                     raise ValueError(f'Incompatible cached run in {path}')
         return
     path.mkdir(parents=True,exist_ok=True)
     t=time.monotonic()
     snapped,info=setup(path,band,tx,pol,empty,steps or (1700 if band=='low' else 3300),insert,end_criteria=1e-20 if fixed else .001)
     with open(path/'run.log','w') as log:
-        subprocess.run(['openEMS','geometry.xml','--numThreads=4'],stdout=log,stderr=subprocess.STDOUT,cwd=path,check=True)
+        subprocess.run((solver or ['openEMS'])+['geometry.xml','--numThreads=4'],stdout=log,stderr=subprocess.STDOUT,cwd=path,check=True)
     simtime=time.monotonic()-t
     text=(path/'run.log').read_text(errors='replace')
     if 'unknown property' in text.lower() or 'error,' in text.lower() or 'unused primitive' in text.lower():raise RuntimeError(text[-2200:])
     f=np.linspace(2.4,2.48,5) if band=='low' else np.linspace(5.725,5.875,7)
     if wifi:f=np.r_[2.4,2.407+.005*np.arange(1,12),2.48]
+    if band=="sub":f=np.linspace(.735,1.095,13)
     ids=np.delete(np.arange(256),tx)
     samples=np.stack([np.loadtxt(path/f'e{i}',comments='%') for i in ids])
     assert samples.shape[2]==4 and np.isfinite(samples).all() and abs(samples[:,:,1:]).max()>0
     # Some openEMS builds also write the terminal sample. Keep the same
     # half-open interval [0, steps) on all platforms.
-    if fixed:
+    if fixed and band=="sub":
+        if samples.shape[1]<100 or samples[0,-1,0]<18e-9:raise RuntimeError("Short sub-GHz window")
+    elif fixed:
         if samples.shape[1] not in (steps//4, steps//4+1):
             raise RuntimeError(f"Unexpected sample count in {path}: {samples.shape[1]}")
         samples=samples[:,:steps//4]

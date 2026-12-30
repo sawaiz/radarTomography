@@ -1,0 +1,54 @@
+{
+  "openEMS": {
+    "samples": 425,
+    "duration_ns": 13.064852392999999,
+    "relative_change_db": -92.95181288720728,
+    "scatter_to_empty_db": -9.1155094786448
+  },
+  "rust": {
+    "samples": 257,
+    "duration_ns": 19.720531914,
+    "relative_change_db": -66.25674814269723,
+    "scatter_to_empty_db": -14.60205877298361
+  },
+  "truncated": {
+    "samples": 170,
+    "duration_ns": 13.0186323964,
+    "relative_change_db": -66.2596362415689,
+    "scatter_to_empty_db": -14.602113642193933,
+    "images": {
+      "HH": {
+        "peak_mm": [
+          150,
+          30,
+          0
+        ],
+        "miss_mm": 73.24616030891995,
+        "peak_inside_sphere": 0.5921817791965872,
+        "half_max_voxels": 7106
+      },
+      "both": {
+        "peak_mm": [
+          140,
+          30,
+          0
+        ],
+        "miss_mm": 63.60031446463138,
+        "peak_inside_sphere": 0.6142781139291585,
+        "half_max_voxels": 7172
+      },
+      "weighted": {
+        "peak_mm": [
+          140,
+          30,
+          0
+        ],
+        "miss_mm": 63.60031446463138,
+        "peak_inside_sphere": 0.6833263924734763,
+        "half_max_voxels": 4661
+      }
+    },
+    "change_correlation": 0.9999997730693013,
+    "loss_correlation": 0.9999999999209916
+  }
+}
