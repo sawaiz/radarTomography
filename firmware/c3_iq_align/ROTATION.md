@@ -1,5 +1,7 @@
 # Three stock C3 boards rotating through TX and RX
 
+For four boards use the [four-board rotation and antenna sweep](SUPERMINI.md). The three-board procedure below remains supported.
+
 Flash the same **c3-rotate** image to A, B and C. Each board uses one chip antenna and a USB data cable. No antenna switch, additional access point, shared GPIO or fixture transmitter is used. The rotation image boots idle and accepts only the rotation protocol. The separate c3-rx image still supports the older receive-only diagnostics.
 
 | Turn | Sender | First receiver | Second receiver | Difference |

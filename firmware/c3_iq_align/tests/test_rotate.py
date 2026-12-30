@@ -39,7 +39,7 @@ class Port:
         self.label=label
         self.lines=[]
         self.raw=b''
-        self.uid='02:00:00:00:00:0'+str('ABC'.index(label))
+        self.uid='02:00:00:00:00:0'+str('ABCD'.index(label))
         self.armed=None
         self.is_open=False
 
@@ -121,26 +121,30 @@ class Tests(unittest.TestCase):
             self.assertFalse(result['ok'])
             self.assertEqual(cmd.call_count,1)
 
-    def session(self,rate,late80=False):
+    def test_four(self):
+        self.session(40,labels='ABCD')
+
+    def session(self,rate,late80=False,labels='ABC'):
         Port.sent=[]
-        Port.peers={k:Port(k) for k in 'ABC'}
+        Port.peers={k:Port(k) for k in labels}
         with tempfile.TemporaryDirectory() as d, patch.object(host.time,'sleep'), \
-             patch.object(host.serial,'Serial',side_effect=list(Port.peers.values())*3):
+             patch.object(host.serial,'Serial',side_effect=list(Port.peers.values())*len(labels)):
             out=Path(d)/'test'
-            self.assertTrue(host.run(list('ABC'),2000000,42,1,out,rate,late80))
-            self.assertEqual(Port.sent,list('ABC'))
-            self.assertEqual(len(list(out.glob('*/*.raw'))),6)
+            self.assertTrue(host.run(list(labels),2000000,42,1,out,rate,late80))
+            self.assertEqual(Port.sent,list(labels))
+            self.assertEqual(len(list(out.glob('*/*.raw'))),len(labels)*(len(labels)-1))
             report=json.loads((out/'session.json').read_text())
-            self.assertEqual(report['valid'],3)
+            self.assertEqual(report['valid'],len(labels))
             self.assertEqual(report['rate_msps'],rate)
             self.assertEqual(report['lead_us'],16 if late80 else LEAD_US[rate])
             for slot in report['slots']:
+                self.assertEqual(len(slot['relative_to_first']),len(labels)-2)
                 diff=slot['second_minus_first']
                 self.assertAlmostEqual(diff['local_lag_ns'],20000/rate,delta=4)
                 self.assertAlmostEqual(diff['phase_deg'],57,delta=4)
-            for label in 'ABC':
+            for label in labels:
                 self.assertEqual(report['launch_offset'][label],
-                                 dict(count=2,median_us=0,min_us=0,max_us=0))
+                                 dict(count=len(labels)-1,median_us=0,min_us=0,max_us=0))
 
     def test_rate_and_window_guards(self):
         with tempfile.TemporaryDirectory() as d, patch.object(host,'command',return_value='ARMED 40 120') as cmd:

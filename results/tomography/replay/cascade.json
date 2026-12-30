@@ -1,0 +1,56 @@
+{
+  "clean": {
+    "trigger": null,
+    "masked_peak": [
+      90,
+      40,
+      0
+    ],
+    "diagnostic_mm": 30.083217912982647
+  },
+  "0_false": {
+    "trigger": null,
+    "masked_peak": [
+      10,
+      -110,
+      110
+    ],
+    "diagnostic_mm": null
+  },
+  "0_true": {
+    "trigger": false,
+    "masked_peak": [
+      110,
+      70,
+      100
+    ],
+    "diagnostic_mm": 119.68709203585824
+  },
+  "1_true": {
+    "trigger": false,
+    "masked_peak": [
+      60,
+      -110,
+      -60
+    ],
+    "diagnostic_mm": 137.27709204379295
+  },
+  "2_true": {
+    "trigger": true,
+    "masked_peak": [
+      110,
+      10,
+      0
+    ],
+    "diagnostic_mm": 31.064449134018133
+  },
+  "3_true": {
+    "trigger": true,
+    "masked_peak": [
+      90,
+      40,
+      0
+    ],
+    "diagnostic_mm": 30.083217912982647
+  }
+}

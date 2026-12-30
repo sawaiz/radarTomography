@@ -1,4 +1,4 @@
-"""Rotate three USB C3s through one ESP-NOW sender and two raw IQ observers."""
+"""Rotate three or four USB C3s through one ESP-NOW sender and raw IQ observers."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -12,7 +12,7 @@ import serial
 from burst_wire import read_burst
 from rotate_iq import N, LEAD_US, estimate, compare, payload_match
 
-LABELS = 'ABC'
+LABELS = 'ABCD'
 
 
 def command(dev, line):
@@ -70,7 +70,7 @@ def read_capture(dev,token,lead):
 def slot(devices, ids, tx, gain, directory, rate=16, late80=False):
     lead=trigger_lead(rate,late80)
     token=f'{1+secrets.randbelow(0xffffffff):08x}'
-    rx=[k for k in LABELS if k!=tx]
+    rx=[k for k in devices if k!=tx]
     report=dict(rate_msps=rate,lead_us=lead,tx=tx,rx=rx,token=token,captures={},ok=False)
     directory.mkdir()
     try:
@@ -89,10 +89,10 @@ def slot(devices, ids, tx, gain, directory, rate=16, late80=False):
         if response!='SENT '+token:
             raise ValueError(f'{tx} send failed: {response}')
         raw=[]
-        # Drain both USB streams immediately. Preserve a good single capture
+        # Drain all USB streams immediately. Preserve a good single capture
         # even if its partner timed out or failed CRC.
         errors=[]
-        with ThreadPoolExecutor(max_workers=2) as pool:
+        with ThreadPoolExecutor(max_workers=len(rx)) as pool:
             jobs={k:pool.submit(read_capture,devices[k],token,lead) for k in rx}
             for k,job in jobs.items():
                 try:
@@ -110,10 +110,13 @@ def slot(devices, ids, tx, gain, directory, rate=16, late80=False):
             fit=estimate(words,rate)
             report['captures'][k].update(fit)
             fits.append(fit)
-        report['payload_match']=payload_match(raw,fits)
+        report['payload_pairs']={rx[i]+rx[j]:payload_match([raw[i],raw[j]],[fits[i],fits[j]])
+                                 for i in range(len(rx)) for j in range(i+1,len(rx))}
+        report['payload_match']=min(report['payload_pairs'].values())
         if report['payload_match']<.35:
             raise ValueError('low shared-payload correlation')
-        report.update(ok=True,second_minus_first=compare(*fits))
+        report.update(ok=True,second_minus_first=compare(*fits[:2]),
+                      relative_to_first={k:compare(fits[0],fit) for k,fit in zip(rx[1:],fits[1:])})
     except (ValueError,TimeoutError,serial.SerialException) as exc:
         report['error']=str(exc)
     finally:
@@ -149,19 +152,20 @@ def repeatability(results):
 def run(ports, baud, gain, rounds, output, rate=16, late80=False):
     if rate not in LEAD_US:
         raise ValueError("unsupported sample rate")
-    if len(set(ports))!=3 or not 0<=gain<=79 or rounds<1:
-        raise ValueError('require three distinct ports, gain 0..79 and positive rounds')
+    if len(ports) not in (3,4) or len(set(ports))!=len(ports) or not 0<=gain<=79 or rounds<1:
+        raise ValueError('require three or four distinct ports, gain 0..79 and positive rounds')
     lead=trigger_lead(rate,late80)
     output.mkdir(parents=True,exist_ok=False)
+    labels=LABELS[:len(ports)]
     ids={}
     results=[]
     for i in range(rounds):
-        for tx in LABELS:
+        for tx in labels:
             with ExitStack() as stack:
                 devices={}
                 for k,port in zip(LABELS,ports):
                     devices[k],ids[k]=connect(stack,port,baud,ids.get(k))
-                if len(set(ids.values()))!=3:
+                if len(set(ids.values()))!=len(ports):
                     raise ValueError('duplicate C3 identity')
                 try:
                     result=slot(devices,ids,tx,gain,output/f'{i:03d}-{tx}',rate,late80)
@@ -169,7 +173,7 @@ def run(ports, baud, gain, rounds, output, rate=16, late80=False):
                     print(i,tx,json.dumps(result.get('second_minus_first',result.get('error'))),flush=True)
                     summary=dict(boards=ids,center_mhz=2412,rate_msps=rate,lead_us=lead,gain=gain,slots=results,
                                  launch_offset=launch_stats(results),repeatability=repeatability(results),
-                                 complete=len(results)==rounds*3,valid=sum(s['ok'] for s in results))
+                                 complete=len(results)==rounds*len(ports),valid=sum(s['ok'] for s in results))
                     (output/'session.json').write_text(json.dumps(summary,indent=2,allow_nan=False))
                 finally:
                     # After direct PHY access the next role must boot cleanly.
@@ -184,7 +188,7 @@ def run(ports, baud, gain, rounds, output, rate=16, late80=False):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--ports',nargs=3,required=True)
+    p.add_argument('--ports',nargs='+',required=True)
     p.add_argument('--baud',type=int,default=2000000)
     p.add_argument('--gain',type=int,default=42)
     p.add_argument('--rate-msps',dest='rate',type=int,choices=sorted(LEAD_US),default=16)
