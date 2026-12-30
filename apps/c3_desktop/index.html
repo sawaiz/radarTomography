@@ -1,174 +1,1375 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAWAIZ C3 bench · desktop</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Microwave Tomography — Radio instruments</title>
+<link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: dark; --bg:#10140f; --panel:#1a2218; --ink:#e7f0df; --muted:#9aab90; --line:#31402c; --ok:#8fd18a; --bad:#e07a62; --accent:#d7e26a; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 "Iowan Old Style", Palatino, Georgia, serif; }
-  header { display: flex; justify-content: space-between; gap: 16px; align-items: end; padding: 18px 22px 8px; }
-  h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: 0.01em; }
-  .sub { color: var(--muted); margin: 4px 0 0; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; }
-  button, label.file { font: 13px/1 ui-sans-serif, system-ui, sans-serif; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
-  main { display: grid; grid-template-columns: 280px 1fr; gap: 14px; padding: 12px 22px 22px; }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
-  .pass { color: var(--ok); } .fail { color: var(--bad); }
-  .nodes { display: flex; gap: 8px; margin-bottom: 10px; }
-  .nodes button[aria-pressed="true"] { background: var(--accent); color: #1a2208; border-color: transparent; }
-  canvas { width: 100%; height: 220px; background: #121810; border-radius: 10px; display: block; }
-  .charts { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 10px; }
-  ul { list-style: none; padding: 0; margin: 8px 0 0; }
-  li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; }
-  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
-  .metrics div { background: #121810; border-radius: 10px; padding: 8px 10px; }
-  .metrics b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
-  .metrics span { color: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; }
-  table { width: 100%; border-collapse: collapse; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; }
-  td { padding: 4px 0; border-bottom: 1px solid var(--line); }
-  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-  @media (max-width: 900px) { main, .charts, .metrics { grid-template-columns: 1fr; } }
+:root{color-scheme:dark;--bg:#101010;--sheet:#151515;--line:#393939;--muted:#a5a5a1;--ink:#f3f2ec;--signal:#ff552f;--blue:#94c8fb;--mono:'SFMono-Regular',Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit;accent-color:var(--signal)}
+button,a,select,input[type=range]{cursor:pointer}
+a{color:inherit;text-underline-offset:4px}
+button{border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0}
+button:hover,a:hover{color:var(--signal)}
+:focus-visible{outline:2px solid #ffc096;outline-offset:3px}
+svg{width:18px;height:18px;display:block;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:500;line-height:1.05;letter-spacing:-.045em}
+h1{font-size:clamp(34px,3.8vw,66px);font-weight:550}
+h2{font-size:26px}
+h3{font-size:19px;letter-spacing:-.025em}
+header{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:42px;padding:0 3vw}
+.mark{font-weight:750;font-size:26px;letter-spacing:-1.6px;gap:11px}
+.mark svg{width:36px;height:36px;color:var(--signal)}
+header nav{display:flex;align-self:stretch;gap:27px}
+header nav button{position:relative;font-size:14px;color:var(--muted);font-weight:500}
+header nav .current{color:var(--ink)}
+header nav .current:after{content:'';position:absolute;bottom:-1px;height:2px;width:100%;background:var(--signal)}
+.push{margin-left:auto}
+.row,.spread,.actions{display:flex;align-items:center;gap:12px}
+.spread{justify-content:space-between}
+.actions{gap:8px;flex-wrap:wrap}
+.mono,.cap,.index,output,td,th,pre{font:12px/1.45 var(--mono);letter-spacing:-.015em}
+.cap,.index,th{font-size:11px;letter-spacing:.085em;text-transform:uppercase;color:var(--muted)}
+.index,.accent,output{color:var(--signal)}
+.dot{width:7px;height:7px;background:var(--signal);display:inline-block;border-radius:50%}
+.btn,select{min-height:37px;background:#1a1a1a;border:1px solid #444;border-radius:4px;padding:8px 13px;font-size:13px;font-weight:500}
+.btn:hover,select:hover{border-color:#888;color:white;background:#292929}
+.btn.solid{background:var(--ink);color:#111;border-color:var(--ink)}
+.btn.solid:hover{background:#d6d5d0}
+.square{width:38px;padding:7px}
+.btn svg{width:16px;height:16px}
+#source{display:flex;gap:10px;font-size:13px;align-items:center}
+#shell{max-width:2020px;margin:auto;display:grid;grid-template-columns:clamp(218px,18vw,290px) minmax(0,1fr);min-height:calc(100vh - 78px)}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;padding:36px 16px 27px 2vw;gap:28px}
+aside .cap{display:block;margin:0 12px 10px}
+aside button{text-align:left;justify-content:flex-start;display:flex;width:100%;gap:13px;padding:12px 11px;color:#c0bfba;border-radius:4px;line-height:1.3}
+aside button svg{width:19px;height:19px}
+aside button:hover{background:#1c1c1c;color:white}
+aside .chosen{color:var(--signal);background:#2c1c16;font-weight:500}
+aside .chosen:hover{background:#342119;color:var(--signal)}
+aside footer{margin-top:auto;padding:13px 10px;border-top:1px solid var(--line);color:#999;font-size:12px}
+main{padding:34px 3vw 32px;min-width:0}
+.title{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:27px}
+.title .cap{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.title .cap:before{content:'';display:block;background:var(--signal);height:2px;width:20px}
+.title .actions{padding-bottom:2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) clamp(238px,21vw,322px);border-block:1px solid var(--line);background:var(--sheet)}
+.plot{position:relative;min-width:0;display:flex;flex-direction:column;justify-content:space-between;background:#111;border-left:1px solid var(--line)}
+.plot .spread{padding:18px 20px;gap:7px;flex-wrap:wrap;z-index:1}
+.plot .spread:last-child{padding-block:13px}
+.plot .small{font-size:11px;color:#bbb}
+.legend{display:flex;align-items:center;gap:14px;font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:15px;height:2px;background:var(--signal)}
+.legend span+span i{background:var(--blue)}
+#graph{display:block;width:100%;height:clamp(310px,28vw,540px);touch-action:pan-y}
+.plot:fullscreen{border:none;justify-content:center}
+.plot:fullscreen #graph{height:calc(100vh - 115px)}
+.inspector{border-inline:1px solid var(--line);padding:19px 21px;display:flex;flex-direction:column;gap:18px}
+.inspector .spread{font-weight:500;gap:6px}
+.inspector .spread button{color:var(--muted)}
+.inspector .spread button:hover{color:var(--signal)}
+hr{border:none;border-top:1px solid var(--line);margin:0;width:100%}
+label{display:block;font-size:13px;color:#d9d9d7}
+label select{display:block;width:100%;margin-top:7px;color:var(--ink);background:#202020}
+label output{float:right;color:var(--ink)}
+input[type=range]{width:100%;appearance:none;background:transparent;margin:7px 0 0;height:14px;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--signal) var(--pc),#474747 var(--pc))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:var(--ink);margin-top:-4px}
+input[type=range]::-moz-range-track{height:3px;background:#555}
+input[type=range]::-moz-range-progress{background:var(--signal)}
+.note,.quiet{font-size:13px;color:var(--muted);line-height:1.5}
+.note{margin-top:auto;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.stats>div{padding:20px 21px;border-left:1px solid var(--line);position:relative}
+.stats>div:last-child{border-right:1px solid var(--line)}
+.stats b{display:block;margin-top:8px;font-size:clamp(28px,2.7vw,46px);line-height:1.07;font-weight:500;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.stats b small{font-size:.52em;letter-spacing:-.02em;color:var(--muted)}
+.stats canvas{position:absolute;right:7%;width:30%;height:38px;bottom:20px}
+.foot{margin-top:19px;color:var(--muted);font-size:12px}
+.foot button{white-space:nowrap;color:var(--ink)}
+.foot button:hover{color:var(--signal)}
+#more{margin-top:29px}
+#more h3{margin-bottom:16px}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+td,th{padding:11px 9px;border-bottom:1px solid var(--line)}
+th{font-size:10px}
+td{font-variant-numeric:tabular-nums;color:#ddd}
+.scroll{overflow:auto;max-height:420px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}
+.pair>div{min-width:0}
+.pair canvas,#water{display:block;width:100%;height:239px;border:1px solid var(--line);margin-top:13px}
+#water{height:320px}
+.form{display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin:23px 0}
+.form label{flex:1;min-width:114px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;color:#ccc}
+details{border-block:1px solid var(--line);padding:16px 0;margin-top:20px}
+summary{cursor:pointer}
+summary+*{margin-top:14px}
+dialog{background:#191919;color:var(--ink);border:1px solid #555;padding:26px;width:min(510px,94vw);max-height:90vh}
+dialog::backdrop{background:#000b}
+dialog p{margin:15px 0;color:#ccc}
+dialog button:not(.square){margin-top:8px;width:100%;justify-content:flex-start;padding:12px}
+#notice{position:fixed;bottom:22px;right:3vw;padding:15px 20px;background:var(--ink);color:black;max-width:80vw;z-index:3}
+[hidden]{display:none!important}
+#tools{display:none}
+.linkrow{display:flex;align-items:center;justify-content:space-between;font-size:20px;border-top:1px solid var(--line);padding:17px 0;text-decoration:none}
+#inspect{position:absolute;pointer-events:none;color:#eee;background:#262626;border:1px solid #555;padding:5px 8px;font:11px var(--mono);z-index:2}
+@media(min-width:1650px){.inspector{gap:24px;padding:26px}.plot .spread{padding:23px}aside button{font-size:16px;padding:16px}}
+@media(max-width:1150px){header{gap:28px}header nav{gap:18px}aside{padding-inline:12px}.stats canvas{display:none}.inspector{padding-inline:15px;gap:16px}.plot .spread{padding:14px}main{padding:26px 2vw}#shell{grid-template-columns:205px minmax(0,1fr)}}
+@media(max-width:990px){#shell{display:block}aside{display:none}#tools{display:flex}header{gap:20px;padding:0 2vw}.mark{font-size:21px}header nav{gap:15px}.mark svg{width:30px}.title{margin-bottom:20px}#source{font-size:12px}.board{grid-template-columns:minmax(0,1fr) 236px}dialog aside{display:flex;padding:0;border:0;margin-top:22px;gap:17px}dialog footer{display:none}}
+@media(max-width:720px){header{height:auto;flex-wrap:wrap;gap:0;justify-content:space-between;padding:15px 4vw 0}header nav{order:3;flex:0 0 100%;height:48px;justify-content:space-between;gap:8px}header nav button{font-size:13px}.push{margin-left:0}main{padding:22px 4vw}h1{font-size:36px}.board,.pair{grid-template-columns:1fr}.inspector{border-top:1px solid var(--line)}.plot{border-right:1px solid var(--line)}.plot .spread{padding:12px;gap:9px}.plot .small{font-size:10px}#graph{height:clamp(225px,58vw,350px)}.stats>div{padding:14px 8px}.stats b{font-size:24px}.stats .cap{font-size:9px;letter-spacing:0}.foot{align-items:flex-start;flex-wrap:wrap}.inspector{display:grid;grid-template-columns:1fr 1fr;gap:15px}.inspector>.spread,.inspector>hr,.inspector>.note,.inspector>.btn{grid-column:1/-1}.title{gap:16px}.title .actions{width:100%}.title .actions>button:first-of-type{margin-right:auto}.form label{min-width:42%}.btn{padding-inline:11px}.mark{font-size:22px}.row{gap:8px}header .btn{font-size:12px}.title .cap{font-size:10px}}
+.mark{font-size:20px;letter-spacing:-.9px;white-space:nowrap;line-height:1;text-align:left}
+.mark svg{width:37px;height:37px}
+header{gap:3.3vw}
+.legend button{font-size:12px}
+.legend button.off{opacity:.5;text-decoration:line-through}
+.legend button i{background:#bc7348}
+#tomoframe{width:100%;height:78vh;border:1px solid var(--line);margin-top:20px;background:#101010}
+@media(min-width:991px) and (max-width:1120px){header{gap:21px}.mark{font-size:18px}}
+@media(max-width:940px){header{gap:14px}.mark{font-size:17px}.mark svg{width:30px;height:30px}header nav{gap:12px}header nav button{font-size:13px}}
+@media(max-width:830px){header{height:auto;flex-wrap:wrap;gap:0;justify-content:space-between;padding:15px 3vw 0}header nav{order:3;flex:0 0 100%;height:48px;justify-content:space-between;gap:8px}header nav button{font-size:13px}.push{margin-left:0}}
+@media(max-width:540px){.mark{white-space:normal;width:140px;font-size:17px;gap:8px}.mark svg{width:34px;height:34px}.legend{gap:9px}.legend button{font-size:11px}}
+#limits{margin-top:12px}
+.wfTitle{margin-top:28px;flex-wrap:wrap}
+#colorbar:before{content:'';display:inline-block;width:70px;height:7px;margin-right:10px;background:linear-gradient(90deg,#261c2c,#692032,#ca3320,#ff5f22,#ffbf5d,#fffccd)}
+#content .foot{flex-wrap:wrap}
+button:disabled,select:disabled{opacity:.55;cursor:default}
+#rxmetrics{margin-top:16px}
+#display label{max-width:215px}
+#content #state{overflow-wrap:anywhere;min-width:0}
+#content #count{flex-shrink:0}
+#content .quiet{overflow-wrap:anywhere}
+#labControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+#labControls select{max-width:100%}
+#motionRead{color:var(--signal);font:14px var(--mono)}
+#labLog{margin:20px 0 32px}
 </style>
 </head>
-<body>
+<body data-live="false">
 <header>
-  <div>
-    <h1>SAWAIZ C3 bench</h1>
-    <p class="sub" id="source">Loading session</p>
-  </div>
-  <label class="file">Open viewer.json<input id="file" type="file" accept="application/json,.json" hidden></label>
+<button class="mark" data-go="music" aria-label="Microwave Tomography home">
+<svg viewBox="0 0 40 40" style="stroke-width:3.3;stroke-linecap:butt" aria-hidden="true"><path d="M2 20a18 18 0 0 1 36 0M7 20a13 13 0 0 1 26 0M12 20a8 8 0 0 1 16 0M17 20a3 3 0 0 1 6 0M2 22a18 16 0 0 0 36 0M7 22a13 11 0 0 0 26 0M12 22a8 6 0 0 0 16 0M17 22a3 1 0 0 0 6 0"/></svg><span>Microwave Tomography</span></button>
+<nav aria-label="Workspace"><button data-go="music">Array tools</button><button data-go="rx">C3 receiver</button><button data-go="sessions">Sessions</button><button data-go="docs">Reference</button></nav>
+<div class="push"><button class="btn" id="source" aria-haspopup="dialog">Data source</button></div>
 </header>
-<main>
-  <section>
-    <strong id="verdict">—</strong>
-    <ul id="gates"></ul>
-    <h2 style="font-size:15px;margin:16px 0 4px">Pairwise clock</h2>
-    <table id="pairs"></table>
-    <h2 style="font-size:15px;margin:16px 0 4px">TX→RX→TX observer</h2>
-    <p class="sub" id="txrx">No observer burst in this session.</p>
-  </section>
-  <section>
-    <div class="nodes" id="nodes"></div>
-    <div class="metrics" id="metrics"></div>
-    <div class="charts">
-      <div>
-        <canvas id="spectrum" height="220"></canvas>
-        <canvas id="phase" height="220" style="margin-top:10px"></canvas>
-      </div>
-      <canvas id="constellation" height="450"></canvas>
-    </div>
-  </section>
-</main>
-<script id="c3-session" type="application/json">
+<div id="shell"><aside id="side" aria-label="Instruments"></aside><main id="app"></main></div>
+<video id="video" playsinline muted hidden></video>
+<dialog id="dialog"></dialog><div role="status" id="notice" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script type="application/json" id="c3-session">
 <!-- C3_SESSION -->
 {"source":"SIMULATED DEMO DATA","simulated":true,"pairwise":[{"pair":"nodeA - nodeB","delta_clock_ppm":32.699978,"delta_freq_hz":-78913.513},{"pair":"nodeA - nodeC","delta_clock_ppm":9.699951,"delta_freq_hz":-23407.956},{"pair":"nodeB - nodeC","delta_clock_ppm":-23.000026,"delta_freq_hz":55505.558}],"acceptance":{"pass":true,"n_gates":33,"n_failed":0,"gates":[{"name":"no_clip","scope":"nodeA","pass":true,"detail":"clipped_samples=0"},{"name":"gain_fixed","scope":"nodeA","pass":true,"detail":"gain_changes=0 gain=37"},{"name":"headroom","scope":"nodeA","pass":true,"detail":"peak=170.14 counts, limit 450"},{"name":"dc_offset","scope":"nodeA","pass":true,"detail":"DC=(4.466, -3.145)"},{"name":"estimator_ok","scope":"nodeA","pass":true,"detail":"status=ok"},{"name":"snr","scope":"nodeA","pass":true,"detail":"snr_db=17.9269957326 limit 12.0"},{"name":"image_rejection","scope":"nodeA","pass":true,"detail":"irr_db=32.35 limit 20.0"},{"name":"phase_rms","scope":"nodeA","pass":true,"detail":"phase_rms_deg=0.1731 limit 2.0"},{"name":"clock_identity","scope":"nodeA","pass":true,"detail":"|reported-formula|=5.172e-11 ppm"},{"name":"demo_truth","scope":"nodeA","pass":true,"detail":"estimate 14.499958 ppm, planted 14.5 ppm, |err|=0.0000"},{"name":"no_clip","scope":"nodeB","pass":true,"detail":"clipped_samples=0"},{"name":"gain_fixed","scope":"nodeB","pass":true,"detail":"gain_changes=0 gain=37"},{"name":"headroom","scope":"nodeB","pass":true,"detail":"peak=168.77 counts, limit 450"},{"name":"dc_offset","scope":"nodeB","pass":true,"detail":"DC=(-6.079, 2.844)"},{"name":"estimator_ok","scope":"nodeB","pass":true,"detail":"status=ok"},{"name":"snr","scope":"nodeB","pass":true,"detail":"snr_db=17.8150334946 limit 12.0"},{"name":"image_rejection","scope":"nodeB","pass":true,"detail":"irr_db=30.13 limit 20.0"},{"name":"phase_rms","scope":"nodeB","pass":true,"detail":"phase_rms_deg=0.1808 limit 2.0"},{"name":"clock_identity","scope":"nodeB","pass":true,"detail":"|reported-formula|=1.085e-11 ppm"},{"name":"demo_truth","scope":"nodeB","pass":true,"detail":"estimate -18.200020 ppm, planted -18.2 ppm, |err|=0.0000"},{"name":"no_clip","scope":"nodeC","pass":true,"detail":"clipped_samples=0"},{"name":"gain_fixed","scope":"nodeC","pass":true,"detail":"gain_changes=0 gain=37"},{"name":"headroom","scope":"nodeC","pass":true,"detail":"peak=173.62 counts, limit 450"},{"name":"dc_offset","scope":"nodeC","pass":true,"detail":"DC=(2.243, 5.417)"},{"name":"estimator_ok","scope":"nodeC","pass":true,"detail":"status=ok"},{"name":"snr","scope":"nodeC","pass":true,"detail":"snr_db=17.869182853 limit 12.0"},{"name":"image_rejection","scope":"nodeC","pass":true,"detail":"irr_db=30.77 limit 20.0"},{"name":"phase_rms","scope":"nodeC","pass":true,"detail":"phase_rms_deg=0.1682 limit 2.0"},{"name":"clock_identity","scope":"nodeC","pass":true,"detail":"|reported-formula|=1.962e-12 ppm"},{"name":"demo_truth","scope":"nodeC","pass":true,"detail":"estimate 4.800007 ppm, planted 4.8 ppm, |err|=0.0000"},{"name":"txrx_estimator","scope":"txrx","pass":true,"detail":"status=ok"},{"name":"txrx_jump","scope":"txrx","pass":true,"detail":"measured 37.013 deg, planted 37.0 deg, |err|=0.013"},{"name":"txrx_drift","scope":"txrx","pass":true,"detail":"post-pre frequency drift 0.22 Hz"}],"note":"Triangle closure of the three clock estimates is algebraically zero. clock_identity checks the shared-reference formula instead."},"txrx":{"format":"SAWAIZ_C3_TXRX_1","source":"demo_synthetic","planted_jump_deg":37.0,"planted_df_hz":18000.0,"dwell_us":80.0,"phase_error_deg":0.0132,"raw_file":"txrx_observer.raw","status":"ok","ok":true,"gap_start":6592,"gap_end":9776,"gap_duration_us":79.6,"pre_samples":6576,"post_samples":6588,"pre_freq_hz":18000.054672105,"post_freq_hz":18000.274068946,"delta_phase_rad":0.646002704759,"delta_phase_deg":37.013228537,"equiv_time_ps":42.604174335,"freq_drift_hz":0.219396841,"pre_snr_db":36.909641,"post_snr_db":36.803337,"clipped":false,"gain_changed":false},"nodes":[{"label":"nodeA","source":"demo_synthetic","port":"DEMO:nodeA","rate_msps":40.0,"gain_index":37,"gain_changes":0,"clipped_samples":0,"dc_i":4.466,"dc_q":-3.145,"rms":138.13,"peak":170.14,"irr_db":32.35,"pilot_dbfs":-12.62,"image_dbfs":-44.97,"snr_db":17.927,"clock_ppm":14.499958,"freq_offset_hz":-34991.517,"phase_rms_deg":0.1731,"truth_ppm":14.5,"constellation":[[137.0,58.0],[14.0,-134.0],[-120.0,18.0],[58.0,110.0],[109.0,-88.0],[-132.0,-80.0],[-13.0,150.0],[147.0,-39.0],[-79.0,-111.0],[-81.0,93.0],[131.0,61.0],[22.0,-155.0],[-149.0,39.0],[107.0,114.0],[73.0,-127.0],[-123.0,-33.0],[8.0,128.0],[141.0,-41.0],[-96.0,-124.0],[-65.0,130.0],[144.0,13.0],[-22.0,-127.0],[-107.0,38.0],[84.0,100.0],[78.0,-118.0],[-140.0,-34.0],[37.0,126.0],[111.0,-59.0],[-72.0,-92.0],[-69.0,91.0],[139.0,42.0],[-12.0,-144.0],[-115.0,60.0],[101.0,85.0],[65.0,-106.0],[-124.0,-43.0],[13.0,140.0],[145.0,-62.0],[-115.0,-107.0],[-44.0,130.0],[138.0,13.0],[-17.0,-135.0],[-129.0,54.0],[128.0,104.0],[56.0,-149.0],[-146.0,1.0],[59.0,120.0],[111.0,-75.0],[-103.0,-92.0],[-45.0,135.0],[159.0,-8.0],[-63.0,-134.0],[-87.0,89.0],[114.0,60.0],[40.0,-121.0],[-132.0,-7.0],[61.0,130.0],[105.0,-99.0],[-111.0,-59.0],[-16.0,108.0],[119.0,-2.0],[-33.0,-124.0],[-111.0,79.0],[130.0,69.0],[20.0,-131.0],[-115.0,11.0],[49.0,109.0],[114.0,-76.0],[-122.0,-89.0],[-25.0,145.0],[150.0,-27.0],[-66.0,-123.0],[-90.0,84.0],[127.0,70.0],[36.0,-148.0],[-156.0,24.0],[98.0,125.0],[85.0,-121.0],[-122.0,-49.0],[-6.0,126.0],[148.0,-32.0],[-83.0,-133.0],[-73.0,118.0],[143.0,24.0],[-12.0,-125.0],[-113.0,36.0],[76.0,103.0],[89.0,-111.0],[-139.0,-39.0],[29.0,128.0],[116.0,-52.0],[-67.0,-92.0],[-74.0,88.0],[136.0,53.0],[0.0,-143.0],[-123.0,50.0],[94.0,88.0],[69.0,-101.0],[-113.0,-49.0],[-1.0,136.0],[149.0,-46.0],[-102.0,-114.0],[-56.0,123.0],[137.0,20.0],[-7.0,-135.0],[-133.0,44.0],[111.0,114.0],[70.0,-145.0],[-149.0,-12.0],[47.0,126.0],[116.0,-64.0],[-95.0,-102.0],[-59.0,131.0],[163.0,6.0],[-54.0,-142.0],[-94.0,85.0],[107.0,68.0],[50.0,-117.0],[-138.0,-17.0],[51.0,135.0],[112.0,-90.0],[-112.0,-71.0],[-23.0,109.0],[121.0,7.0],[-22.0,-126.0],[-115.0,68.0],[125.0,80.0],[31.0,-131.0],[-117.0,2.0],[39.0,109.0],[118.0,-66.0],[-107.0,-96.0],[-39.0,139.0],[153.0,-17.0],[-54.0,-125.0],[-95.0,74.0],[119.0,79.0],[48.0,-146.0],[-159.0,9.0],[82.0,133.0],[97.0,-109.0],[-118.0,-60.0],[-17.0,127.0],[150.0,-15.0],[-71.0,-137.0],[-90.0,114.0],[144.0,35.0],[-4.0,-128.0],[-116.0,23.0],[72.0,111.0],[102.0,-106.0],[-138.0,-53.0],[15.0,131.0],[114.0,-45.0],[-62.0,-99.0],[-76.0,80.0],[128.0,58.0],[9.0,-139.0],[-126.0,40.0],[87.0,96.0],[77.0,-93.0],[-109.0,-57.0],[-14.0,133.0],[155.0,-31.0],[-91.0,-122.0],[-66.0,111.0],[131.0,34.0],[6.0,-130.0],[-141.0,31.0],[97.0,126.0],[86.0,-138.0],[-146.0,-26.0],[34.0,129.0],[125.0,-55.0],[-90.0,-113.0],[-73.0,122.0],[162.0,23.0],[-42.0,-147.0],[-104.0,71.0],[105.0,77.0],[59.0,-112.0],[-133.0,-25.0],[34.0,138.0],[122.0,-83.0],[-111.0,-78.0],[-32.0,107.0],[125.0,14.0],[-17.0,-129.0],[-121.0,53.0],[117.0,86.0],[38.0,-128.0],[-119.0,-6.0],[30.0,111.0],[123.0,-57.0],[-100.0,-107.0],[-52.0,135.0],[153.0,-6.0],[-42.0,-125.0],[-103.0,66.0],[106.0,90.0],[63.0,-138.0],[-156.0,-9.0],[69.0,141.0],[105.0,-96.0],[-116.0,-73.0],[-30.0,123.0],[149.0,0.0],[-58.0,-151.0],[-104.0,109.0],[142.0,51.0],[11.0,-132.0],[-117.0,16.0],[61.0,116.0],[111.0,-98.0],[-133.0,-64.0],[5.0,131.0],[124.0,-37.0],[-53.0,-101.0],[-87.0,74.0],[120.0,65.0],[18.0,-142.0],[-128.0,29.0],[80.0,97.0],[84.0,-87.0],[-104.0,-67.0],[-26.0,128.0],[150.0,-23.0],[-78.0,-130.0],[-78.0,105.0],[127.0,43.0],[19.0,-129.0],[-138.0,12.0],[86.0,133.0],[96.0,-127.0],[-143.0,-40.0],[19.0,133.0],[133.0,-43.0],[-74.0,-121.0],[-86.0,114.0],[162.0,33.0],[-26.0,-152.0],[-114.0,64.0],[99.0,87.0],[68.0,-109.0],[-135.0,-42.0],[26.0,141.0],[133.0,-74.0],[-102.0,-87.0],[-39.0,103.0],[123.0,23.0],[-4.0,-130.0],[-128.0,46.0],[109.0,95.0],[50.0,-124.0],[-118.0,-16.0],[23.0,109.0],[125.0,-45.0],[-88.0,-111.0],[-63.0,127.0],[148.0,10.0],[-31.0,-129.0],[-107.0,54.0],[97.0,96.0],[75.0,-130.0],[-151.0,-27.0],[56.0,145.0],[120.0,-90.0],[-108.0,-82.0],[-42.0,117.0],[152.0,11.0],[-45.0,-150.0],[-113.0,96.0],[137.0,64.0],[24.0,-130.0],[-123.0,5.0],[50.0,126.0],[120.0,-88.0],[-133.0,-76.0],[-7.0,137.0],[128.0,-32.0],[-53.0,-107.0],[-91.0,66.0],[121.0,77.0],[32.0,-142.0],[-133.0,21.0],[72.0,103.0],[88.0,-83.0],[-98.0,-70.0],[-38.0,122.0],[151.0,-13.0],[-63.0,-132.0],[-87.0,98.0],[122.0,52.0],[29.0,-122.0],[-135.0,-2.0],[69.0,136.0],[108.0,-113.0],[-139.0,-55.0],[5.0,134.0],[135.0,-34.0],[-64.0,-124.0],[-101.0,104.0],[161.0,55.0],[-8.0,-155.0],[-125.0,53.0],[89.0,96.0],[83.0,-106.0],[-131.0,-49.0],[14.0,145.0],[139.0,-63.0],[-98.0,-92.0],[-49.0,103.0],[121.0,29.0],[2.0,-130.0],[-128.0,38.0],[104.0,101.0],[59.0,-123.0],[-116.0,-23.0],[12.0,107.0],[125.0,-34.0],[-79.0,-116.0],[-69.0,116.0],[148.0,22.0],[-22.0,-129.0],[-106.0,42.0],[86.0,104.0],[91.0,-120.0],[-151.0,-39.0],[39.0,144.0],[124.0,-74.0],[-100.0,-90.0],[-56.0,111.0],[149.0,29.0],[-28.0,-155.0],[-125.0,86.0],[133.0,78.0],[35.0,-130.0],[-126.0,-6.0],[39.0,126.0],[132.0,-83.0],[-124.0,-89.0],[-24.0,134.0],[133.0,-21.0],[-44.0,-113.0],[-97.0,66.0],[113.0,82.0],[42.0,-135.0],[-134.0,8.0],[63.0,111.0],[94.0,-77.0],[-92.0,-76.0],[-42.0,114.0],[152.0,5.0],[-53.0,-137.0],[-88.0,87.0],[116.0,58.0],[38.0,-116.0],[-135.0,-12.0],[59.0,141.0],[121.0,-103.0],[-135.0,-71.0],[-5.0,130.0],[132.0,-20.0],[-53.0,-129.0],[-111.0,95.0],[156.0,66.0],[6.0,-157.0],[-132.0,44.0],[85.0,104.0],[93.0,-97.0],[-126.0,-64.0],[-4.0,146.0],[146.0,-53.0],[-92.0,-105.0],[-57.0,98.0],[119.0,38.0],[14.0,-130.0],[-130.0,28.0],[96.0,111.0],[68.0,-117.0],[-117.0,-29.0],[5.0,107.0],[127.0,-30.0],[-66.0,-121.0],[-79.0,109.0],[142.0,28.0],[-12.0,-126.0],[-113.0,31.0],[73.0,105.0],[96.0,-110.0],[-147.0,-53.0],[23.0,148.0],[133.0,-67.0],[-90.0,-98.0],[-65.0,103.0],[146.0,42.0],[-12.0,-158.0],[-136.0,67.0],[127.0,92.0],[47.0,-129.0],[-128.0,-20.0],[29.0,129.0],[135.0,-69.0],[-114.0,-102.0],[-32.0,135.0],[137.0,-10.0],[-35.0,-119.0],[-106.0,56.0],[107.0,89.0],[56.0,-134.0],[-139.0,-1.0],[60.0,112.0],[97.0,-71.0],[-89.0,-80.0],[-47.0,110.0],[147.0,13.0],[-39.0,-137.0],[-100.0,78.0],[111.0,66.0],[50.0,-115.0],[-128.0,-23.0],[40.0,139.0],[129.0,-89.0],[-126.0,-78.0],[-23.0,127.0],[137.0,-5.0],[-35.0,-136.0],[-119.0,80.0],[147.0,81.0],[24.0,-158.0],[-136.0,26.0],[72.0,109.0],[103.0,-88.0],[-123.0,-74.0],[-15.0,145.0],[151.0,-41.0],[-85.0,-114.0],[-70.0,98.0],[120.0,46.0],[25.0,-131.0],[-137.0,20.0],[89.0,116.0],[79.0,-111.0],[-114.0,-40.0],[-1.0,109.0],[124.0,-17.0],[-59.0,-123.0],[-88.0,101.0],[140.0,41.0],[2.0,-126.0],[-110.0,25.0],[61.0,106.0],[105.0,-97.0],[-138.0,-64.0],[8.0,146.0],[135.0,-54.0],[-75.0,-106.0],[-77.0,96.0],[140.0,54.0],[6.0,-158.0],[-143.0,52.0],[114.0,103.0],[64.0,-123.0],[-126.0,-32.0],[17.0,132.0],[143.0,-55.0],[-111.0,-109.0],[-45.0,131.0],[145.0,3.0],[-25.0,-121.0],[-109.0,47.0],[99.0,92.0],[66.0,-130.0],[-140.0,-10.0],[52.0,114.0],[102.0,-64.0],[-81.0,-87.0],[-57.0,105.0],[143.0,24.0],[-34.0,-141.0],[-104.0,71.0],[100.0,73.0],[59.0,-109.0],[-127.0,-34.0],[26.0,140.0],[134.0,-78.0],[-119.0,-92.0],[-31.0,124.0],[136.0,7.0],[-23.0,-138.0],[-125.0,69.0],[136.0,91.0],[39.0,-155.0],[-137.0,10.0],[61.0,116.0],[112.0,-80.0],[-117.0,-90.0],[-31.0,143.0],[159.0,-29.0],[-75.0,-126.0],[-76.0,90.0],[115.0,57.0],[36.0,-124.0],[-141.0,10.0],[78.0,123.0],[88.0,-109.0],[-114.0,-46.0],[-10.0,108.0],[125.0,-10.0],[-50.0,-128.0],[-94.0,96.0],[137.0,51.0],[9.0,-127.0],[-113.0,15.0],[51.0,110.0],[110.0,-86.0],[-130.0,-77.0],[-6.0,145.0],[141.0,-36.0],[-69.0,-114.0],[-88.0,88.0],[134.0,66.0],[19.0,-156.0],[-151.0,40.0],[107.0,113.0],[74.0,-120.0],[-125.0,-45.0],[4.0,133.0],[147.0,-43.0],[-103.0,-123.0],[-64.0,133.0],[141.0,11.0],[-20.0,-124.0],[-110.0,42.0],[94.0,103.0],[74.0,-128.0],[-141.0,-25.0],[39.0,124.0],[109.0,-58.0],[-73.0,-91.0],[-68.0,99.0],[141.0,32.0],[-21.0,-141.0],[-106.0,61.0],[98.0,81.0],[62.0,-101.0],[-118.0,-44.0],[12.0,139.0],[139.0,-64.0],[-107.0,-97.0],[-43.0,115.0],[131.0,19.0],[-12.0,-137.0],[-132.0,56.0],[124.0,104.0],[55.0,-146.0],[-143.0,0.0],[49.0,122.0],[119.0,-71.0],[-109.0,-100.0],[-46.0,140.0],[159.0,-11.0],[-63.0,-132.0],[-88.0,86.0],[112.0,62.0],[47.0,-126.0],[-141.0,0.0],[67.0,133.0],[95.0,-99.0],[-112.0,-54.0],[-17.0,113.0],[130.0,-4.0],[-39.0,-129.0],[-103.0,84.0],[133.0,62.0],[21.0,-126.0],[-114.0,11.0],[47.0,108.0],[119.0,-73.0],[-118.0,-85.0],[-20.0,142.0],[145.0,-29.0],[-58.0,-114.0],[-91.0,79.0],[123.0,76.0],[37.0,-154.0],[-152.0,26.0],[89.0,121.0],[86.0,-109.0],[-122.0,-55.0],[-12.0,130.0],[156.0,-31.0],[-88.0,-133.0],[-76.0,125.0],[145.0,25.0],[-5.0,-129.0],[-120.0,27.0],[84.0,112.0],[88.0,-122.0],[-142.0,-36.0],[29.0,127.0],[112.0,-50.0],[-71.0,-94.0],[-74.0,95.0],[139.0,44.0],[-12.0,-142.0],[-115.0,52.0],[86.0,84.0],[69.0,-95.0],[-117.0,-53.0],[1.0,134.0],[142.0,-52.0],[-97.0,-106.0],[-52.0,113.0],[131.0,26.0],[2.0,-130.0],[-137.0,42.0],[113.0,115.0],[68.0,-142.0],[-142.0,-11.0],[39.0,127.0],[126.0,-62.0],[-98.0,-113.0],[-61.0,136.0],[165.0,7.0],[-53.0,-139.0],[-99.0,78.0],[106.0,75.0],[54.0,-122.0],[-142.0,-16.0],[60.0,137.0],[107.0,-96.0],[-107.0,-64.0],[-25.0,112.0],[127.0,6.0],[-32.0,-132.0],[-110.0,80.0],[129.0,70.0],[28.0,-125.0],[-112.0,1.0],[34.0,111.0],[121.0,-65.0],[-113.0,-97.0],[-30.0,133.0],[142.0,-16.0],[-48.0,-119.0],[-98.0,68.0],[115.0,87.0],[49.0,-146.0],[-154.0,6.0],[80.0,126.0],[95.0,-99.0],[-118.0,-66.0],[-31.0,130.0],[155.0,-16.0],[-75.0,-143.0],[-90.0,118.0],[140.0,41.0],[5.0,-132.0],[-120.0,22.0],[73.0,119.0],[100.0,-113.0],[-141.0,-48.0],[22.0,130.0],[121.0,-45.0],[-65.0,-99.0],[-82.0,88.0],[135.0,53.0],[0.0,-143.0],[-120.0,44.0],[86.0,88.0],[73.0,-93.0],[-109.0,-59.0],[-8.0,131.0],[146.0,-42.0],[-87.0,-115.0],[-65.0,105.0],[126.0,34.0],[9.0,-132.0],[-136.0,26.0],[102.0,123.0],[80.0,-134.0],[-138.0,-29.0],[26.0,130.0],[135.0,-46.0],[-89.0,-121.0],[-77.0,128.0],[165.0,24.0],[-38.0,-146.0],[-108.0,67.0],[102.0,82.0],[66.0,-118.0],[-142.0,-29.0],[46.0,142.0],[120.0,-88.0],[-109.0,-75.0],[-32.0,105.0],[126.0,15.0],[-22.0,-134.0],[-117.0,69.0],[121.0,76.0],[35.0,-124.0],[-112.0,-4.0],[29.0,111.0],[122.0,-57.0],[-103.0,-102.0],[-43.0,129.0],[144.0,-4.0],[-37.0,-120.0],[-101.0,57.0],[106.0,91.0],[63.0,-139.0],[-150.0,-4.0]],"spectrum":{"f_mhz":[-20.0,-19.91697,-19.83394,-19.75092,-19.66789,-19.58486,-19.49939,-19.41636,-19.33333,-19.25031,-19.16728,-19.08181,-18.99878,-18.91575,-18.83272,-18.74969,-18.66422,-18.5812,-18.49817,-18.41514,-18.33211,-18.24664,-18.16361,-18.08059,-17.99756,-17.91453,-17.82906,-17.74603,-17.663,-17.57998,-17.49695,-17.41148,-17.32845,-17.24542,-17.16239,-17.07937,-16.99634,-16.91087,-16.82784,-16.74481,-16.66178,-16.57875,-16.49328,-16.41026,-16.32723,-16.2442,-16.16117,-16.0757,-15.99267,-15.90965,-15.82662,-15.74359,-15.65812,-15.57509,-15.49206,-15.40904,-15.32601,-15.24054,-15.15751,-15.07448,-14.99145,-14.90842,-14.82295,-14.73993,-14.6569,-14.57387,-14.49084,-14.40537,-14.32234,-14.23932,-14.15629,-14.07326,-13.99023,-13.90476,-13.82173,-13.73871,-13.65568,-13.57265,-13.48718,-13.40415,-13.32112,-13.2381,-13.15507,-13.0696,-12.98657,-12.90354,-12.82051,-12.73748,-12.65201,-12.56899,-12.48596,-12.40293,-12.3199,-12.23443,-12.1514,-12.06838,-11.98535,-11.90232,-11.81685,-11.73382,-11.65079,-11.56777,-11.48474,-11.40171,-11.31624,-11.23321,-11.15018,-11.06716,-10.98413,-10.89866,-10.81563,-10.7326,-10.64957,-10.56654,-10.48107,-10.39805,-10.31502,-10.23199,-10.14896,-10.06349,-9.98046,-9.89744,-9.81441,-9.73138,-9.64591,-9.56288,-9.47985,-9.39683,-9.3138,-9.22833,-9.1453,-9.06227,-8.97924,-8.89621,-8.81074,-8.72772,-8.64469,-8.56166,-8.47863,-8.3956,-8.31013,-8.22711,-8.14408,-8.06105,-7.97802,-7.89255,-7.80952,-7.7265,-7.64347,-7.56044,-7.47497,-7.39194,-7.30891,-7.22589,-7.14286,-7.05739,-6.97436,-6.89133,-6.8083,-6.72527,-6.6398,-6.55678,-6.47375,-6.39072,-6.30769,-6.22222,-6.13919,-6.05617,-5.97314,-5.89011,-5.80464,-5.72161,-5.63858,-5.55556,-5.47253,-5.3895,-5.30403,-5.221,-5.13797,-5.05495,-4.97192,-4.88645,-4.80342,-4.72039,-4.63736,-4.55433,-4.46886,-4.38584,-4.30281,-4.21978,-4.13675,-4.05128,-3.96825,-3.88523,-3.8022,-3.71917,-3.6337,-3.55067,-3.46764,-3.38462,-3.30159,-3.21612,-3.13309,-3.05006,-2.96703,-2.884,-2.80098,-2.71551,-2.63248,-2.54945,-2.46642,-2.38339,-2.29792,-2.2149,-2.13187,-2.04884,-1.96581,-1.88034,-1.79731,-1.71429,-1.63126,-1.54823,-1.46276,-1.37973,-1.2967,-1.21368,-1.13065,-1.04518,-0.96215,-0.87912,-0.79609,-0.71306,-0.62759,-0.54457,-0.46154,-0.37851,-0.29548,-0.21001,-0.12698,-0.04396,0.03907,0.1221,0.20513,0.2906,0.37363,0.45665,0.53968,0.62271,0.70818,0.79121,0.87424,0.95726,1.04029,1.12576,1.20879,1.29182,1.37485,1.45788,1.54335,1.62637,1.7094,1.79243,1.87546,1.96093,2.04396,2.12698,2.21001,2.29304,2.37851,2.46154,2.54457,2.62759,2.71062,2.79609,2.87912,2.96215,3.04518,3.12821,3.21123,3.2967,3.37973,3.46276,3.54579,3.62882,3.71429,3.79731,3.88034,3.96337,4.0464,4.13187,4.2149,4.29792,4.38095,4.46398,4.54945,4.63248,4.71551,4.79853,4.88156,4.96703,5.05006,5.13309,5.21612,5.29915,5.38462,5.46764,5.55067,5.6337,5.71673,5.79976,5.88523,5.96825,6.05128,6.13431,6.21734,6.30281,6.38584,6.46886,6.55189,6.63492,6.72039,6.80342,6.88645,6.96947,7.0525,7.13797,7.221,7.30403,7.38706,7.47009,7.55556,7.63858,7.72161,7.80464,7.88767,7.97314,8.05617,8.13919,8.22222,8.30525,8.39072,8.47375,8.55678,8.6398,8.72283,8.80586,8.89133,8.97436,9.05739,9.14042,9.22344,9.30891,9.39194,9.47497,9.558,9.64103,9.7265,9.80952,9.89255,9.97558,10.05861,10.14408,10.22711,10.31013,10.39316,10.47619,10.56166,10.64469,10.72772,10.81074,10.89377,10.97924,11.06227,11.1453,11.22833,11.31136,11.39683,11.47985,11.56288,11.64591,11.72894,11.81197,11.89744,11.98046,12.06349,12.14652,12.22955,12.31502,12.39805,12.48107,12.5641,12.64713,12.7326,12.81563,12.89866,12.98168,13.06471,13.15018,13.23321,13.31624,13.39927,13.4823,13.56777,13.65079,13.73382,13.81685,13.89988,13.98535,14.06838,14.1514,14.23443,14.31746,14.40049,14.48596,14.56899,14.65201,14.73504,14.81807,14.90354,14.98657,15.0696,15.15263,15.23565,15.32112,15.40415,15.48718,15.57021,15.65324,15.73871,15.82173,15.90476,15.98779,16.07082,16.15629,16.23932,16.32234,16.40537,16.4884,16.57387,16.6569,16.73993,16.82295,16.90598,16.99145,17.07448,17.15751,17.24054,17.32357,17.40659,17.49206,17.57509,17.65812,17.74115,17.82418,17.90965,17.99267,18.0757,18.15873,18.24176,18.32723,18.41026,18.49328,18.57631,18.65934,18.74481,18.82784,18.91087,18.99389,19.07692,19.16239,19.24542,19.32845,19.41148,19.49451,19.57998,19.663,19.74603,19.82906,19.91209,19.99756],"dbfs":[-81.35,-82.19,-80.35,-81.4,-78.59,-82.01,-81.1,-78.89,-81.31,-82.13,-80.48,-79.81,-79.49,-80.54,-81.98,-81.74,-82.31,-81.87,-81.01,-80.44,-80.51,-82.31,-77.75,-82.53,-81.96,-80.8,-80.2,-80.8,-81.48,-80.07,-81.67,-79.95,-82.26,-80.94,-82.66,-76.96,-83.09,-82.94,-80.57,-81.57,-79.83,-81.87,-82.96,-81.81,-80.86,-80.98,-83.04,-81.01,-79.16,-79.31,-80.72,-82.79,-81.07,-81.98,-80.03,-80.48,-82.73,-81.72,-81.92,-86.57,-80.1,-80.91,-81.74,-78.82,-78.62,-83.13,-83.94,-78.6,-83.19,-80.82,-80.26,-80.0,-79.82,-80.6,-79.32,-81.07,-81.98,-81.28,-80.28,-81.55,-77.51,-82.46,-80.82,-81.3,-81.05,-81.78,-80.8,-83.13,-77.03,-81.19,-82.97,-79.37,-78.99,-83.03,-80.76,-80.92,-82.13,-79.09,-81.26,-82.81,-83.26,-82.89,-79.59,-80.67,-82.24,-83.09,-82.25,-81.57,-81.12,-79.94,-79.68,-80.47,-78.36,-81.16,-80.42,-81.48,-83.55,-82.2,-81.5,-80.18,-82.11,-80.14,-81.55,-81.01,-81.29,-81.3,-79.72,-80.93,-77.53,-79.87,-79.08,-82.56,-81.57,-80.74,-79.81,-82.49,-81.74,-83.17,-79.33,-80.49,-80.65,-79.65,-81.72,-81.74,-82.71,-82.47,-80.19,-81.17,-80.14,-80.66,-80.92,-80.83,-79.96,-82.28,-81.72,-81.21,-79.93,-83.55,-80.48,-79.4,-79.7,-80.47,-80.95,-82.04,-80.95,-80.71,-79.51,-80.43,-80.22,-80.68,-82.91,-80.45,-84.05,-79.59,-82.08,-78.74,-82.58,-81.52,-79.64,-79.03,-80.45,-78.95,-80.99,-81.19,-81.69,-81.43,-79.93,-83.1,-80.96,-81.48,-81.71,-79.65,-80.85,-82.12,-82.6,-80.73,-81.9,-82.42,-80.93,-82.6,-82.3,-81.81,-81.82,-78.45,-79.97,-67.76,-81.86,-81.84,-82.3,-81.84,-79.27,-80.04,-78.63,-81.9,-83.34,-81.99,-78.82,-81.36,-81.4,-81.11,-80.67,-82.81,-82.72,-81.79,-81.15,-44.97,-80.92,-81.36,-81.33,-79.61,-32.05,-83.95,-80.95,-79.38,-79.24,-77.79,-82.46,-81.04,-79.22,-81.37,-76.42,-80.99,-78.24,-81.59,-78.49,-81.98,-80.95,-79.99,-81.35,-64.51,-79.38,-78.96,-82.38,-81.46,-12.62,-79.99,-81.22,-81.12,-82.05,-80.79,-81.18,-79.91,-82.14,-79.34,-83.54,-80.71,-82.69,-80.67,-85.13,-82.0,-80.57,-79.38,-79.69,-79.98,-36.2,-83.14,-78.85,-82.52,-82.93,-80.81,-81.07,-77.64,-82.06,-79.21,-82.37,-81.64,-81.85,-80.98,-83.08,-82.15,-80.03,-81.32,-79.57,-81.36,-79.71,-84.96,-81.29,-82.01,-79.67,-82.33,-81.51,-82.71,-78.24,-83.23,-80.29,-83.24,-81.55,-79.78,-78.92,-78.89,-79.74,-80.03,-81.12,-81.23,-82.6,-81.25,-78.79,-82.68,-83.48,-82.14,-80.26,-82.74,-84.04,-80.7,-80.38,-80.38,-81.08,-81.36,-80.3,-82.24,-80.3,-78.76,-79.5,-81.95,-82.32,-81.98,-77.4,-78.0,-80.07,-78.17,-78.44,-80.19,-80.44,-79.95,-80.67,-80.93,-81.94,-79.07,-81.56,-80.78,-80.9,-78.47,-79.41,-82.72,-82.8,-81.03,-80.78,-79.68,-81.04,-80.11,-80.54,-82.42,-81.06,-83.21,-82.02,-79.72,-78.23,-79.18,-82.37,-81.48,-79.5,-78.16,-80.49,-82.43,-81.24,-80.14,-81.94,-80.6,-82.43,-79.78,-77.14,-81.43,-80.78,-81.41,-82.27,-80.79,-81.71,-80.01,-81.33,-82.35,-80.2,-80.51,-79.8,-81.88,-81.63,-78.24,-81.3,-81.59,-79.39,-80.72,-82.14,-82.18,-81.4,-81.1,-81.58,-82.19,-82.63,-81.48,-83.09,-81.62,-81.29,-82.04,-78.59,-79.55,-84.49,-82.66,-81.97,-79.95,-80.5,-81.29,-79.31,-80.21,-79.74,-82.17,-81.58,-81.1,-81.95,-78.56,-82.49,-81.56,-79.87,-79.99,-80.25,-82.26,-79.43,-79.78,-79.98,-80.55,-80.6,-79.9,-82.46,-79.04,-81.06,-80.28,-81.71,-79.71,-82.4,-82.47,-80.51,-80.24,-80.22,-80.17,-80.11,-82.53,-79.93,-78.54,-77.72,-80.43,-80.81,-78.9,-79.75,-79.45,-83.43,-77.4,-82.34,-79.74,-82.55,-82.77,-80.66,-82.81,-82.3,-81.4,-82.51,-81.83,-83.8,-81.05,-80.0,-81.06,-81.92,-80.61]},"phase":{"t_us":[1.9875,5.9875,9.9875,13.9875,17.9875,21.9875,25.9875,29.9875,33.9875,37.9875,41.9875,45.9875,49.9875,53.9875,57.9875,61.9875,65.9875,69.9875,73.9875,77.9875,81.9875,85.9875,89.9875,93.9875,97.9875,101.9875,105.9875,109.9875,113.9875,117.9875,121.9875,125.9875,129.9875,133.9875,137.9875,141.9875,145.9875,149.9875,153.9875,157.9875,161.9875,165.9875,169.9875,173.9875,177.9875,181.9875,185.9875,189.9875,193.9875,197.9875,201.9875,205.9875,209.9875,213.9875,217.9875,221.9875,225.9875,229.9875,233.9875,237.9875,241.9875,245.9875,249.9875,253.9875,257.9875,261.9875,265.9875,269.9875,273.9875,277.9875,281.9875,285.9875,289.9875,293.9875,297.9875,301.9875,305.9875,309.9875,313.9875,317.9875,321.9875,325.9875,329.9875,333.9875,337.9875,341.9875,345.9875,349.9875,353.9875,357.9875,361.9875,365.9875,369.9875,373.9875,377.9875,381.9875,385.9875,389.9875,393.9875,397.9875,401.9875,405.9875],"deg":[0.0,-50.1484,-100.3652,-151.0565,-201.5048,-251.5672,-301.9727,-352.5867,-402.9267,-452.97,-503.4504,-554.0264,-604.3403,-654.4707,-705.1356,-755.7839,-805.9872,-856.259,-906.9001,-957.4136,-1007.6258,-1057.8542,-1108.4056,-1158.8381,-1208.9349,-1259.1807,-1309.7553,-1360.1392,-1410.3999,-1460.7095,-1511.3781,-1561.7754,-1612.0225,-1662.5088,-1713.2304,-1763.4515,-1813.5981,-1864.032,-1914.7469,-1965.0778,-2015.1474,-2065.5752,-2116.1465,-2166.3209,-2216.5008,-2266.9756,-2317.6575,-2367.8759,-2418.0698,-2468.7831,-2519.3454,-2569.4567,-2619.8933,-2670.5902,-2721.0294,-2771.0763,-2821.4203,-2872.0038,-2922.3293,-2972.4807,-3022.9157,-3073.3886,-3123.826,-3173.9262,-3224.3169,-3275.178,-3325.3363,-3375.591,-3426.2568,-3476.7519,-3527.0314,-3577.228,-3627.984,-3678.2486,-3728.1757,-3778.6139,-3829.1545,-3879.5287,-3929.7095,-3980.1703,-4030.7827,-4081.2246,-4131.3942,-4181.8932,-4232.4796,-4282.9775,-4333.0972,-4383.5202,-4434.197,-4484.4306,-4534.4809,-4584.9111,-4635.577,-4685.6971,-4735.8087,-4786.4832,-4837.0422,-4887.4346,-4937.4791,-4988.2789,-5038.7344,-5088.9361],"fit_deg":[0.2556,-50.1321,-100.5199,-150.9077,-201.2955,-251.6833,-302.0711,-352.4588,-402.8466,-453.2344,-503.6222,-554.01,-604.3978,-654.7856,-705.1733,-755.5611,-805.9489,-856.3367,-906.7245,-957.1123,-1007.5,-1057.8878,-1108.2756,-1158.6634,-1209.0512,-1259.439,-1309.8267,-1360.2145,-1410.6023,-1460.9901,-1511.3779,-1561.7657,-1612.1534,-1662.5412,-1712.929,-1763.3168,-1813.7046,-1864.0924,-1914.4802,-1964.8679,-2015.2557,-2065.6435,-2116.0313,-2166.4191,-2216.8069,-2267.1946,-2317.5824,-2367.9702,-2418.358,-2468.7458,-2519.1336,-2569.5213,-2619.9091,-2670.2969,-2720.6847,-2771.0725,-2821.4603,-2871.848,-2922.2358,-2972.6236,-3023.0114,-3073.3992,-3123.787,-3174.1748,-3224.5625,-3274.9503,-3325.3381,-3375.7259,-3426.1137,-3476.5015,-3526.8892,-3577.277,-3627.6648,-3678.0526,-3728.4404,-3778.8282,-3829.2159,-3879.6037,-3929.9915,-3980.3793,-4030.7671,-4081.1549,-4131.5426,-4181.9304,-4232.3182,-4282.706,-4333.0938,-4383.4816,-4433.8694,-4484.2571,-4534.6449,-4585.0327,-4635.4205,-4685.8083,-4736.1961,-4786.5838,-4836.9716,-4887.3594,-4937.7472,-4988.135,-5038.5228,-5088.9105]}},{"label":"nodeB","source":"demo_synthetic","port":"DEMO:nodeB","rate_msps":40.0,"gain_index":37,"gain_changes":0,"clipped_samples":0,"dc_i":-6.079,"dc_q":2.844,"rms":134.023,"peak":168.77,"irr_db":30.13,"pilot_dbfs":-11.82,"image_dbfs":-41.95,"snr_db":17.815,"clock_ppm":-18.20002,"freq_offset_hz":43921.997,"phase_rms_deg":0.1808,"truth_ppm":-18.2,"constellation":[[-43.0,-122.0],[-117.0,40.0],[11.0,117.0],[125.0,-23.0],[-42.0,-142.0],[-138.0,68.0],[50.0,119.0],[114.0,-54.0],[-64.0,-126.0],[-131.0,88.0],[83.0,103.0],[81.0,-79.0],[-69.0,-91.0],[-113.0,82.0],[81.0,107.0],[81.0,-98.0],[-88.0,-78.0],[-106.0,87.0],[92.0,111.0],[89.0,-124.0],[-129.0,-61.0],[-70.0,119.0],[102.0,71.0],[66.0,-126.0],[-135.0,-45.0],[-45.0,128.0],[95.0,39.0],[54.0,-108.0],[-126.0,-54.0],[-49.0,142.0],[118.0,27.0],[28.0,-122.0],[-135.0,-32.0],[-36.0,157.0],[142.0,-2.0],[-15.0,-131.0],[-124.0,13.0],[-12.0,137.0],[133.0,-12.0],[-27.0,-129.0],[-121.0,32.0],[1.0,116.0],[121.0,-9.0],[-27.0,-145.0],[-143.0,55.0],[38.0,126.0],[113.0,-43.0],[-49.0,-132.0],[-139.0,76.0],[74.0,118.0],[91.0,-74.0],[-63.0,-91.0],[-118.0,70.0],[69.0,116.0],[96.0,-90.0],[-82.0,-85.0],[-108.0,78.0],[76.0,117.0],[102.0,-113.0],[-119.0,-82.0],[-80.0,116.0],[91.0,80.0],[77.0,-111.0],[-127.0,-63.0],[-54.0,128.0],[93.0,47.0],[56.0,-101.0],[-120.0,-64.0],[-66.0,136.0],[121.0,38.0],[36.0,-119.0],[-130.0,-42.0],[-51.0,149.0],[144.0,20.0],[-4.0,-137.0],[-127.0,5.0],[-21.0,127.0],[130.0,9.0],[-12.0,-133.0],[-127.0,23.0],[-6.0,115.0],[117.0,4.0],[-8.0,-144.0],[-149.0,34.0],[29.0,135.0],[116.0,-36.0],[-33.0,-133.0],[-148.0,62.0],[61.0,132.0],[101.0,-72.0],[-55.0,-97.0],[-119.0,56.0],[54.0,124.0],[104.0,-81.0],[-73.0,-95.0],[-113.0,68.0],[60.0,122.0],[115.0,-97.0],[-113.0,-98.0],[-92.0,112.0],[85.0,88.0],[86.0,-103.0],[-117.0,-76.0],[-72.0,126.0],[93.0,55.0],[60.0,-94.0],[-105.0,-75.0],[-80.0,129.0],[114.0,53.0],[44.0,-117.0],[-119.0,-52.0],[-68.0,142.0],[141.0,41.0],[15.0,-143.0],[-128.0,-6.0],[-30.0,125.0],[125.0,23.0],[6.0,-136.0],[-131.0,10.0],[-10.0,116.0],[113.0,15.0],[7.0,-141.0],[-154.0,18.0],[16.0,144.0],[118.0,-22.0],[-20.0,-132.0],[-148.0,39.0],[44.0,140.0],[108.0,-63.0],[-51.0,-101.0],[-117.0,42.0],[38.0,128.0],[112.0,-62.0],[-68.0,-100.0],[-112.0,59.0],[47.0,126.0],[123.0,-81.0],[-102.0,-111.0],[-102.0,102.0],[74.0,94.0],[96.0,-89.0],[-109.0,-94.0],[-83.0,121.0],[93.0,64.0],[65.0,-85.0],[-92.0,-83.0],[-93.0,122.0],[110.0,69.0],[59.0,-115.0],[-111.0,-65.0],[-81.0,130.0],[133.0,61.0],[31.0,-143.0],[-129.0,-18.0],[-39.0,124.0],[117.0,40.0],[22.0,-138.0],[-133.0,-2.0],[-18.0,122.0],[108.0,22.0],[25.0,-135.0],[-155.0,-2.0],[3.0,145.0],[123.0,-11.0],[-9.0,-134.0],[-150.0,22.0],[24.0,150.0],[121.0,-51.0],[-40.0,-107.0],[-118.0,32.0],[23.0,133.0],[120.0,-52.0],[-60.0,-111.0],[-115.0,51.0],[32.0,128.0],[133.0,-62.0],[-84.0,-126.0],[-116.0,99.0],[70.0,101.0],[101.0,-78.0],[-94.0,-104.0],[-98.0,113.0],[86.0,75.0],[69.0,-78.0],[-81.0,-88.0],[-106.0,107.0],[102.0,85.0],[66.0,-108.0],[-102.0,-70.0],[-94.0,118.0],[123.0,75.0],[46.0,-141.0],[-131.0,-28.0],[-47.0,119.0],[109.0,49.0],[37.0,-136.0],[-138.0,-12.0],[-26.0,117.0],[101.0,33.0],[41.0,-129.0],[-148.0,-20.0],[-18.0,149.0],[125.0,1.0],[3.0,-129.0],[-149.0,3.0],[7.0,157.0],[126.0,-39.0],[-34.0,-114.0],[-121.0,23.0],[6.0,135.0],[123.0,-32.0],[-49.0,-118.0],[-118.0,44.0],[19.0,127.0],[134.0,-40.0],[-68.0,-137.0],[-126.0,85.0],[63.0,108.0],[103.0,-67.0],[-80.0,-115.0],[-112.0,104.0],[81.0,87.0],[76.0,-78.0],[-72.0,-94.0],[-115.0,90.0],[92.0,100.0],[81.0,-105.0],[-95.0,-76.0],[-101.0,107.0],[111.0,92.0],[65.0,-137.0],[-130.0,-39.0],[-57.0,114.0],[103.0,59.0],[52.0,-125.0],[-135.0,-30.0],[-36.0,123.0],[98.0,43.0],[51.0,-119.0],[-142.0,-39.0],[-33.0,151.0],[125.0,9.0],[12.0,-124.0],[-139.0,-14.0],[-10.0,159.0],[135.0,-23.0],[-28.0,-118.0],[-120.0,17.0],[-6.0,133.0],[130.0,-20.0],[-35.0,-124.0],[-122.0,35.0],[7.0,127.0],[134.0,-22.0],[-46.0,-144.0],[-134.0,75.0],[53.0,114.0],[107.0,-57.0],[-67.0,-121.0],[-125.0,90.0],[76.0,101.0],[81.0,-71.0],[-62.0,-97.0],[-120.0,78.0],[78.0,112.0],[89.0,-102.0],[-90.0,-84.0],[-107.0,94.0],[96.0,107.0],[82.0,-129.0],[-127.0,-59.0],[-66.0,116.0],[93.0,66.0],[67.0,-119.0],[-130.0,-46.0],[-48.0,123.0],[94.0,47.0],[57.0,-104.0],[-136.0,-55.0],[-50.0,148.0],[124.0,26.0],[22.0,-128.0],[-137.0,-29.0],[-30.0,157.0],[139.0,-4.0],[-18.0,-125.0],[-118.0,9.0],[-19.0,129.0],[128.0,-2.0],[-23.0,-132.0],[-124.0,26.0],[-1.0,126.0],[130.0,-7.0],[-31.0,-150.0],[-148.0,60.0],[43.0,125.0],[111.0,-46.0],[-54.0,-125.0],[-134.0,77.0],[67.0,115.0],[91.0,-67.0],[-54.0,-93.0],[-122.0,60.0],[65.0,125.0],[101.0,-87.0],[-84.0,-90.0],[-114.0,86.0],[82.0,118.0],[100.0,-117.0],[-122.0,-74.0],[-74.0,114.0],[88.0,72.0],[77.0,-107.0],[-122.0,-68.0],[-63.0,123.0],[89.0,52.0],[61.0,-98.0],[-122.0,-72.0],[-67.0,145.0],[126.0,38.0],[33.0,-123.0],[-131.0,-37.0],[-48.0,151.0],[139.0,16.0],[-6.0,-133.0],[-121.0,0.0],[-25.0,127.0],[124.0,14.0],[-4.0,-135.0],[-128.0,16.0],[-10.0,124.0],[125.0,6.0],[-9.0,-150.0],[-154.0,44.0],[34.0,134.0],[118.0,-33.0],[-37.0,-129.0],[-141.0,57.0],[59.0,127.0],[96.0,-62.0],[-43.0,-97.0],[-125.0,52.0],[50.0,128.0],[109.0,-78.0],[-78.0,-100.0],[-112.0,73.0],[66.0,124.0],[112.0,-104.0],[-111.0,-92.0],[-85.0,111.0],[82.0,81.0],[84.0,-97.0],[-113.0,-82.0],[-72.0,119.0],[85.0,61.0],[68.0,-94.0],[-110.0,-81.0],[-84.0,133.0],[121.0,55.0],[46.0,-122.0],[-122.0,-48.0],[-64.0,141.0],[136.0,30.0],[10.0,-133.0],[-118.0,-3.0],[-38.0,115.0],[120.0,28.0],[10.0,-135.0],[-131.0,9.0],[-18.0,120.0],[117.0,19.0],[12.0,-149.0],[-155.0,21.0],[24.0,143.0],[117.0,-28.0],[-20.0,-128.0],[-143.0,39.0],[40.0,134.0],[105.0,-55.0],[-41.0,-101.0],[-121.0,37.0],[29.0,133.0],[122.0,-64.0],[-69.0,-110.0],[-118.0,65.0],[51.0,125.0],[123.0,-84.0],[-103.0,-107.0],[-96.0,104.0],[76.0,90.0],[93.0,-86.0],[-104.0,-94.0],[-88.0,114.0],[84.0,70.0],[71.0,-85.0],[-99.0,-90.0],[-101.0,122.0],[117.0,72.0],[55.0,-116.0],[-114.0,-56.0],[-76.0,133.0],[132.0,51.0],[23.0,-138.0],[-124.0,-13.0],[-43.0,116.0],[112.0,41.0],[27.0,-132.0],[-136.0,-12.0],[-25.0,119.0],[113.0,33.0],[25.0,-143.0],[-160.0,3.0],[9.0,150.0],[120.0,-18.0],[-7.0,-128.0],[-146.0,26.0],[25.0,144.0],[114.0,-47.0],[-40.0,-106.0],[-118.0,29.0],[17.0,136.0],[127.0,-48.0],[-56.0,-117.0],[-121.0,55.0],[33.0,130.0],[130.0,-67.0],[-90.0,-124.0],[-110.0,102.0],[68.0,93.0],[100.0,-74.0],[-90.0,-103.0],[-101.0,108.0],[83.0,78.0],[78.0,-77.0],[-83.0,-97.0],[-111.0,107.0],[107.0,86.0],[66.0,-115.0],[-107.0,-69.0],[-85.0,124.0],[122.0,75.0],[44.0,-137.0],[-122.0,-28.0],[-50.0,114.0],[110.0,56.0],[45.0,-130.0],[-134.0,-25.0],[-30.0,123.0],[106.0,38.0],[41.0,-135.0],[-157.0,-18.0],[-14.0,154.0],[125.0,-8.0],[0.0,-127.0],[-141.0,7.0],[10.0,149.0],[125.0,-33.0],[-32.0,-109.0],[-117.0,16.0],[-2.0,133.0],[134.0,-31.0],[-47.0,-126.0],[-125.0,45.0],[20.0,131.0],[136.0,-51.0],[-73.0,-134.0],[-121.0,92.0],[60.0,100.0],[100.0,-65.0],[-74.0,-116.0],[-115.0,95.0],[79.0,92.0],[78.0,-70.0],[-69.0,-99.0],[-122.0,93.0],[98.0,106.0],[80.0,-111.0],[-100.0,-80.0],[-100.0,111.0],[112.0,89.0],[59.0,-131.0],[-125.0,-36.0],[-55.0,110.0],[98.0,64.0],[56.0,-122.0],[-128.0,-36.0],[-43.0,124.0],[105.0,46.0],[53.0,-122.0],[-147.0,-37.0],[-30.0,154.0],[127.0,2.0],[10.0,-126.0],[-136.0,-8.0],[-11.0,154.0],[129.0,-21.0],[-22.0,-115.0],[-115.0,9.0],[-14.0,133.0],[134.0,-15.0],[-29.0,-134.0],[-126.0,36.0],[9.0,129.0],[136.0,-26.0],[-55.0,-143.0],[-132.0,76.0],[57.0,109.0],[101.0,-52.0],[-58.0,-120.0],[-126.0,80.0],[70.0,102.0],[84.0,-64.0],[-62.0,-101.0],[-128.0,76.0],[83.0,116.0],[92.0,-100.0],[-93.0,-84.0],[-102.0,100.0],[100.0,102.0],[77.0,-128.0],[-126.0,-54.0],[-65.0,109.0],[86.0,66.0],[68.0,-113.0],[-124.0,-53.0],[-56.0,119.0],[92.0,51.0],[59.0,-113.0],[-139.0,-57.0],[-48.0,153.0],[127.0,22.0],[16.0,-124.0],[-134.0,-22.0],[-30.0,152.0],[135.0,-9.0],[-13.0,-121.0],[-118.0,-2.0],[-23.0,126.0],[130.0,5.0],[-14.0,-138.0],[-131.0,27.0],[2.0,131.0],[135.0,-12.0],[-32.0,-151.0],[-145.0,69.0],[48.0,121.0],[107.0,-49.0],[-46.0,-121.0],[-130.0,67.0],[63.0,113.0],[90.0,-60.0],[-48.0,-101.0],[-129.0,62.0],[65.0,129.0],[107.0,-94.0],[-90.0,-93.0],[-111.0,89.0],[85.0,114.0],[89.0,-115.0],[-118.0,-71.0],[-71.0,109.0],[80.0,78.0],[77.0,-99.0],[-116.0,-72.0],[-67.0,121.0],[91.0,55.0],[69.0,-108.0],[-128.0,-72.0],[-68.0,149.0],[128.0,33.0],[25.0,-121.0],[-128.0,-35.0],[-45.0,146.0],[133.0,15.0],[0.0,-125.0],[-113.0,-2.0],[-35.0,123.0],[125.0,21.0],[0.0,-142.0],[-133.0,19.0],[-8.0,130.0],[129.0,3.0],[-15.0,-151.0],[-153.0,47.0],[36.0,125.0],[106.0,-38.0],[-32.0,-122.0],[-140.0,54.0],[49.0,127.0],[100.0,-56.0],[-44.0,-101.0],[-134.0,47.0],[49.0,137.0],[117.0,-82.0],[-81.0,-106.0],[-112.0,76.0],[69.0,116.0],[106.0,-100.0],[-113.0,-88.0],[-81.0,106.0],[71.0,84.0],[89.0,-91.0],[-107.0,-82.0],[-84.0,115.0],[89.0,68.0],[76.0,-96.0],[-115.0,-84.0],[-85.0,136.0],[124.0,52.0],[36.0,-121.0],[-119.0,-44.0],[-59.0,135.0],[132.0,32.0],[14.0,-128.0],[-114.0,-13.0],[-43.0,117.0],[123.0,36.0],[18.0,-140.0],[-138.0,1.0],[-17.0,130.0],[125.0,16.0],[6.0,-151.0],[-157.0,28.0],[24.0,137.0],[111.0,-30.0],[-20.0,-123.0],[-137.0,34.0],[35.0,130.0],[106.0,-47.0],[-30.0,-103.0],[-128.0,34.0],[31.0,143.0],[127.0,-66.0],[-71.0,-111.0],[-117.0,68.0],[51.0,125.0],[119.0,-89.0],[-103.0,-103.0],[-90.0,98.0],[68.0,85.0],[91.0,-81.0],[-95.0,-98.0],[-94.0,112.0],[86.0,75.0],[78.0,-86.0],[-100.0,-91.0],[-99.0,128.0],[118.0,71.0],[52.0,-122.0],[-114.0,-54.0],[-70.0,128.0],[127.0,50.0],[24.0,-130.0],[-115.0,-17.0],[-47.0,110.0],[114.0,53.0],[33.0,-139.0],[-136.0,-12.0],[-27.0,125.0],[120.0,27.0],[23.0,-146.0],[-157.0,6.0],[11.0,147.0],[113.0,-22.0],[-9.0,-118.0],[-138.0,20.0],[21.0,139.0],[111.0,-41.0],[-30.0,-108.0],[-127.0,19.0],[18.0,147.0],[131.0,-50.0],[-60.0,-122.0],[-124.0,59.0],[42.0,130.0],[128.0,-72.0],[-92.0,-113.0],[-104.0,92.0],[62.0,91.0],[96.0,-67.0],[-80.0,-101.0],[-103.0,102.0],[78.0,86.0],[82.0,-79.0],[-85.0,-103.0],[-118.0,116.0],[111.0,88.0],[63.0,-116.0],[-109.0,-62.0],[-85.0,119.0],[118.0,67.0],[41.0,-130.0],[-116.0,-30.0],[-54.0,106.0],[106.0,63.0],[53.0,-130.0],[-135.0,-27.0],[-39.0,131.0],[113.0,41.0],[33.0,-140.0],[-159.0,-13.0],[-8.0,150.0],[118.0,-11.0],[2.0,-121.0],[-138.0,6.0],[3.0,140.0],[120.0,-26.0],[-23.0,-111.0],[-121.0,14.0],[-3.0,144.0],[137.0,-32.0],[-47.0,-130.0],[-126.0,47.0]],"spectrum":{"f_mhz":[-20.0,-19.91697,-19.83394,-19.75092,-19.66789,-19.58486,-19.49939,-19.41636,-19.33333,-19.25031,-19.16728,-19.08181,-18.99878,-18.91575,-18.83272,-18.74969,-18.66422,-18.5812,-18.49817,-18.41514,-18.33211,-18.24664,-18.16361,-18.08059,-17.99756,-17.91453,-17.82906,-17.74603,-17.663,-17.57998,-17.49695,-17.41148,-17.32845,-17.24542,-17.16239,-17.07937,-16.99634,-16.91087,-16.82784,-16.74481,-16.66178,-16.57875,-16.49328,-16.41026,-16.32723,-16.2442,-16.16117,-16.0757,-15.99267,-15.90965,-15.82662,-15.74359,-15.65812,-15.57509,-15.49206,-15.40904,-15.32601,-15.24054,-15.15751,-15.07448,-14.99145,-14.90842,-14.82295,-14.73993,-14.6569,-14.57387,-14.49084,-14.40537,-14.32234,-14.23932,-14.15629,-14.07326,-13.99023,-13.90476,-13.82173,-13.73871,-13.65568,-13.57265,-13.48718,-13.40415,-13.32112,-13.2381,-13.15507,-13.0696,-12.98657,-12.90354,-12.82051,-12.73748,-12.65201,-12.56899,-12.48596,-12.40293,-12.3199,-12.23443,-12.1514,-12.06838,-11.98535,-11.90232,-11.81685,-11.73382,-11.65079,-11.56777,-11.48474,-11.40171,-11.31624,-11.23321,-11.15018,-11.06716,-10.98413,-10.89866,-10.81563,-10.7326,-10.64957,-10.56654,-10.48107,-10.39805,-10.31502,-10.23199,-10.14896,-10.06349,-9.98046,-9.89744,-9.81441,-9.73138,-9.64591,-9.56288,-9.47985,-9.39683,-9.3138,-9.22833,-9.1453,-9.06227,-8.97924,-8.89621,-8.81074,-8.72772,-8.64469,-8.56166,-8.47863,-8.3956,-8.31013,-8.22711,-8.14408,-8.06105,-7.97802,-7.89255,-7.80952,-7.7265,-7.64347,-7.56044,-7.47497,-7.39194,-7.30891,-7.22589,-7.14286,-7.05739,-6.97436,-6.89133,-6.8083,-6.72527,-6.6398,-6.55678,-6.47375,-6.39072,-6.30769,-6.22222,-6.13919,-6.05617,-5.97314,-5.89011,-5.80464,-5.72161,-5.63858,-5.55556,-5.47253,-5.3895,-5.30403,-5.221,-5.13797,-5.05495,-4.97192,-4.88645,-4.80342,-4.72039,-4.63736,-4.55433,-4.46886,-4.38584,-4.30281,-4.21978,-4.13675,-4.05128,-3.96825,-3.88523,-3.8022,-3.71917,-3.6337,-3.55067,-3.46764,-3.38462,-3.30159,-3.21612,-3.13309,-3.05006,-2.96703,-2.884,-2.80098,-2.71551,-2.63248,-2.54945,-2.46642,-2.38339,-2.29792,-2.2149,-2.13187,-2.04884,-1.96581,-1.88034,-1.79731,-1.71429,-1.63126,-1.54823,-1.46276,-1.37973,-1.2967,-1.21368,-1.13065,-1.04518,-0.96215,-0.87912,-0.79609,-0.71306,-0.62759,-0.54457,-0.46154,-0.37851,-0.29548,-0.21001,-0.12698,-0.04396,0.03907,0.1221,0.20513,0.2906,0.37363,0.45665,0.53968,0.62271,0.70818,0.79121,0.87424,0.95726,1.04029,1.12576,1.20879,1.29182,1.37485,1.45788,1.54335,1.62637,1.7094,1.79243,1.87546,1.96093,2.04396,2.12698,2.21001,2.29304,2.37851,2.46154,2.54457,2.62759,2.71062,2.79609,2.87912,2.96215,3.04518,3.12821,3.21123,3.2967,3.37973,3.46276,3.54579,3.62882,3.71429,3.79731,3.88034,3.96337,4.0464,4.13187,4.2149,4.29792,4.38095,4.46398,4.54945,4.63248,4.71551,4.79853,4.88156,4.96703,5.05006,5.13309,5.21612,5.29915,5.38462,5.46764,5.55067,5.6337,5.71673,5.79976,5.88523,5.96825,6.05128,6.13431,6.21734,6.30281,6.38584,6.46886,6.55189,6.63492,6.72039,6.80342,6.88645,6.96947,7.0525,7.13797,7.221,7.30403,7.38706,7.47009,7.55556,7.63858,7.72161,7.80464,7.88767,7.97314,8.05617,8.13919,8.22222,8.30525,8.39072,8.47375,8.55678,8.6398,8.72283,8.80586,8.89133,8.97436,9.05739,9.14042,9.22344,9.30891,9.39194,9.47497,9.558,9.64103,9.7265,9.80952,9.89255,9.97558,10.05861,10.14408,10.22711,10.31013,10.39316,10.47619,10.56166,10.64469,10.72772,10.81074,10.89377,10.97924,11.06227,11.1453,11.22833,11.31136,11.39683,11.47985,11.56288,11.64591,11.72894,11.81197,11.89744,11.98046,12.06349,12.14652,12.22955,12.31502,12.39805,12.48107,12.5641,12.64713,12.7326,12.81563,12.89866,12.98168,13.06471,13.15018,13.23321,13.31624,13.39927,13.4823,13.56777,13.65079,13.73382,13.81685,13.89988,13.98535,14.06838,14.1514,14.23443,14.31746,14.40049,14.48596,14.56899,14.65201,14.73504,14.81807,14.90354,14.98657,15.0696,15.15263,15.23565,15.32112,15.40415,15.48718,15.57021,15.65324,15.73871,15.82173,15.90476,15.98779,16.07082,16.15629,16.23932,16.32234,16.40537,16.4884,16.57387,16.6569,16.73993,16.82295,16.90598,16.99145,17.07448,17.15751,17.24054,17.32357,17.40659,17.49206,17.57509,17.65812,17.74115,17.82418,17.90965,17.99267,18.0757,18.15873,18.24176,18.32723,18.41026,18.49328,18.57631,18.65934,18.74481,18.82784,18.91087,18.99389,19.07692,19.16239,19.24542,19.32845,19.41148,19.49451,19.57998,19.663,19.74603,19.82906,19.91209,19.99756],"dbfs":[-83.36,-80.31,-81.18,-80.87,-80.05,-81.04,-83.57,-84.13,-82.14,-80.14,-81.1,-82.4,-82.55,-83.51,-81.3,-83.19,-79.73,-81.84,-82.39,-82.14,-78.35,-83.75,-81.75,-81.28,-80.75,-81.05,-84.32,-78.75,-80.88,-84.38,-82.65,-80.97,-82.44,-80.62,-81.93,-80.37,-81.76,-80.97,-81.21,-81.55,-82.42,-82.28,-82.26,-80.71,-82.58,-82.25,-80.09,-79.42,-81.68,-82.66,-80.56,-80.46,-82.65,-80.19,-83.11,-82.03,-80.58,-80.66,-80.71,-78.6,-83.32,-81.09,-81.45,-82.52,-82.43,-82.46,-81.63,-81.63,-81.24,-83.06,-81.04,-82.16,-80.9,-82.66,-81.14,-82.54,-84.48,-81.85,-79.52,-82.66,-78.68,-82.76,-78.42,-81.5,-81.93,-79.08,-79.77,-79.63,-80.93,-81.55,-84.47,-80.08,-83.25,-79.68,-78.74,-78.07,-82.23,-79.59,-82.75,-80.81,-81.69,-81.51,-82.06,-81.08,-80.43,-81.38,-80.53,-82.49,-79.61,-83.4,-81.21,-79.07,-78.89,-81.48,-80.42,-81.65,-83.52,-77.91,-80.97,-81.11,-79.0,-78.84,-80.8,-80.5,-80.15,-81.47,-77.28,-81.85,-81.45,-80.99,-81.25,-83.43,-77.7,-81.78,-83.81,-81.27,-80.6,-80.14,-80.56,-78.15,-81.99,-81.46,-79.76,-81.1,-82.34,-82.61,-81.48,-81.52,-82.24,-82.48,-81.19,-82.2,-80.43,-85.11,-80.16,-81.03,-80.73,-83.55,-80.87,-80.5,-81.27,-80.73,-81.74,-80.65,-80.17,-80.67,-83.12,-83.09,-83.12,-81.57,-80.48,-80.34,-82.48,-81.85,-78.49,-80.29,-79.79,-80.9,-80.87,-81.68,-79.76,-80.46,-80.68,-79.32,-81.31,-79.88,-80.69,-82.03,-78.85,-82.65,-82.68,-82.17,-79.14,-83.02,-81.58,-82.79,-80.72,-82.23,-81.87,-81.75,-84.4,-79.99,-81.61,-80.49,-77.96,-66.46,-79.8,-79.86,-79.9,-81.07,-79.61,-78.74,-81.54,-82.6,-79.8,-80.51,-84.55,-80.09,-83.39,-82.01,-80.31,-78.85,-81.77,-83.72,-41.95,-81.04,-82.52,-77.88,-83.23,-80.37,-32.27,-82.02,-77.95,-80.18,-78.36,-83.28,-81.32,-82.16,-81.38,-81.02,-80.43,-82.58,-83.68,-78.26,-80.44,-79.68,-81.76,-82.27,-81.13,-62.52,-80.33,-78.89,-81.78,-83.14,-82.21,-11.82,-82.07,-82.94,-80.81,-79.89,-81.35,-78.19,-82.73,-81.85,-81.5,-81.93,-80.81,-83.92,-81.32,-84.09,-80.44,-81.95,-81.14,-81.99,-36.24,-78.97,-79.79,-83.23,-81.98,-80.92,-81.95,-81.73,-81.51,-83.82,-78.08,-78.04,-79.64,-78.85,-83.35,-79.03,-80.74,-82.31,-81.51,-81.77,-82.63,-81.66,-81.15,-80.89,-80.8,-80.47,-80.93,-83.14,-82.95,-80.42,-80.77,-80.79,-78.8,-80.95,-80.01,-79.64,-80.21,-79.33,-83.27,-80.11,-81.69,-82.4,-81.7,-82.7,-82.7,-81.11,-83.24,-82.83,-80.67,-82.48,-80.21,-81.37,-85.18,-80.79,-82.41,-81.08,-82.26,-80.24,-82.47,-80.22,-80.19,-80.39,-81.58,-82.16,-78.44,-81.24,-81.59,-83.59,-82.67,-84.45,-80.5,-80.3,-82.05,-84.15,-80.14,-81.25,-81.32,-82.82,-82.9,-83.74,-81.84,-82.16,-80.35,-80.49,-79.36,-80.4,-80.01,-82.8,-80.3,-82.94,-82.74,-82.37,-80.49,-81.45,-82.53,-81.02,-81.02,-79.09,-80.27,-83.24,-82.79,-81.8,-83.08,-81.99,-82.14,-82.87,-81.73,-80.97,-81.55,-81.63,-82.69,-82.47,-82.61,-81.7,-81.89,-80.64,-82.36,-81.23,-78.76,-81.83,-81.91,-80.09,-79.69,-79.42,-80.16,-80.2,-80.06,-80.16,-79.32,-81.54,-81.61,-81.85,-78.73,-79.92,-82.27,-82.4,-81.15,-80.35,-82.75,-82.05,-80.64,-82.44,-81.6,-82.14,-82.46,-79.18,-82.01,-82.27,-80.9,-81.77,-79.44,-81.66,-80.31,-82.25,-82.46,-82.53,-82.93,-81.79,-80.86,-81.64,-81.45,-78.32,-83.72,-80.67,-83.07,-80.44,-80.6,-81.8,-81.35,-81.73,-81.38,-82.43,-79.36,-82.99,-79.2,-82.08,-80.03,-81.02,-82.31,-82.12,-83.32,-81.07,-81.06,-80.79,-80.82,-80.81,-81.35,-82.08,-80.75,-78.72,-81.81,-82.2,-82.31,-79.79,-80.82,-79.23,-81.75,-80.88,-81.73,-79.9,-82.53,-79.19,-81.3,-81.87,-82.46,-80.57]},"phase":{"t_us":[1.9875,5.9875,9.9875,13.9875,17.9875,21.9875,25.9875,29.9875,33.9875,37.9875,41.9875,45.9875,49.9875,53.9875,57.9875,61.9875,65.9875,69.9875,73.9875,77.9875,81.9875,85.9875,89.9875,93.9875,97.9875,101.9875,105.9875,109.9875,113.9875,117.9875,121.9875,125.9875,129.9875,133.9875,137.9875,141.9875,145.9875,149.9875,153.9875,157.9875,161.9875,165.9875,169.9875,173.9875,177.9875,181.9875,185.9875,189.9875,193.9875,197.9875,201.9875,205.9875,209.9875,213.9875,217.9875,221.9875,225.9875,229.9875,233.9875,237.9875,241.9875,245.9875,249.9875,253.9875,257.9875,261.9875,265.9875,269.9875,273.9875,277.9875,281.9875,285.9875,289.9875,293.9875,297.9875,301.9875,305.9875,309.9875,313.9875,317.9875,321.9875,325.9875,329.9875,333.9875,337.9875,341.9875,345.9875,349.9875,353.9875,357.9875,361.9875,365.9875,369.9875,373.9875,377.9875,381.9875,385.9875,389.9875,393.9875,397.9875,401.9875,405.9875],"deg":[0.0,63.698,126.6637,190.0727,253.5708,316.2928,380.0636,442.868,506.3869,569.6176,632.6255,696.2874,759.2316,822.5732,885.7446,949.083,1012.2175,1075.5292,1138.7772,1201.7463,1265.6546,1328.2497,1391.8502,1455.0142,1517.9858,1581.8993,1644.4756,1708.0898,1771.1764,1834.343,1897.9539,1960.91,2024.2822,2087.4099,2150.7787,2213.8475,2277.375,2340.4046,2403.5647,2467.1998,2530.0392,2593.7525,2656.5813,2719.8622,2783.4606,2846.2196,2910.0254,2972.8953,3036.138,3099.6482,3162.5325,3226.1397,3289.1399,3352.5358,3415.7127,3479.0522,3542.095,3605.5316,3668.7621,3731.854,3795.4224,3858.1616,3921.9018,3985.0084,4047.9679,4111.7836,4174.3381,4237.9793,4301.2541,4364.1329,4427.8106,4490.8701,4554.2308,4617.357,4680.6398,4743.8214,4807.1408,4870.4446,4933.5363,4996.9861,5059.8232,5123.567,5186.4122,5249.7419,5313.3235,5375.9942,5439.8668,5502.6769,5566.1482,5629.487,5692.4079,5756.1123,5819.0003,5882.3418,5945.6663,6008.8637,6072.0504,6135.3245,6198.606,6261.6716,6325.4701,6388.0662],"fit_deg":[0.315,63.5626,126.8103,190.058,253.3057,316.5533,379.801,443.0487,506.2964,569.544,632.7917,696.0394,759.2871,822.5347,885.7824,949.0301,1012.2778,1075.5254,1138.7731,1202.0208,1265.2685,1328.5161,1391.7638,1455.0115,1518.2592,1581.5068,1644.7545,1708.0022,1771.2499,1834.4975,1897.7452,1960.9929,2024.2406,2087.4882,2150.7359,2213.9836,2277.2313,2340.4789,2403.7266,2466.9743,2530.222,2593.4696,2656.7173,2719.965,2783.2127,2846.4603,2909.708,2972.9557,3036.2034,3099.4511,3162.6987,3225.9464,3289.1941,3352.4418,3415.6894,3478.9371,3542.1848,3605.4325,3668.6801,3731.9278,3795.1755,3858.4232,3921.6708,3984.9185,4048.1662,4111.4139,4174.6615,4237.9092,4301.1569,4364.4046,4427.6522,4490.8999,4554.1476,4617.3953,4680.6429,4743.8906,4807.1383,4870.386,4933.6336,4996.8813,5060.129,5123.3767,5186.6243,5249.872,5313.1197,5376.3674,5439.615,5502.8627,5566.1104,5629.3581,5692.6057,5755.8534,5819.1011,5882.3488,5945.5964,6008.8441,6072.0918,6135.3395,6198.5871,6261.8348,6325.0825,6388.3302]}},{"label":"nodeC","source":"demo_synthetic","port":"DEMO:nodeC","rate_msps":40.0,"gain_index":37,"gain_changes":0,"clipped_samples":0,"dc_i":2.243,"dc_q":5.417,"rms":139.486,"peak":173.62,"irr_db":30.77,"pilot_dbfs":-11.46,"image_dbfs":-42.23,"snr_db":17.869,"clock_ppm":4.800007,"freq_offset_hz":-11583.561,"phase_rms_deg":0.1682,"truth_ppm":4.8,"constellation":[[-99.0,80.0],[120.0,92.0],[52.0,-132.0],[-142.0,0.0],[33.0,129.0],[128.0,-34.0],[-74.0,-118.0],[-104.0,116.0],[152.0,68.0],[14.0,-136.0],[-135.0,19.0],[43.0,131.0],[134.0,-61.0],[-114.0,-105.0],[-64.0,140.0],[142.0,31.0],[-6.0,-117.0],[-121.0,20.0],[49.0,129.0],[120.0,-75.0],[-115.0,-73.0],[-42.0,118.0],[118.0,32.0],[15.0,-114.0],[-141.0,18.0],[70.0,140.0],[110.0,-87.0],[-118.0,-72.0],[-54.0,117.0],[141.0,45.0],[-2.0,-145.0],[-153.0,57.0],[101.0,125.0],[84.0,-102.0],[-115.0,-59.0],[-41.0,138.0],[156.0,13.0],[-46.0,-138.0],[-116.0,80.0],[94.0,90.0],[74.0,-88.0],[-117.0,-58.0],[-28.0,142.0],[145.0,-8.0],[-48.0,-108.0],[-92.0,64.0],[82.0,102.0],[93.0,-96.0],[-143.0,-58.0],[-8.0,155.0],[140.0,-23.0],[-47.0,-114.0],[-122.0,71.0],[111.0,114.0],[75.0,-132.0],[-156.0,-17.0],[27.0,141.0],[130.0,-34.0],[-60.0,-116.0],[-112.0,97.0],[139.0,84.0],[31.0,-129.0],[-124.0,7.0],[19.0,117.0],[125.0,-24.0],[-72.0,-115.0],[-91.0,108.0],[126.0,60.0],[29.0,-109.0],[-122.0,-13.0],[9.0,142.0],[149.0,-41.0],[-98.0,-115.0],[-79.0,120.0],[127.0,56.0],[34.0,-121.0],[-153.0,1.0],[51.0,157.0],[132.0,-87.0],[-116.0,-84.0],[-52.0,118.0],[129.0,46.0],[17.0,-136.0],[-147.0,32.0],[78.0,126.0],[92.0,-80.0],[-93.0,-65.0],[-59.0,107.0],[137.0,48.0],[0.0,-133.0],[-132.0,43.0],[70.0,110.0],[99.0,-65.0],[-101.0,-85.0],[-69.0,135.0],[161.0,31.0],[-24.0,-139.0],[-119.0,56.0],[75.0,118.0],[109.0,-89.0],[-141.0,-76.0],[-25.0,159.0],[152.0,-9.0],[-46.0,-111.0],[-113.0,59.0],[90.0,112.0],[90.0,-108.0],[-139.0,-39.0],[0.0,131.0],[117.0,-8.0],[-27.0,-109.0],[-123.0,60.0],[105.0,111.0],[73.0,-113.0],[-127.0,-26.0],[-12.0,123.0],[135.0,5.0],[-41.0,-136.0],[-126.0,93.0],[132.0,95.0],[52.0,-119.0],[-131.0,-26.0],[-4.0,143.0],[161.0,-27.0],[-86.0,-128.0],[-94.0,117.0],[128.0,63.0],[39.0,-111.0],[-133.0,-13.0],[16.0,148.0],[136.0,-53.0],[-91.0,-92.0],[-67.0,98.0],[104.0,67.0],[52.0,-113.0],[-148.0,-12.0],[38.0,146.0],[122.0,-55.0],[-76.0,-95.0],[-88.0,94.0],[133.0,82.0],[32.0,-142.0],[-160.0,24.0],[60.0,136.0],[117.0,-66.0],[-97.0,-96.0],[-79.0,131.0],[157.0,47.0],[-13.0,-141.0],[-127.0,45.0],[63.0,111.0],[107.0,-67.0],[-107.0,-83.0],[-50.0,136.0],[142.0,19.0],[-14.0,-112.0],[-114.0,31.0],[49.0,123.0],[119.0,-75.0],[-123.0,-80.0],[-41.0,135.0],[132.0,21.0],[-4.0,-121.0],[-142.0,35.0],[87.0,138.0],[105.0,-112.0],[-136.0,-50.0],[-24.0,136.0],[143.0,15.0],[-26.0,-136.0],[-138.0,72.0],[117.0,107.0],[59.0,-110.0],[-116.0,-27.0],[-16.0,123.0],[140.0,3.0],[-50.0,-130.0],[-112.0,88.0],[103.0,82.0],[65.0,-87.0],[-119.0,-49.0],[-25.0,141.0],[154.0,-14.0],[-65.0,-125.0],[-106.0,85.0],[102.0,94.0],[79.0,-110.0],[-153.0,-37.0],[16.0,161.0],[146.0,-49.0],[-81.0,-101.0],[-94.0,94.0],[125.0,89.0],[49.0,-134.0],[-154.0,5.0],[47.0,136.0],[114.0,-51.0],[-68.0,-92.0],[-89.0,93.0],[132.0,74.0],[26.0,-129.0],[-126.0,14.0],[29.0,115.0],[121.0,-33.0],[-74.0,-111.0],[-97.0,114.0],[147.0,62.0],[14.0,-130.0],[-130.0,9.0],[34.0,134.0],[140.0,-62.0],[-120.0,-106.0],[-61.0,142.0],[142.0,31.0],[0.0,-122.0],[-138.0,25.0],[65.0,141.0],[118.0,-92.0],[-121.0,-62.0],[-29.0,121.0],[121.0,25.0],[3.0,-121.0],[-135.0,33.0],[80.0,126.0],[93.0,-93.0],[-104.0,-60.0],[-50.0,112.0],[141.0,43.0],[-7.0,-144.0],[-139.0,59.0],[96.0,116.0],[90.0,-92.0],[-117.0,-69.0],[-51.0,145.0],[165.0,8.0],[-56.0,-141.0],[-113.0,85.0],[100.0,96.0],[80.0,-97.0],[-136.0,-52.0],[-6.0,152.0],[142.0,-23.0],[-57.0,-101.0],[-95.0,68.0],[84.0,97.0],[80.0,-103.0],[-142.0,-40.0],[6.0,137.0],[126.0,-16.0],[-44.0,-106.0],[-121.0,68.0],[115.0,113.0],[66.0,-129.0],[-147.0,-16.0],[18.0,136.0],[139.0,-25.0],[-63.0,-125.0],[-118.0,107.0],[147.0,77.0],[22.0,-135.0],[-128.0,8.0],[25.0,131.0],[137.0,-38.0],[-92.0,-110.0],[-77.0,120.0],[130.0,47.0],[23.0,-104.0],[-121.0,-6.0],[21.0,137.0],[137.0,-55.0],[-98.0,-95.0],[-66.0,108.0],[116.0,58.0],[36.0,-117.0],[-155.0,-1.0],[52.0,155.0],[123.0,-80.0],[-110.0,-82.0],[-65.0,121.0],[137.0,57.0],[11.0,-144.0],[-152.0,44.0],[88.0,126.0],[92.0,-85.0],[-104.0,-68.0],[-56.0,124.0],[146.0,31.0],[-21.0,-134.0],[-117.0,55.0],[73.0,101.0],[95.0,-67.0],[-103.0,-80.0],[-53.0,136.0],[148.0,16.0],[-23.0,-122.0],[-117.0,44.0],[70.0,123.0],[118.0,-88.0],[-142.0,-72.0],[-22.0,156.0],[146.0,-6.0],[-38.0,-120.0],[-127.0,63.0],[103.0,121.0],[84.0,-124.0],[-150.0,-28.0],[10.0,134.0],[128.0,-15.0],[-43.0,-118.0],[-120.0,77.0],[116.0,96.0],[49.0,-117.0],[-118.0,-20.0],[-9.0,118.0],[131.0,-4.0],[-49.0,-128.0],[-115.0,94.0],[118.0,87.0],[53.0,-108.0],[-128.0,-29.0],[-4.0,145.0],[161.0,-32.0],[-90.0,-125.0],[-94.0,114.0],[125.0,67.0],[49.0,-120.0],[-149.0,-14.0],[39.0,157.0],[134.0,-73.0],[-97.0,-86.0],[-65.0,102.0],[116.0,65.0],[39.0,-125.0],[-144.0,12.0],[54.0,129.0],[106.0,-58.0],[-71.0,-84.0],[-80.0,96.0],[135.0,74.0],[22.0,-140.0],[-143.0,27.0],[55.0,127.0],[119.0,-58.0],[-93.0,-103.0],[-87.0,135.0],[162.0,46.0],[-13.0,-141.0],[-131.0,44.0],[66.0,123.0],[119.0,-76.0],[-128.0,-86.0],[-38.0,147.0],[144.0,8.0],[-23.0,-110.0],[-117.0,36.0],[68.0,124.0],[106.0,-89.0],[-125.0,-57.0],[-24.0,127.0],[122.0,14.0],[-6.0,-116.0],[-138.0,39.0],[91.0,130.0],[95.0,-106.0],[-125.0,-49.0],[-29.0,127.0],[147.0,21.0],[-27.0,-144.0],[-140.0,78.0],[123.0,105.0],[66.0,-113.0],[-125.0,-36.0],[-17.0,138.0],[153.0,-11.0],[-66.0,-128.0],[-99.0,96.0],[107.0,74.0],[57.0,-90.0],[-124.0,-39.0],[-3.0,145.0],[144.0,-28.0],[-69.0,-106.0],[-90.0,77.0],[97.0,89.0],[76.0,-112.0],[-151.0,-34.0],[20.0,153.0],[135.0,-41.0],[-68.0,-108.0],[-105.0,89.0],[133.0,95.0],[47.0,-148.0],[-158.0,9.0],[47.0,138.0],[117.0,-52.0],[-79.0,-99.0],[-92.0,115.0],[147.0,58.0],[7.0,-132.0],[-122.0,22.0],[39.0,118.0],[120.0,-42.0],[-90.0,-102.0],[-77.0,120.0],[136.0,44.0],[11.0,-115.0],[-122.0,3.0],[29.0,136.0],[138.0,-64.0],[-119.0,-99.0],[-58.0,130.0],[137.0,33.0],[9.0,-126.0],[-148.0,24.0],[75.0,147.0],[112.0,-103.0],[-130.0,-59.0],[-31.0,120.0],[134.0,28.0],[-10.0,-131.0],[-135.0,53.0],[97.0,112.0],[75.0,-93.0],[-103.0,-49.0],[-44.0,116.0],[141.0,28.0],[-22.0,-138.0],[-121.0,63.0],[86.0,102.0],[86.0,-80.0],[-108.0,-72.0],[-46.0,147.0],[165.0,4.0],[-47.0,-134.0],[-112.0,76.0],[97.0,105.0],[89.0,-106.0],[-151.0,-50.0],[3.0,159.0],[144.0,-36.0],[-63.0,-108.0],[-100.0,77.0],[106.0,100.0],[67.0,-120.0],[-143.0,-18.0],[23.0,131.0],[113.0,-27.0],[-47.0,-102.0],[-114.0,79.0],[121.0,93.0],[53.0,-127.0],[-130.0,-10.0],[10.0,127.0],[136.0,-15.0],[-66.0,-126.0],[-112.0,111.0],[146.0,77.0],[31.0,-128.0],[-137.0,-2.0],[26.0,143.0],[143.0,-51.0],[-104.0,-109.0],[-71.0,128.0],[131.0,41.0],[21.0,-112.0],[-131.0,4.0],[44.0,139.0],[123.0,-71.0],[-103.0,-80.0],[-53.0,107.0],[113.0,52.0],[36.0,-120.0],[-145.0,10.0],[59.0,137.0],[114.0,-76.0],[-96.0,-75.0],[-73.0,111.0],[146.0,61.0],[10.0,-152.0],[-153.0,47.0],[85.0,127.0],[97.0,-82.0],[-109.0,-75.0],[-60.0,138.0],[163.0,21.0],[-38.0,-136.0],[-117.0,67.0],[77.0,101.0],[94.0,-79.0],[-121.0,-72.0],[-34.0,141.0],[139.0,-1.0],[-32.0,-108.0],[-110.0,45.0],[69.0,115.0],[107.0,-95.0],[-135.0,-61.0],[-16.0,145.0],[137.0,-2.0],[-28.0,-120.0],[-133.0,62.0],[109.0,126.0],[81.0,-129.0],[-146.0,-26.0],[7.0,136.0],[134.0,-10.0],[-49.0,-127.0],[-122.0,94.0],[135.0,89.0],[42.0,-119.0],[-121.0,-9.0],[3.0,126.0],[137.0,-16.0],[-70.0,-121.0],[-95.0,101.0],[113.0,70.0],[50.0,-96.0],[-124.0,-30.0],[-4.0,146.0],[154.0,-33.0],[-85.0,-114.0],[-88.0,100.0],[115.0,76.0],[56.0,-123.0],[-159.0,-12.0],[45.0,159.0],[136.0,-69.0],[-98.0,-88.0],[-78.0,109.0],[132.0,66.0],[28.0,-137.0],[-151.0,28.0],[69.0,126.0],[99.0,-67.0],[-85.0,-80.0],[-75.0,106.0],[139.0,56.0],[6.0,-132.0],[-129.0,33.0],[51.0,115.0],[115.0,-52.0],[-93.0,-102.0],[-76.0,133.0],[155.0,34.0],[-10.0,-133.0],[-128.0,33.0],[58.0,131.0],[128.0,-85.0],[-135.0,-88.0],[-36.0,152.0],[141.0,4.0],[-21.0,-121.0],[-127.0,49.0],[86.0,127.0],[93.0,-110.0],[-132.0,-43.0],[-13.0,124.0],[124.0,10.0],[-17.0,-120.0],[-133.0,48.0],[97.0,117.0],[76.0,-103.0],[-113.0,-40.0],[-29.0,121.0],[144.0,22.0],[-32.0,-142.0],[-134.0,84.0],[113.0,100.0],[72.0,-103.0],[-130.0,-47.0],[-17.0,150.0],[165.0,-13.0],[-78.0,-126.0],[-97.0,100.0],[110.0,75.0],[59.0,-108.0],[-136.0,-31.0],[17.0,150.0],[138.0,-45.0],[-78.0,-94.0],[-84.0,83.0],[101.0,86.0],[65.0,-113.0],[-146.0,-16.0],[31.0,141.0],[123.0,-36.0],[-60.0,-101.0],[-108.0,89.0],[131.0,94.0],[42.0,-140.0],[-152.0,10.0],[38.0,132.0],[128.0,-44.0],[-87.0,-112.0],[-95.0,125.0],[158.0,53.0],[0.0,-132.0],[-128.0,29.0],[46.0,125.0],[124.0,-58.0],[-108.0,-95.0],[-58.0,130.0],[127.0,28.0],[3.0,-105.0],[-118.0,10.0],[42.0,135.0],[125.0,-73.0],[-114.0,-80.0],[-49.0,123.0],[127.0,43.0],[16.0,-125.0],[-153.0,22.0],[80.0,143.0],[110.0,-104.0],[-124.0,-61.0],[-43.0,124.0],[145.0,34.0],[-12.0,-144.0],[-140.0,69.0],[109.0,111.0],[73.0,-97.0],[-111.0,-49.0],[-35.0,127.0],[149.0,11.0],[-44.0,-129.0],[-110.0,76.0],[83.0,90.0],[80.0,-82.0],[-119.0,-64.0],[-30.0,145.0],[152.0,0.0],[-52.0,-120.0],[-109.0,63.0],[91.0,105.0],[96.0,-108.0],[-155.0,-51.0],[5.0,160.0],[144.0,-28.0],[-58.0,-111.0],[-110.0,80.0],[120.0,105.0],[59.0,-137.0],[-149.0,-5.0],[30.0,129.0],[120.0,-30.0],[-58.0,-105.0],[-107.0,92.0],[130.0,80.0],[35.0,-122.0],[-121.0,0.0],[11.0,118.0],[135.0,-21.0],[-72.0,-120.0],[-99.0,112.0],[135.0,70.0],[33.0,-117.0],[-133.0,-11.0],[20.0,148.0],[154.0,-56.0],[-109.0,-108.0],[-69.0,128.0],[133.0,46.0],[24.0,-124.0],[-145.0,10.0],[59.0,147.0],[118.0,-86.0],[-112.0,-68.0],[-48.0,112.0],[126.0,45.0],[18.0,-128.0],[-141.0,32.0],[73.0,122.0],[93.0,-72.0],[-91.0,-69.0],[-69.0,108.0],[144.0,54.0],[1.0,-143.0],[-139.0,49.0],[78.0,117.0],[105.0,-76.0],[-114.0,-86.0],[-58.0,146.0],[165.0,17.0],[-39.0,-137.0],[-117.0,65.0],[84.0,110.0],[101.0,-93.0],[-137.0,-61.0],[-16.0,150.0],[141.0,-12.0],[-41.0,-104.0],[-106.0,53.0],[86.0,110.0],[90.0,-105.0],[-138.0,-41.0],[-3.0,128.0],[120.0,2.0],[-20.0,-117.0],[-129.0,61.0],[111.0,118.0],[76.0,-123.0],[-135.0,-30.0],[-6.0,133.0],[147.0,-3.0],[-56.0,-138.0],[-123.0,104.0],[138.0,89.0],[45.0,-121.0],[-128.0,-15.0],[5.0,137.0],[146.0,-34.0],[-86.0,-115.0],[-78.0,112.0]],"spectrum":{"f_mhz":[-20.0,-19.91697,-19.83394,-19.75092,-19.66789,-19.58486,-19.49939,-19.41636,-19.33333,-19.25031,-19.16728,-19.08181,-18.99878,-18.91575,-18.83272,-18.74969,-18.66422,-18.5812,-18.49817,-18.41514,-18.33211,-18.24664,-18.16361,-18.08059,-17.99756,-17.91453,-17.82906,-17.74603,-17.663,-17.57998,-17.49695,-17.41148,-17.32845,-17.24542,-17.16239,-17.07937,-16.99634,-16.91087,-16.82784,-16.74481,-16.66178,-16.57875,-16.49328,-16.41026,-16.32723,-16.2442,-16.16117,-16.0757,-15.99267,-15.90965,-15.82662,-15.74359,-15.65812,-15.57509,-15.49206,-15.40904,-15.32601,-15.24054,-15.15751,-15.07448,-14.99145,-14.90842,-14.82295,-14.73993,-14.6569,-14.57387,-14.49084,-14.40537,-14.32234,-14.23932,-14.15629,-14.07326,-13.99023,-13.90476,-13.82173,-13.73871,-13.65568,-13.57265,-13.48718,-13.40415,-13.32112,-13.2381,-13.15507,-13.0696,-12.98657,-12.90354,-12.82051,-12.73748,-12.65201,-12.56899,-12.48596,-12.40293,-12.3199,-12.23443,-12.1514,-12.06838,-11.98535,-11.90232,-11.81685,-11.73382,-11.65079,-11.56777,-11.48474,-11.40171,-11.31624,-11.23321,-11.15018,-11.06716,-10.98413,-10.89866,-10.81563,-10.7326,-10.64957,-10.56654,-10.48107,-10.39805,-10.31502,-10.23199,-10.14896,-10.06349,-9.98046,-9.89744,-9.81441,-9.73138,-9.64591,-9.56288,-9.47985,-9.39683,-9.3138,-9.22833,-9.1453,-9.06227,-8.97924,-8.89621,-8.81074,-8.72772,-8.64469,-8.56166,-8.47863,-8.3956,-8.31013,-8.22711,-8.14408,-8.06105,-7.97802,-7.89255,-7.80952,-7.7265,-7.64347,-7.56044,-7.47497,-7.39194,-7.30891,-7.22589,-7.14286,-7.05739,-6.97436,-6.89133,-6.8083,-6.72527,-6.6398,-6.55678,-6.47375,-6.39072,-6.30769,-6.22222,-6.13919,-6.05617,-5.97314,-5.89011,-5.80464,-5.72161,-5.63858,-5.55556,-5.47253,-5.3895,-5.30403,-5.221,-5.13797,-5.05495,-4.97192,-4.88645,-4.80342,-4.72039,-4.63736,-4.55433,-4.46886,-4.38584,-4.30281,-4.21978,-4.13675,-4.05128,-3.96825,-3.88523,-3.8022,-3.71917,-3.6337,-3.55067,-3.46764,-3.38462,-3.30159,-3.21612,-3.13309,-3.05006,-2.96703,-2.884,-2.80098,-2.71551,-2.63248,-2.54945,-2.46642,-2.38339,-2.29792,-2.2149,-2.13187,-2.04884,-1.96581,-1.88034,-1.79731,-1.71429,-1.63126,-1.54823,-1.46276,-1.37973,-1.2967,-1.21368,-1.13065,-1.04518,-0.96215,-0.87912,-0.79609,-0.71306,-0.62759,-0.54457,-0.46154,-0.37851,-0.29548,-0.21001,-0.12698,-0.04396,0.03907,0.1221,0.20513,0.2906,0.37363,0.45665,0.53968,0.62271,0.70818,0.79121,0.87424,0.95726,1.04029,1.12576,1.20879,1.29182,1.37485,1.45788,1.54335,1.62637,1.7094,1.79243,1.87546,1.96093,2.04396,2.12698,2.21001,2.29304,2.37851,2.46154,2.54457,2.62759,2.71062,2.79609,2.87912,2.96215,3.04518,3.12821,3.21123,3.2967,3.37973,3.46276,3.54579,3.62882,3.71429,3.79731,3.88034,3.96337,4.0464,4.13187,4.2149,4.29792,4.38095,4.46398,4.54945,4.63248,4.71551,4.79853,4.88156,4.96703,5.05006,5.13309,5.21612,5.29915,5.38462,5.46764,5.55067,5.6337,5.71673,5.79976,5.88523,5.96825,6.05128,6.13431,6.21734,6.30281,6.38584,6.46886,6.55189,6.63492,6.72039,6.80342,6.88645,6.96947,7.0525,7.13797,7.221,7.30403,7.38706,7.47009,7.55556,7.63858,7.72161,7.80464,7.88767,7.97314,8.05617,8.13919,8.22222,8.30525,8.39072,8.47375,8.55678,8.6398,8.72283,8.80586,8.89133,8.97436,9.05739,9.14042,9.22344,9.30891,9.39194,9.47497,9.558,9.64103,9.7265,9.80952,9.89255,9.97558,10.05861,10.14408,10.22711,10.31013,10.39316,10.47619,10.56166,10.64469,10.72772,10.81074,10.89377,10.97924,11.06227,11.1453,11.22833,11.31136,11.39683,11.47985,11.56288,11.64591,11.72894,11.81197,11.89744,11.98046,12.06349,12.14652,12.22955,12.31502,12.39805,12.48107,12.5641,12.64713,12.7326,12.81563,12.89866,12.98168,13.06471,13.15018,13.23321,13.31624,13.39927,13.4823,13.56777,13.65079,13.73382,13.81685,13.89988,13.98535,14.06838,14.1514,14.23443,14.31746,14.40049,14.48596,14.56899,14.65201,14.73504,14.81807,14.90354,14.98657,15.0696,15.15263,15.23565,15.32112,15.40415,15.48718,15.57021,15.65324,15.73871,15.82173,15.90476,15.98779,16.07082,16.15629,16.23932,16.32234,16.40537,16.4884,16.57387,16.6569,16.73993,16.82295,16.90598,16.99145,17.07448,17.15751,17.24054,17.32357,17.40659,17.49206,17.57509,17.65812,17.74115,17.82418,17.90965,17.99267,18.0757,18.15873,18.24176,18.32723,18.41026,18.49328,18.57631,18.65934,18.74481,18.82784,18.91087,18.99389,19.07692,19.16239,19.24542,19.32845,19.41148,19.49451,19.57998,19.663,19.74603,19.82906,19.91209,19.99756],"dbfs":[-83.14,-80.28,-82.46,-82.03,-81.78,-83.77,-79.95,-81.79,-79.86,-79.01,-81.17,-80.89,-79.77,-81.2,-82.19,-79.65,-81.64,-79.37,-79.72,-81.69,-81.29,-83.1,-82.27,-81.91,-82.46,-83.26,-82.23,-81.58,-82.03,-80.4,-80.31,-81.3,-80.93,-79.85,-81.52,-80.86,-78.17,-78.9,-82.65,-80.81,-81.88,-78.92,-79.37,-78.17,-79.53,-81.5,-80.54,-81.83,-78.3,-81.56,-80.27,-80.44,-82.11,-80.48,-81.08,-82.44,-81.32,-81.72,-79.06,-80.87,-80.45,-79.28,-80.95,-81.89,-83.36,-82.81,-80.33,-83.8,-77.84,-82.52,-80.91,-79.29,-83.4,-78.84,-81.71,-82.28,-81.01,-79.78,-81.41,-79.38,-80.83,-82.85,-80.13,-80.82,-79.75,-83.13,-80.74,-80.73,-81.7,-81.3,-81.93,-80.48,-82.4,-81.07,-81.1,-81.98,-78.4,-79.49,-81.73,-81.22,-79.86,-82.51,-79.08,-80.08,-81.3,-82.06,-77.4,-80.64,-79.28,-81.76,-81.7,-81.37,-80.47,-79.29,-81.85,-82.29,-79.55,-80.34,-81.34,-80.46,-81.02,-80.94,-80.37,-81.96,-83.11,-82.13,-78.47,-77.77,-80.17,-82.57,-78.13,-80.02,-81.34,-82.27,-80.16,-81.22,-81.21,-79.86,-79.93,-83.64,-80.49,-79.94,-81.63,-80.89,-81.99,-80.09,-79.23,-80.74,-78.61,-80.24,-81.1,-80.55,-80.42,-81.72,-78.11,-82.57,-79.58,-82.44,-83.18,-84.04,-77.16,-83.23,-82.09,-80.37,-81.08,-81.22,-82.89,-80.53,-79.33,-83.46,-80.2,-78.15,-83.49,-82.54,-78.17,-81.52,-82.97,-81.8,-79.95,-83.52,-83.22,-80.44,-82.13,-80.07,-79.8,-81.4,-80.59,-82.49,-80.7,-82.13,-81.15,-80.77,-80.89,-78.8,-83.3,-81.82,-79.75,-79.61,-80.49,-82.47,-80.87,-79.98,-81.76,-81.1,-82.3,-67.15,-81.78,-79.03,-82.45,-81.9,-79.77,-81.72,-80.16,-80.24,-82.39,-79.65,-80.77,-80.49,-84.09,-80.19,-82.11,-79.51,-82.29,-80.39,-80.95,-42.23,-81.5,-81.03,-79.47,-81.65,-31.98,-80.24,-81.5,-80.39,-78.15,-78.49,-81.3,-80.55,-78.27,-78.56,-80.76,-80.65,-80.92,-78.13,-82.58,-82.3,-79.06,-80.55,-80.74,-62.14,-80.93,-81.65,-78.5,-81.21,-11.46,-63.01,-80.07,-82.0,-79.63,-82.45,-81.92,-79.58,-82.33,-82.77,-78.93,-81.91,-80.68,-80.89,-78.06,-82.37,-79.2,-80.51,-80.23,-80.63,-36.07,-77.79,-80.5,-79.26,-82.3,-81.64,-81.35,-80.77,-82.32,-82.92,-80.19,-81.51,-81.25,-79.91,-79.37,-77.53,-80.54,-84.09,-78.49,-81.37,-82.89,-82.09,-81.61,-82.39,-80.5,-80.24,-81.84,-81.45,-80.51,-81.8,-81.92,-80.35,-82.14,-82.16,-80.94,-82.86,-79.44,-81.08,-80.23,-79.94,-81.46,-82.27,-81.37,-79.47,-83.82,-81.21,-83.8,-80.09,-82.53,-81.48,-78.08,-79.82,-81.14,-79.79,-80.25,-79.97,-80.18,-82.79,-80.84,-80.14,-81.42,-80.36,-80.7,-79.39,-79.73,-82.28,-82.5,-80.86,-81.84,-79.54,-81.1,-79.42,-78.2,-81.32,-81.66,-80.22,-83.33,-79.76,-81.53,-81.57,-80.9,-81.44,-82.84,-81.38,-80.67,-80.49,-81.39,-81.09,-78.3,-82.16,-81.06,-80.4,-80.49,-81.1,-78.6,-81.07,-82.02,-82.13,-81.58,-80.0,-79.97,-84.8,-82.38,-80.91,-79.95,-81.06,-81.45,-83.59,-82.3,-78.35,-80.94,-79.46,-81.0,-81.54,-78.99,-78.53,-80.64,-78.06,-82.23,-80.84,-81.38,-78.16,-80.96,-81.46,-81.35,-81.41,-78.32,-82.43,-83.01,-82.26,-79.2,-80.92,-77.4,-79.87,-79.87,-80.81,-81.68,-79.76,-79.71,-79.48,-79.72,-81.62,-81.53,-80.49,-80.45,-81.67,-80.76,-81.8,-82.88,-80.72,-81.43,-81.77,-80.45,-77.86,-81.92,-80.5,-84.13,-80.34,-82.9,-82.83,-79.87,-80.43,-81.55,-79.57,-79.74,-80.01,-80.81,-79.95,-81.52,-80.63,-82.21,-81.78,-80.73,-80.32,-81.45,-79.78,-83.74,-82.34,-81.13,-81.59,-79.54,-79.91,-82.61,-81.61,-80.61,-80.14,-81.27,-81.5,-79.95,-81.4,-81.78,-79.34,-79.55,-81.84,-82.63,-76.4,-80.47,-81.43,-82.57,-81.35,-84.06,-84.34,-80.56,-81.54,-81.66,-81.17]},"phase":{"t_us":[1.9875,5.9875,9.9875,13.9875,17.9875,21.9875,25.9875,29.9875,33.9875,37.9875,41.9875,45.9875,49.9875,53.9875,57.9875,61.9875,65.9875,69.9875,73.9875,77.9875,81.9875,85.9875,89.9875,93.9875,97.9875,101.9875,105.9875,109.9875,113.9875,117.9875,121.9875,125.9875,129.9875,133.9875,137.9875,141.9875,145.9875,149.9875,153.9875,157.9875,161.9875,165.9875,169.9875,173.9875,177.9875,181.9875,185.9875,189.9875,193.9875,197.9875,201.9875,205.9875,209.9875,213.9875,217.9875,221.9875,225.9875,229.9875,233.9875,237.9875,241.9875,245.9875,249.9875,253.9875,257.9875,261.9875,265.9875,269.9875,273.9875,277.9875,281.9875,285.9875,289.9875,293.9875,297.9875,301.9875,305.9875,309.9875,313.9875,317.9875,321.9875,325.9875,329.9875,333.9875,337.9875,341.9875,345.9875,349.9875,353.9875,357.9875,361.9875,365.9875,369.9875,373.9875,377.9875,381.9875,385.9875,389.9875,393.9875,397.9875,401.9875,405.9875],"deg":[0.0,-16.5342,-33.4069,-50.3768,-66.6779,-83.4873,-100.0893,-116.4548,-133.6808,-150.3618,-166.8389,-183.7241,-200.094,-216.7162,-233.7056,-250.068,-267.0113,-283.9554,-300.2261,-316.8334,-333.7855,-350.2139,-367.2194,-383.895,-400.4174,-417.2174,-433.5486,-450.1914,-467.2678,-483.9182,-500.5552,-517.2903,-533.6142,-550.3793,-567.3432,-583.8015,-600.7528,-617.4343,-633.6477,-650.5359,-667.2438,-683.7359,-700.85,-717.4269,-733.8431,-750.8243,-767.1976,-783.8987,-801.0238,-817.4697,-834.0884,-850.7459,-867.1881,-884.0625,-900.9021,-917.4531,-934.4264,-950.7772,-967.1904,-984.1522,-1000.964,-1017.5143,-1034.5393,-1050.8477,-1067.4631,-1084.3331,-1100.7933,-1117.6898,-1134.6194,-1150.9326,-1167.7461,-1184.3916,-1200.7852,-1217.77,-1234.478,-1251.107,-1267.9417,-1284.3825,-1300.7307,-1317.7931,-1334.4062,-1351.2508,-1368.1625,-1384.3665,-1401.0903,-1417.9235,-1434.2546,-1451.3613,-1468.1504,-1484.6082,-1501.4571,-1517.8464,-1534.3602,-1551.5774,-1568.1358,-1584.7173,-1601.5389,-1617.8576,-1634.6245,-1651.615,-1667.981,-1684.7861],"fit_deg":[-0.0617,-16.7421,-33.4224,-50.1027,-66.7831,-83.4634,-100.1437,-116.824,-133.5044,-150.1847,-166.865,-183.5454,-200.2257,-216.906,-233.5863,-250.2667,-266.947,-283.6273,-300.3076,-316.988,-333.6683,-350.3486,-367.029,-383.7093,-400.3896,-417.0699,-433.7503,-450.4306,-467.1109,-483.7913,-500.4716,-517.1519,-533.8322,-550.5126,-567.1929,-583.8732,-600.5535,-617.2339,-633.9142,-650.5945,-667.2749,-683.9552,-700.6355,-717.3158,-733.9962,-750.6765,-767.3568,-784.0371,-800.7175,-817.3978,-834.0781,-850.7585,-867.4388,-884.1191,-900.7994,-917.4798,-934.1601,-950.8404,-967.5208,-984.2011,-1000.8814,-1017.5617,-1034.2421,-1050.9224,-1067.6027,-1084.283,-1100.9634,-1117.6437,-1134.324,-1151.0044,-1167.6847,-1184.365,-1201.0453,-1217.7257,-1234.406,-1251.0863,-1267.7667,-1284.447,-1301.1273,-1317.8076,-1334.488,-1351.1683,-1367.8486,-1384.5289,-1401.2093,-1417.8896,-1434.5699,-1451.2503,-1467.9306,-1484.6109,-1501.2912,-1517.9716,-1534.6519,-1551.3322,-1568.0126,-1584.6929,-1601.3732,-1618.0535,-1634.7339,-1651.4142,-1668.0945,-1684.7748]}}]}
 <!-- C3_SESSION -->
 </script>
 <script>
-const $ = (id) => document.getElementById(id);
-function readEmbedded() {
-  const raw = $("c3-session").textContent.split("<!-- C3_SESSION -->");
-  const blob = (raw.length > 2 ? raw[1] : raw[0]).trim();
-  return JSON.parse(blob || "{}");
+// Complex samples are pairs [I,Q]. Angles are measured from broadside.
+const pi=Math.PI, rad=pi/180, sin=Math.sin, cos=Math.cos, hypot=Math.hypot
+const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
+const ph=(x,a=1)=>[a*cos(x),a*sin(x)],add=([a,b],[c,d])=>[a+c,b+d],mul=([a,b],[c,d])=>[a*c-b*d,a*d+b*c]
+const amp=z=>hypot(...z),arg=z=>Math.atan2(z[1],z[0])/rad,db=x=>20*Math.log10(Math.max(1e-8,x))
+function dot(x,y){let s=0,t=0;for(let i=0;i<x.length;i++){s+=x[i][0]*y[i][0]+x[i][1]*y[i][1];t+=x[i][0]*y[i][1]-x[i][1]*y[i][0]}return [s,t]}
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b))
+const peak=a=>a.indexOf(Math.max(...a))
+const norm=a=>{const m=Math.max(...a);return a.map(x=>x-m)}
+function coords(c){
+ const [w,h]=c.layout.split('x').map(Number)
+ return seq(w*h,i=>[(i%w-(w-1)/2)*c.spacing,(Math.floor(i/w)-(h-1)/2)*c.spacing])
 }
-let session = readEmbedded();
-let selected = 0;
-
-function line(ctx, xs, ys, color, width) {
-  if (!xs.length) return;
-  ctx.beginPath();
-  xs.forEach((x, i) => i ? ctx.lineTo(x, ys[i]) : ctx.moveTo(x, ys[i]));
-  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+function steering(xy,angle,elevation=0){
+ const u=sin(angle*rad)*cos(elevation*rad),v=sin(elevation*rad)
+ return xy.map(([x,y])=>ph(2*pi*(x*u+y*v)))
 }
-function frame(canvas) {
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = Math.max(1, w * dpr); canvas.height = Math.max(1, h * dpr);
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  return {ctx, w, h};
+function model(c,t){
+ const xy=coords(c),A=steering(xy,c.a,c.el),B=steering(xy,c.b,-c.el)
+ let seed=(Math.floor(t*8)+1)*4247
+ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ return xy.map((_,j)=>seq(64,k=>{
+  const offset=(k-32)*c.bw/64*.001
+  let z=mul(A[j],ph(2*pi*(t*.32-offset*c.da)))
+  if(c.sources===2)z=add(z,mul(B[j],ph(-2*pi*(t*.47+offset*c.db),.75)))
+  return add(z,ph(rand()*2*pi,Math.sqrt(-Math.log(1-rand()))*10**(-c.snr/20)))
+ }))
 }
-function plot(canvas, series, xLabel) {
-  const {ctx, w, h} = frame(canvas);
-  const pad = {l: 42, r: 10, t: 12, b: 26};
-  const allY = series.flatMap(s => s.y);
-  if (!allY.length) return;
-  let y0 = Math.min(...allY), y1 = Math.max(...allY);
-  if (y0 === y1) { y0 -= 1; y1 += 1; }
-  const xVals = series[0].x;
-  const x0 = Math.min(...xVals), x1 = Math.max(...xVals);
-  const X = (x) => pad.l + (x - x0) / (x1 - x0 || 1) * (w - pad.l - pad.r);
-  const Y = (y) => pad.t + (1 - (y - y0) / (y1 - y0)) * (h - pad.t - pad.b);
-  ctx.strokeStyle = "#31402c"; ctx.strokeRect(pad.l, pad.t, w - pad.l - pad.r, h - pad.t - pad.b);
-  ctx.fillStyle = "#9aab90"; ctx.font = "11px ui-sans-serif, system-ui";
-  ctx.fillText(y1.toFixed(1), 4, pad.t + 10);
-  ctx.fillText(y0.toFixed(1), 4, h - pad.b);
-  ctx.fillText(xLabel, pad.l, h - 6);
-  series.forEach(s => line(ctx, s.x.map(X), s.y.map(Y), s.color, s.width || 1.4));
+function subspace(H,count){
+ const n=H.length
+ const R=H.map((a,i)=>H.map((b,j)=>dot(b,a)))
+ const Q=[]
+ for(let k=0;k<count;k++){
+  let v=seq(n,i=>ph((i+1)*(k+1)*1.356))
+  for(let it=0;it<10;it++){
+   let w=R.map(row=>{let s=0,t=0;for(let j=0;j<n;j++){const [x,y]=row[j],[a,b]=v[j];s+=x*a-y*b;t+=x*b+y*a}return [s,t]})
+   for(const q of Q){
+    const d=dot(q,w)
+    w=w.map(([a,b],i)=>{const [x,y]=mul(q[i],d);return [a-x,b-y]})
+   }
+   const scale=Math.sqrt(dot(w,w)[0])
+   if(scale<1e-10)return Q
+   v=w.map(([a,b])=>[a/scale,b/scale])
+  }
+  Q.push(v)
+ }
+ return Q
 }
-function drawConstellation(node) {
-  const canvas = $("constellation");
-  const {ctx, w, h} = frame(canvas);
-  const pts = node.constellation || [];
-  const lim = Math.max(80, ...pts.flat().map(Math.abs), 200);
-  const X = (v) => w / 2 + v / lim * (w * 0.42);
-  const Y = (v) => h / 2 - v / lim * (h * 0.42);
-  ctx.strokeStyle = "#31402c";
-  ctx.beginPath(); ctx.moveTo(w/2, 16); ctx.lineTo(w/2, h-16); ctx.moveTo(16, h/2); ctx.lineTo(w-16, h/2); ctx.stroke();
-  ctx.fillStyle = "#d7e26a";
-  pts.forEach(([i, q]) => { ctx.fillRect(X(i), Y(q), 2.2, 2.2); });
-  ctx.fillStyle = "#9aab90"; ctx.font = "11px ui-sans-serif, system-ui";
-  ctx.fillText("I / Q counts", 12, 16);
+function spectrum(H,c){
+ const xy=coords(c),Q=subspace(H,c.sources)
+ return norm(seq(361,i=>{
+  const a=steering(xy,i/2-90)
+  const p=Q.reduce((s,v)=>s+amp(dot(v,a))**2,0)
+  return -10*Math.log10(Math.max(1e-8,H.length-p))
+ }))
 }
-function render() {
-  const nodes = session.nodes || [];
-  const acc = session.acceptance || {pass: false, gates: []};
-  $("source").textContent = (session.simulated ? "Simulated demo · " : "Hardware capture · ") + (session.source || "no session loaded");
-  $("verdict").className = acc.pass ? "pass" : "fail";
-  $("verdict").textContent = acc.pass ? "Session passes bring-up gates" : "Session fails bring-up gates";
-  $("gates").innerHTML = (acc.gates || []).map(g =>
-    `<li><span>${g.scope} · ${g.name}</span><span class="${g.pass ? "pass" : "fail"}">${g.pass ? "pass" : "fail"}</span></li>`
-  ).join("");
-  $("pairs").innerHTML = (session.pairwise || []).map(p =>
-    `<tr><td>${p.pair}</td><td>${p.delta_clock_ppm.toFixed(4)} ppm</td></tr>`
-  ).join("") || "<tr><td>Fewer than two fitted nodes</td><td></td></tr>";
-  const tx = session.txrx;
-  $("txrx").textContent = tx
-    ? `Planted ${tx.planted_jump_deg}°. Measured ${Number(tx.delta_phase_deg).toFixed(3)}° (${Number(tx.equiv_time_ps).toFixed(3)} ps). Error ${tx.phase_error_deg}°. Drift ${Number(tx.freq_drift_hz).toFixed(2)} Hz.`
-    : "No observer burst in this session.";
-  $("nodes").innerHTML = nodes.map((n, i) =>
-    `<button type="button" aria-pressed="${i === selected}" data-i="${i}">${n.label}</button>`
-  ).join("");
-  $("nodes").querySelectorAll("button").forEach(b => b.onclick = () => { selected = +b.dataset.i; render(); });
-  const node = nodes[selected];
-  if (!node) return;
-  const cards = [
-    ["Clock", node.clock_ppm == null ? "—" : node.clock_ppm.toFixed(4) + " ppm"],
-    ["SNR", node.snr_db == null ? "—" : node.snr_db.toFixed(1) + " dB"],
-    ["Image rejection", node.irr_db == null ? "—" : node.irr_db.toFixed(1) + " dB"],
-    ["Phase RMS", node.phase_rms_deg == null ? "—" : node.phase_rms_deg.toFixed(3) + "°"],
-  ];
-  $("metrics").innerHTML = cards.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
-  const spec = node.spectrum || {f_mhz: [], dbfs: []};
-  plot($("spectrum"), [{x: spec.f_mhz, y: spec.dbfs, color: "#d7e26a"}], "baseband MHz · dBFS");
-  const ph = node.phase || {t_us: [], deg: [], fit_deg: []};
-  plot($("phase"), [
-    {x: ph.t_us, y: ph.deg, color: "#9ec0ea", width: 1},
-    {x: ph.t_us, y: ph.fit_deg, color: "#e07a62", width: 1.6},
-  ], "µs · unwrapped phase deg");
-  drawConstellation(node);
+function maxima(s,n){
+ const ids=s.map((_,i)=>i).filter(i=>s[i]>(s[i-1]??-Infinity)&&s[i]>=(s[i+1]??-Infinity)).sort((i,j)=>s[j]-s[i])
+ const chosen=[]
+ for(const i of ids)if(chosen.length<n&&chosen.every(k=>Math.abs(k-i)>8))chosen.push(i)
+ return chosen.sort((a,b)=>a-b).map(i=>i/2-90)
 }
-$("file").addEventListener("change", async (ev) => {
-  const file = ev.target.files[0];
-  if (!file) return;
-  session = JSON.parse(await file.text());
-  selected = 0;
-  render();
-});
-addEventListener("resize", render);
-render();
+// Oversampled inverse transform. A zero-padded grid does not increase resolution.
+function delays(H,c){
+ return H.map(row=>seq(81,i=>{
+  const z=dot(seq(row.length,k=>ph(-2*pi*(k-row.length/2)*c.bw/row.length*i*.005)),row)
+  return z.map(x=>x/row.length)
+ }))
+}
+function scan(D,c){
+ const xy=coords(c)
+ return seq(121,i=>{
+  const a=steering(xy,i*1.5-90)
+  return seq(D[0].length,k=>amp(dot(a,D.map(row=>row[k])))/D.length)
+ })
+}
+function beam(c,angle){
+ const xy=coords(c),w=steering(xy,angle)
+ return seq(361,i=>db(amp(dot(w,steering(xy,i/2-90)))/xy.length))
+}
+// Delay-and-sum power for comparison with the MUSIC pseudospectrum.
+function conventional(H,c){
+ const xy=coords(c)
+ const R=H.map(a=>H.map(b=>dot(b,a)))
+ return norm(seq(361,i=>{
+  const a=steering(xy,i/2-90)
+  let p=0
+  for(let j=0;j<a.length;j++){
+   for(let k=0;k<a.length;k++){
+    const [re,im]=R[j][k]
+    p+=a[j][0]*(re*a[k][0]-im*a[k][1])+a[j][1]*(re*a[k][1]+im*a[k][0])
+   }
+  }
+  return 10*Math.log10(Math.max(1e-12,p))
+ }))
+}
+// Radix-2 complex DFT. Positive exponent for delay, negative for Doppler.
+function fft64(x,sign){
+ const a=new Float64Array(64),b=new Float64Array(64)
+ for(let i=0,k=0;i<64;i++){
+  a[k]=x[i][0];b[k]=x[i][1]
+  let m=32;while(m&&(k&m)){k^=m;m>>=1}k|=m
+ }
+ for(let step=2;step<=64;step*=2){
+  for(let k=0;k<step/2;k++){
+   const re=cos(2*pi*k/step),im=sign*sin(2*pi*k/step)
+   for(let j=k;j<64;j+=step){
+    const l=j+step/2,u=a[l]*re-b[l]*im,v=b[l]*re+a[l]*im
+    a[l]=a[j]-u;b[l]=b[j]-v;a[j]+=u;b[j]+=v
+   }
+  }
+ }
+ return seq(64,i=>[a[i],b[i]])
+}
+function simulateCube(c,t){
+ const dr=299.792458/(2*c.bw),dv=299.792458/c.mhz/(128*.002)
+ const targets=[[c.range+sin(t*.24)*1.5,c.speed,c.a,1],[c.r2,c.v2,c.b,.72]]
+ const factors=targets.map(([r,v,a,g])=>({
+  fast:seq(64,k=>ph(-2*pi*k*r/(64*dr),g)),
+  slow:seq(64,p=>ph(2*pi*p*v/(64*dv))),
+  virtual:seq(8,j=>ph(pi*j*sin(a*rad)))
+ }))
+ return seq(64,p=>seq(8,j=>{
+  const [a,b]=factors.map(x=>mul(x.slow[p],x.virtual[j]))
+  return seq(64,k=>add(mul(a,factors[0].fast[k]),mul(b,factors[1].fast[k])))
+ }))
+}
+function radar(c,t,recording){
+ const dr=299.792458/(2*c.bw),dv=299.792458/c.mhz/(128*.002)
+ const X=recording||simulateCube(c,t)
+ const xy=coords({layout:'8x1',spacing:.5})
+ const fast=X.map(p=>p.map(row=>fft64(row,1)))
+ const D=seq(Math.min(64,Math.ceil(80/dr)+1),r=>seq(8,j=>fft64(fast.map(p=>p[j][r]),-1)))
+ const look=steering(xy,c.look)
+ const map=D.map(row=>seq(64,d=>{
+  const v=row.map(j=>j[(d+32)%64])
+  return c.filter?amp(dot(look,v))/8:Math.sqrt(dot(v,v)[0]/8)
+ }))
+ const ranked=[]
+ for(let i=0;i<D.length;i++)for(let j=0;j<64;j++)ranked.push([i,j,map[i][j]])
+ ranked.sort((a,b)=>b[2]-a[2])
+ const detections=[]
+ for(const [i,j,strength] of ranked){
+  if(strength<1e-8||strength<ranked[0][2]*.16||detections.length===2)break
+  if(detections.some(d=>Math.abs(d[0]-i)<=2&&Math.abs(d[1]-j)<=2))continue
+  const v=D[i].map(row=>row[(j+32)%64])
+  const s=seq(181,k=>amp(dot(steering(xy,k-90),v)))
+  detections.push([i,j,peak(s)-90,strength])
+ }
+ return {map,dr,dv,targets:detections.map(([i,j,a,p])=>[i*dr,(j-32)*dv,a,p])}
+}
 </script>
-</body>
-</html>
+<script>
+const red='#ff572e',blue='#97caff',white='#f3f2ec',gray='#aaa9a4',grid='#363636',palette=[red,blue,'#f5cb70','#86dbad','#c29af4','#ed9cb7','#f7f5eb','#88d6db']
+const deg=v=>v==null?'—':(v>0?'+':'')+String(Math.round(v*10)/10).replace('-','−')+'°'
+function frame(canvas){
+ const d=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth,h=canvas.clientHeight
+ if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
+ const g=canvas.getContext('2d')
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
+ function path(pts,col,width=1,fill=null){
+  g.beginPath();for(let i=0;i<pts.length;i++){if(!i)g.moveTo(...pts[i]);else g.lineTo(...pts[i])}
+  if(fill){g.fillStyle=fill;g.fill()}if(col){g.strokeStyle=col;g.lineWidth=width;g.stroke()}
+ }
+ function text(s,x,y,col=gray,align='center',size=11,font='Menlo,monospace'){
+  g.font=size+'px '+font;g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)
+ }
+ function dot(x,y,r,col){g.beginPath();g.arc(x,y,r,0,pi*2);g.fillStyle=col;g.fill()}
+ return {w,h,g,path,text,dot}
+}
+function polar(F,curves,peaks,floor,history,envelope=null,n=8){
+ const {w,h,g,path,text,dot}=F
+ const x=w/2,y=h-27,R=Math.min(w*.5-34,h-68),sm=w<500
+ const at=(a,r)=>[x+r*sin(a*rad),y-r*cos(a*rad)]
+ const pos=(i,v)=>at(i*.5-90,R*(.085+.915*clamp(1+v/floor)))
+ const arc=r=>{g.beginPath();g.arc(x,y,r,pi,2*pi);g.stroke()}
+ const bg=g.createRadialGradient(x,y,0,x,y,R);bg.addColorStop(0,'#2c201a');bg.addColorStop(1,'#141414')
+ g.fillStyle=bg;g.beginPath();g.arc(x,y,R,pi,2*pi);g.fill()
+ for(let j=1;j<=10;j++){g.strokeStyle=j%2?'#292929':'#414141';g.lineWidth=.85;arc(R*(.085+.0915*j))}
+ for(let a=-90;a<=90;a++){
+  if(a%15===0){
+   path([[x,y],at(a,R)],a===0?'#666':'#3b3b3b')
+   if(!sm||a%30===0)text(deg(a),...at(a,R+23),a===0?white:gray,'center',sm?9:11)
+  }
+  path([at(a,R+2),at(a,R+(a%5?5:10))],a%5?'#484848':'#aaa')
+ }
+ g.strokeStyle='#888';arc(R)
+ for(let j=1;j<=4;j++)text('−'+Math.round(floor*j/5),x+6,y-R*(1-.183*j),'#898989','left',sm?8:10)
+ if(envelope){
+  const edge=envelope.map((v,i)=>at(i/2-90,R*(.085+.86*clamp(1+v/15))))
+  const wash=g.createLinearGradient(x,y,x,y-R)
+  wash.addColorStop(0,'#ff401006');wash.addColorStop(.65,'#ef4e1744');wash.addColorStop(1,'#ff732692')
+  path([...edge,[x,y]],null,1,wash)
+  for(let j=1;j<=32;j++){
+   const scale=j/32
+   path(edge.map(([X,Y])=>[x+(X-x)*scale,y+(Y-y)*scale]),j===32?'#e78253':'rgba(255,97,37,'+(.065+scale*.46)+')',j===32?1.2:.88)
+  }
+ }
+ for(let k=0;k<curves.length;k++){
+  const color=k?blue:red,s=curves[k],pts=s.map((v,i)=>pos(i,v))
+  const fade=g.createLinearGradient(x,y,x,y-R)
+  fade.addColorStop(0,color+'0b');fade.addColorStop(.55,color+'55');fade.addColorStop(1,color+'ec')
+  path([...pts,[x,y]],null,1,fade)
+  g.save();g.clip()
+  for(let a=-90;a<90;a+=.75)path([[x,y],at(a,R)],color+'60',.65)
+  for(let j=1;j<=64;j++){g.strokeStyle=color+'44';g.lineWidth=.7;arc(j*R/64)}
+  g.restore()
+  if(history)history.forEach((prev,j)=>path(prev.map((v,i)=>pos(i,v)),color+Math.round(16+76*j/history.length).toString(16),.75))
+  g.shadowColor=color;g.shadowBlur=8;path(pts,color,2);g.shadowBlur=0
+ }
+ const placed=[]
+ peaks.forEach((a,i)=>{
+  const v=curves[Math.min(i,curves.length-1)][Math.round((a+90)*2)]
+  const pt=pos(Math.round((a+90)*2),v),end=at(a,R+9)
+  g.setLineDash([3,5]);path([[x,y],end],'#f4e3d59c');g.setLineDash([])
+  dot(...pt,5,'#111');dot(...pt,3.2,white)
+  let X=clamp(pt[0]+(a<0?-42:42),31,w-31),Y=clamp(pt[1]-19,14,y-20)
+  if(placed.some(([u,v])=>Math.abs(X-u)<64&&Math.abs(Y-v)<28))Y+=31
+  placed.push([X,Y]);path([pt,[X,Y]],white)
+  g.fillStyle=white;g.fillRect(X-29,Y-11,58,22);text(deg(a),X,Y+1,'#111','center',12)
+ })
+ g.fillStyle='#111';g.fillRect(x-48,y-5,96,12)
+ for(let j=0;j<n;j++){g.fillStyle=red;g.fillRect(x-40+80*j/n,y-2,52/n,6)}
+ return (u,v)=>{const a=clamp(Math.round(Math.atan2(u-x,y-v)/rad*2)/2,-90,90);return deg(a)+'   '+curves.map(s=>s[Math.round((a+90)*2)].toFixed(1)+' dB').join(' / ')}
+}
+function lines(F,series,lo,hi,x0,x1,unit='',fill=false){
+ const {w,h,g,path,text}=F,L=49,T=14,W=w-76,H=h-50
+ for(let j=0;j<=4;j++){
+  const y=T+H*j/4;path([[L,y],[L+W,y]],grid)
+  text(+(hi-(hi-lo)*j/4).toFixed(2)+unit,L-8,y,gray,'right',10)
+ }
+ const ticks=w<450?4:8
+ for(let j=0;j<=ticks;j++){
+  const x=L+W*j/ticks;path([[x,T],[x,T+H]],'#2a2a2a')
+  text(+(x0+(x1-x0)*j/ticks).toFixed(2),x,h-17,gray,'center',10)
+ }
+ series.forEach((s,j)=>{
+  const pts=s.map((v,i)=>[L+W*i/Math.max(1,s.length-1),T+H*clamp((hi-v)/(hi-lo))])
+  if(fill&&j===0){const bg=g.createLinearGradient(0,T,0,T+H);bg.addColorStop(0,red+'85');bg.addColorStop(1,red+'05');path([[L,T+H],...pts,[L+W,T+H]],null,1,bg)}
+  path(pts,palette[j%8],1.6);if(pts.length===1)F.dot(...pts[0],3,palette[j%8])
+ })
+ return (x,y)=>{const r=clamp((x-L)/W);return (x0+r*(x1-x0)).toFixed(2)+'  /  '+series.slice(0,4).map(s=>s[Math.round(r*(s.length-1))]?.toFixed(2)+unit).join(' · ')}
+}
+const colors=seq(256,i=>{
+ const ramp=[[14,14,15],[38,28,44],[105,32,50],[202,51,32],[255,95,34],[255,191,93],[255,252,205]]
+ const t=i/255*5.999,n=Math.floor(t);return ramp[n].map((v,j)=>Math.round(v+(ramp[n+1][j]-v)*(t-n)))
+})
+function heat(F,data,x0,x1,y0,y1,span,video=null){
+ const {w,h,g,path,text}=F,n=data.length,m=data[0].length
+ const L=44,T=12,W=w-71,H=h-48
+ const temp=document.createElement('canvas');temp.width=n;temp.height=m
+ const c=temp.getContext('2d'),im=c.createImageData(n,m)
+ let mx=1e-12
+ data.forEach(s=>mx=Math.max(mx,...s))
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+  const v=clamp(1+db(data[i][j]/mx)/span)
+  im.data.set([...colors[Math.round(v*255)],video?Math.round(v*v*245):255],4*((m-1-j)*n+i))
+ }
+ c.putImageData(im,0,0)
+ if(video&&video.readyState>1)g.drawImage(video,L,T,W,H)
+ g.drawImage(temp,L,T,W,H)
+ for(let i=0;i<=4;i++){
+  const x=L+i*W/4,y=T+H-i*H/4
+  path([[x,T],[x,T+H]],'#eeeeee26');path([[L,y],[L+W,y]],'#eeeeee26')
+  text(+(x0+i*(x1-x0)/4).toFixed(2),x,h-16);text(+(y0+i*(y1-y0)/4).toFixed(2),L-6,y,gray,'right',10)
+ }
+ return (x,y)=>{
+  const u=clamp((x-L)/W),v=clamp(1-(y-T)/H)
+  return [x0+u*(x1-x0),y0+v*(y1-y0),db(data[Math.round(u*(n-1))][Math.round(v*(m-1))]/mx)].map(x=>x.toFixed(1)).join(' / ')+' dB'
+ }
+}
+function phases(F,H,k){
+ const {w,h,g,path,dot,text}=F,cols=Math.min(w<470?3:4,H.length),rows=Math.ceil(H.length/cols)
+ H.forEach((s,i)=>{
+  const x=(i%cols+.5)*w/cols,y=(Math.floor(i/cols)+.44)*h/rows,r=Math.min(w/cols,h/rows)*.31
+  const p=arg(s[k]),pt=[x+r*.88*cos(p*rad),y-r*.88*sin(p*rad)]
+  for(let j=0;j<60;j++){const a=j*pi/30;path([[x+cos(a)*r,y+sin(a)*r],[x+cos(a)*r*(j%5?.96:.88),y+sin(a)*r*(j%5?.96:.88)]],j%5?'#555':'#ddd')}
+  path([[x,y],pt],red,2);dot(x,y,3,red);dot(...pt,4,white)
+  text('RX '+(i+1)+'   '+deg(Math.round(p)),x,y+r+16,white,'center',r<38?9:11)
+ })
+}
+</script>
+<script>
+// The same windowing and signed word convention as the Python C3 analyzer.
+function analyzeRaw(buffer,m){
+ const raw=new DataView(buffer),n=buffer.byteLength/4,N=m.fft
+ if(!Number.isInteger(n)||n<N||n>16380)throw Error('Use a canonical little-endian C3 .raw burst of '+N+'–16,380 words.')
+ const x=[],y=[],iq=[];let clipped=0,square=0
+ for(let j=0;j<n;j++){
+  const z=raw.getUint32(4*j,true)
+  const a=((z&1023)^512)-512,b=512-(((z>>>10)&1023)^512)
+  x.push(a);y.push(b);square+=a*a+b*b
+  if(Math.abs(a)>=511||Math.abs(b)>=511)clipped++
+  if(j%Math.max(1,Math.floor(n/750))===0)iq.push([a,b])
+ }
+ const X=mean(x),Y=mean(y),window=seq(N,i=>.5-.5*cos(2*pi*i/(N-1))),gain=512*N*mean(window)
+ const a=new Float64Array(N),b=new Float64Array(N),total=new Float64Array(N),rows=[]
+ let count=0
+ for(let start=0;start+N<=n;start+=N/2){
+  for(let i=0,k=0;i<N;i++){
+   a[k]=window[i]*(x[start+i]-X);b[k]=window[i]*(y[start+i]-Y)
+   let mask=N>>1;while(mask&&(k&mask)){k^=mask;mask>>=1}k|=mask
+  }
+  for(let step=2;step<=N;step*=2){
+   for(let j=0;j<N;j+=step)for(let k=0;k<step/2;k++){
+    const u=j+k,v=u+step/2,p=-2*pi*k/step
+    const re=a[v]*cos(p)-b[v]*sin(p),im=b[v]*cos(p)+a[v]*sin(p)
+    a[v]=a[u]-re;b[v]=b[u]-im;a[u]+=re;b[u]+=im
+   }
+  }
+  for(let i=0;i<N;i++)total[(i+N/2)%N]+=a[i]**2+b[i]**2
+  count++
+  if(count===m.averages||start+N*1.5>n){
+   rows.push(...total.map(v=>Math.floor(255*clamp(1+db(Math.sqrt(v/count)/gain)/100))))
+   count=0;total.fill(0)
+  }
+ }
+ return {rows:rows.length/N,bins:N,values:rows,captures:1,span_s:n/(m.rate_msps*1e6),f_mhz:[-m.rate_msps/2,m.rate_msps/2],latest:{rate:m.rate_msps,clipped,rms:Math.sqrt(square/n).toFixed(1),iq}}
+}
+function waterfall(w,floor,span,hold){
+ const canvas=$('water'),{w:W,h:H,g,text}=frame(canvas),L=12,T=10
+ if(!w?.rows){text('Waiting for a burst',W/2,H/2);return}
+ const N=w.bins,R=w.rows,vals=w.values||Uint8Array.from(atob(w.rows_b64),s=>s.charCodeAt(0))
+ const t=document.createElement('canvas');t.width=N;t.height=R
+ const ctx=t.getContext('2d'),im=ctx.createImageData(N,R),top=new Float64Array(N).fill(-100)
+ const lut=seq(256,i=>[...colors[Math.round(clamp((i*100/255-100-floor)/span)*255)],255])
+ for(let i=0;i<vals.length;i++){
+  im.data.set(lut[vals[i]],i*4);top[i%N]=Math.max(top[i%N],vals[i]*100/255-100)
+ }
+ ctx.putImageData(im,0,0)
+ g.imageSmoothingEnabled=false;g.drawImage(t,L,T,W-L*2,H-42)
+ const [x0,x1]=w.f_mhz
+ for(let i=0;i<=4;i++)text((x0+(x1-x0)*i/4).toFixed(1),L+(W-L*2)*i/4,H-16,gray,i===0?'left':i===4?'right':'center',10)
+ const s=seq(N,i=>vals[(R-1)*N+i]*100/255-100),p=peak(s)
+ $('peak').textContent=(x0+(x1-x0)*p/N).toFixed(3)+' MHz  /  '+s[p].toFixed(1)+' dBFS'
+ $('colorbar').textContent=floor+' … '+(floor+span)+' dBFS'
+ canvas.onpointermove=e=>{
+  const i=clamp(Math.floor((e.offsetX-L)*N/(W-2*L)),0,N-1)
+  const r=clamp(Math.floor((e.offsetY-T)*R/(H-42)),0,R-1)
+  $('cursor').textContent='Row '+(r+1)+' · '+(x0+(x1-x0)*i/N).toFixed(3)+' MHz · '+(vals[r*N+i]*100/255-100).toFixed(1)+' dBFS'
+ }
+ canvas.onpointerleave=()=>{$('cursor').textContent='Newest row at bottom'}
+ lines(frame($('spec')),hold?[s,Array.from(top)]:[s],floor,floor+span,x0,x1-(x1-x0)/N,'',true)
+ if(w.latest)constellation($('iq'),w.latest.iq)
+}
+async function receiver(){
+ let m={mode:'watch',repeat:0,rate_msps:40,averages:8,interval_s:1,fft:256,wire:'CAP',gain:-1,center_mhz:0,port:'',run:false},hw={ports:[]}
+ if(online){
+  try{[m,hw]=await Promise.all([request('measure'),request('hardware')])}
+  catch(e){toast(e.message);return}
+ }
+ if(page!=='rx')return
+ const target=$('content')
+ target.innerHTML=`<div class="spread"><h3 id="state">Raw IQ</h3><span class="mono" id="count"></span></div><p id="status" class="quiet"></p>
+ <div id="measure" class="form">
+ ${select('mode','Waterfall',[['watch','Scrolling'],['burst','Latest burst']],m.mode)}
+ ${select('rate_msps','Rate · MS/s',[16,40,80],m.rate_msps)}
+ ${select('averages','FFT averaging',[1,8,32],m.averages)}
+ ${select('fft','Host FFT bins',[256,512,1024,2048],m.fft)}
+ ${select('repeat','Repeat captures',[[0,'Until stopped'],5,10,20,40],m.repeat===1?0:m.repeat,!online)}
+ ${select('interval_s','Interval',[[0,'USB only'],[1,'1 s'],[5,'5 s'],[30,'30 s']],m.interval_s,!online)}
+ </div>
+ <div class="actions" id="captureButtons">
+ ${online?btn('once','Single burst','rx','solid')+btn('run','Start repeat','play'):''}
+ ${btn('loadRaw','Open raw IQ','folder')}<input hidden type="file" id="rawFile" accept=".raw">
+ <button id="backRx" hidden>Return to receiver</button><a id="raw" hidden download href="/api/latest.raw">Download raw IQ ↓</a></div>
+ <p id="limits" class="quiet"></p>
+ <details ${online?'':'hidden'}><summary>Receiver settings</summary><div id="extra" class="form">
+ ${select('port','Serial receiver',[['','First USB modem'],...hw.ports],m.port)}
+ ${select('center_mhz','Center frequency',[[0,'Leave unchanged'],...seq(13,i=>[2412+i*5,(2412+i*5)+' MHz'])],m.center_mhz)}
+ ${select('gain','Gain index',[[-1,'Leave unchanged'],...seq(80,i=>i)],m.gain)}
+ ${select('wire','Burst format',[['CAP','Raw words'],['CAP20','Packed 10-bit'],['CAP16','Signed 8-bit']],m.wire)}</div></details>
+ <div class="spread wfTitle"><h3>Waterfall</h3><div class="actions">${btn('pauseRx','Pause display','pause')}${btn('clearRx','Clear view','reset')}</div></div>
+ <div class="spread foot"><span class="mono" id="cursor">Newest row at bottom</span><span class="mono" id="colorbar"></span></div><canvas id="water"></canvas>
+ <div class="spread foot"><span id="age"></span><span id="peak" class="mono"></span></div>
+ <div class="form" id="display">${select('floor','Floor · dBFS',[-100,-90,-80,-70,-60],-100)}${select('range','Range · dB',[20,40,60,80,100],100)}${select('hold','Spectrum',['Latest','Peak hold'])}${btn('auto','Auto scale','reset')}</div>
+ ${charts()}<div id="rxmetrics"></div><details ${online?'':'hidden'}><summary>Build log</summary><pre id="log"></pre></details>`
+ let busy=false,frozen=false,last=null,local=null,cleared=0,writing=false
+ const ctl=name=>target.querySelector('[name="'+name+'"]')
+ const settings=()=>Object.fromEntries([...target.querySelectorAll('#measure select,#extra select')].map(e=>[e.name,['port','mode','wire'].includes(e.name)?e.value:+e.value]))
+ function limits(){
+  $('limits').textContent=(16.38/+ctl('rate_msps').value).toFixed(3)+' ms per 16,380-sample buffer. USB transfers leave gaps between captures. '+(online?'Use ESP-SDR receive firmware.':'Start live_dashboard.py to capture over USB.')
+ }
+ function redraw(w){
+  $('backRx').hidden=!online||!local
+  last=w
+  const z=w?.latest
+  $('count').textContent=(w?.captures||0)+(w?.captures===1?' burst':' bursts')
+  $('age').textContent=(w?.rows||0)+(w?.rows===1?' row · ':' rows · ')+((w?.span_s||0)*1000).toFixed(2)+' ms · Offset MHz'
+  $('raw').hidden=!online||!z||!!local
+  $('peak').textContent='';$('colorbar').textContent=''
+  if(!w?.rows){frame($('iq'));frame($('spec'))}
+  waterfall(w,+ctl('floor').value,+ctl('range').value,ctl('hold').value==='Peak hold')
+  $('rxmetrics').innerHTML=z?table(['Rate','RMS counts','Clipping','Source'],[[z.rate+' MS/s',z.rms,z.clipped,local?'Local file':new Date(z.stamp*1000).toLocaleString()]]):''
+ }
+ function state(){
+  if(!online)return
+  $('run').innerHTML=icon(m.run?'pause':'play')+(m.run?'Stop capture':'Start repeat')
+  $('run').title=$('run').ariaLabel=m.run?'Stop capture':'Start repeat'
+  $('once').disabled=m.run||writing
+  $('loadRaw').disabled=m.run||writing
+  target.querySelectorAll('#measure select,#extra select').forEach(el=>el.disabled=m.run||writing)
+ }
+ async function tick(){
+  if(page!=='rx'||busy||writing||!online||$('content')!==target)return
+  busy=true
+  try{
+   const [s,w,actual]=await Promise.all(['status','waterfall','measure'].map(k=>request(k)))
+   if($('content')!==target||writing)return
+   m=actual;state()
+   if(local&&!m.run)return
+   if(m.run)local=null
+   $('state').textContent=(s.state||'Waiting')+' · '+(s.port||'C3')
+   $('status').textContent=s.detail||'';$('log').textContent=s.log||'No build log yet.'
+   if(!frozen){
+    if(w.last_ns&&cleared){
+     const idx=w.row_ns.findIndex(x=>x>cleared)
+     if(idx===-1)return
+     w.rows-=idx;w.rows_b64=btoa(atob(w.rows_b64).slice(idx*w.bins))
+    }
+    redraw(w)
+   }
+  }catch(e){if($('content')===target)$('state').textContent=e.message}
+  finally{busy=false}
+ }
+ async function update(run,once=false){
+  if(writing)return
+  writing=true;state()
+  try{
+   m=await request('measure',{...settings(),repeat:once?1:+ctl('repeat').value,run})
+   if(run){local=null;frozen=false;$('pauseRx').textContent='Pause display'}
+  }catch(e){toast(e.message)}
+  finally{writing=false;state();await tick()}
+ }
+ function rerender(){
+  limits()
+  if(local)redraw(analyzeRaw(local,settings()))
+  else if(online)update(false)
+ }
+ $('measure').onchange=rerender;$('extra').onchange=rerender
+ $('display').onchange=()=>redraw(last)
+ $('clearRx').onclick=()=>{cleared=last?.last_ns||Date.now()*1e6;redraw(null);$('cursor').textContent='Display cleared · files retained'}
+ $('pauseRx').onclick=()=>{frozen=!frozen;$('pauseRx').innerHTML=icon(frozen?'play':'pause')+(frozen?'Resume display':'Pause display');if(!frozen){if(local)rerender();else tick()}}
+ $('auto').onclick=()=>{
+  if(!last?.rows){toast('Load or capture a burst first.');return}
+  const a=last.values||Uint8Array.from(atob(last.rows_b64),s=>s.charCodeAt(0))
+  let max=0;for(const x of a)max=Math.max(max,x)
+  ctl('floor').value='-100';ctl('range').value=String(clamp(Math.ceil((max/2.55+2)/20)*20,20,100));redraw(last)
+ }
+ $('backRx').onclick=()=>{local=null;frozen=false;cleared=0;$('pauseRx').textContent='Pause display';setSourceLabel('Local receiver');update(false)}
+ $('loadRaw').onclick=()=>$('rawFile').click()
+ $('rawFile').onchange=async()=>{
+  const f=$('rawFile').files[0];if(!f)return
+  try{
+   if(f.size>65520)throw Error('Choose a single C3 burst, up to 16,380 words.')
+   const data=await f.arrayBuffer(),w=analyzeRaw(data,settings())
+   local=data;$('state').textContent=f.name;$('status').textContent='File preview · Set the matching sample rate below.'
+   setSourceLabel('Raw IQ file');redraw(w)
+  }catch(e){toast(e.message)}
+  $('rawFile').value=''
+ }
+ if(online){
+  $('run').onclick=()=>{setSourceLabel('Local receiver');update(!m.run)}
+  $('once').onclick=()=>{setSourceLabel('Local receiver');update(true,true)}
+ }else $('status').textContent='Open a canonical .raw file. Live control is available on localhost.'
+ limits();state();redraw(null);await tick()
+ if(online&&$('content')===target)poll=setInterval(tick,1000)
+}
+</script>
+<script>
+// Baseband units: microseconds, MHz, radians. Interleaved complex arrays.
+const Lab = (() => {
+ const modes=['Wi-Fi L-LTF','Continuous pilot','Linear up','Up / down','Phase-coded quartet']
+ const tau=2*Math.PI
+ const signs=[1,1,-1,-1,1,1,-1,1,-1,1,1,1,1,1,1,-1,-1,1,1,-1,1,-1,1,1,1,1,0,1,-1,-1,1,1,-1,1,-1,1,-1,-1,-1,-1,-1,1,1,-1,-1,1,-1,1,-1,1,1,1,1]
+ function make(mode,fs,B=10,T=51.2){
+  if(mode===0)T=8
+  const parts=[1,1,1,2,4][mode],n=Math.round(fs*T/parts)*parts
+  T=n/fs
+  const d=T/parts
+  function sample(t){
+   if(mode===1)return [Math.cos(tau*t*1.25),Math.sin(tau*t*1.25)]
+   if(t<0||t>=T)return [0,0]
+   if(!mode){
+    let a=0,b=0
+    for(let k=fs===16?-25:-26;k<=(fs===16?25:26);k++){
+     const w=tau*k*(t-1.6)/3.2
+     a+=signs[k+26]*Math.cos(w);b+=signs[k+26]*Math.sin(w)
+    }
+    const scale=Math.sqrt(fs===16?50:52)
+    return [a/scale,b/scale]
+   }
+   const j=Math.min(parts-1,Math.floor(t/d)),x=t-j*d
+   const angle=Math.PI*B*x*(x/d-1)*(j%2?-1:1)
+   const gain=(j===3?-1:1)*Math.min(1,t/.25,(T-t)/.25)
+   return [gain*Math.cos(angle),gain*Math.sin(angle)]
+  }
+  // 32-bit modular phase and frequency accumulators. Midpoint first step.
+  const ref=new Float64Array(2*n),freq=[],M=2**32
+  for(let i=0,phase=0,step=0,delta=0;i<n;i++){
+   const j=Math.floor(i*parts/n)
+   if(mode<2){ref.set(sample(i/fs),2*i);freq.push(mode?1.25:0);continue}
+   if(i===Math.round(j*d*fs)){
+    const sign=j%2?-1:1
+    phase=j===3?M/2:0
+    delta=Math.round(sign*B*M/(fs*fs*d))
+    step=Math.round(-sign*B*M/(2*fs)+delta/2)
+   }
+   const gain=Math.min(1,i/fs/.25,(T-i/fs)/.25)
+   ref[2*i]=gain*Math.cos(tau*phase/M);ref[2*i+1]=gain*Math.sin(tau*phase/M)
+   freq.push(step*fs/M)
+   phase=(phase+step)>>>0;step+=delta
+  }
+  return {mode,fs,B,T,n,sample,ref,freq}
+ }
+ function simulate(w,opt,random=Math.random){
+  const {fs,n,sample}=w, size=n+Math.ceil(4*fs),x=new Float64Array(2*size)
+  const {delay,phase,cfo,ppm=0,echo=0,echoPhase=1,echoDelay=.065,snr=20}=opt
+  const ar=echo*Math.cos(echoPhase),ai=echo*Math.sin(echoPhase)
+  const noise=10**(-snr/20)
+  const quant=v=>Math.max(-512,Math.min(511,Math.round(v*70)))/70
+  for(let i=0;i<size;i++){
+   const t=i/fs/(1+ppm/1e6)-delay
+   const [u,v]=sample(t),[r,s]=echo?sample(t-echoDelay):[0,0]
+   const a=u+ar*r-ai*s,b=v+ai*r+ar*s,z=phase+tau*cfo*t/1e6
+   const g=noise*Math.sqrt(-Math.log(1-random())),h=tau*random()
+   x[2*i]=quant(a*Math.cos(z)-b*Math.sin(z)+g*Math.cos(h))
+   x[2*i+1]=quant(b*Math.cos(z)+a*Math.sin(z)+g*Math.sin(h))
+  }
+  return x
+ }
+ function fft(a,sign=-1){
+  const n=a.length/2
+  for(let i=1,j=0;i<n;i++){
+   let bit=n>>1
+   while(j&bit){j^=bit;bit>>=1}j^=bit
+   if(i<j)for(let k=0;k<2;k++){
+    const v=a[2*i+k];a[2*i+k]=a[2*j+k];a[2*j+k]=v
+   }
+  }
+  for(let h=1;h<n;h*=2){
+   const c=Math.cos(Math.PI/h),s=sign*Math.sin(Math.PI/h)
+   for(let p=0;p<n;p+=2*h){
+    let u=1,v=0
+    for(let j=2*p;j<2*(p+h);j+=2){
+     const l=j+2*h,r=a[l]*u-a[l+1]*v,t=a[l]*v+a[l+1]*u
+     a[l]=a[j]-r;a[l+1]=a[j+1]-t;a[j]+=r;a[j+1]+=t
+     const x=u*c-v*s;v=u*s+v*c;u=x
+    }
+   }
+  }
+  return a
+ }
+ const power=(x,j)=>x[2*j]**2+x[2*j+1]**2
+ const refine=(a,b,c)=>b>Math.max(a,c) ? .5*(a-c)/(a-2*b+c) : a>c ? -1 : c>a ? 1 : 0
+ function analyze(w,x,plots=false){
+  const {mode,n,fs,T,ref}=w,N=2**Math.ceil(Math.log2(x.length/2+n))
+  if(x.length<2*n)throw Error('Recording shorter than reference')
+  const X=new Float64Array(2*N),R=new Float64Array(2*N),buf=new Float64Array(2*N)
+  X.set(x);R.set(ref);fft(X);fft(R)
+  // Shift received FFT by integer bins. Scan ±125 kHz and fully captured lags.
+  const hz=fs*1e6/N,limit=Math.ceil(125000/hz),end=x.length/2-n
+  let lag=0,best=-1,bin=0
+  function match(k){
+   for(let i=0;i<N;i++){
+    const j=2*((i+k+N)%N),l=i*2
+    buf[l]=X[j]*R[l]+X[j+1]*R[l+1]
+    buf[l+1]=X[j+1]*R[l]-X[j]*R[l+1]
+   }
+   fft(buf,1)
+  }
+  if(mode!==1)for(let k=-limit;k<=limit;k++){
+   match(k)
+   for(let j=0;j<=end;j++){
+    const p=power(buf,j)
+    if(p>best){best=p;lag=j;bin=k}
+   }
+  }
+  // Continuous pilot has no burst epoch. Measure phase at buffer sample zero.
+  // Local continuous search uses the analytic reference on a fixed inner window.
+  const left=mode===1?0:Math.ceil(.15*fs),right=n-left
+  function fit(d,f){
+   let re=0,im=0,energy=0
+   const z=-tau*f/(fs*1e6),c=Math.cos(z),s=Math.sin(z)
+   let u=Math.cos(z*(left-d)),v=Math.sin(z*(left-d))
+   for(let i=left;i<right;i++){
+    const j=2*(lag+i),a=x[j]*u-x[j+1]*v,b=x[j]*v+x[j+1]*u
+    const l=2*i
+    re+=a*template[l]+b*template[l+1];im+=b*template[l]-a*template[l+1]
+    energy+=a*a+b*b
+    const y=u*c-v*s;v=u*s+v*c;u=y
+   }
+   return {score:(re*re+im*im)/(energy*norm||1),phase:Math.atan2(im,re)}
+  }
+  const template=new Float64Array(2*n)
+  let norm=0
+  function set(d){
+   norm=0
+   for(let i=left;i<right;i++){
+    const [a,b]=w.sample((i-d)/fs)
+    template[2*i]=a;template[2*i+1]=b;norm+=a*a+b*b
+   }
+  }
+  let d=0,f=bin*hz
+  set(0)
+  if(mode===1){
+   let max=-1
+   for(let k=-limit;k<=limit;k++){
+    const q=fit(0,k*hz).score
+    if(q>max){max=q;f=k*hz}
+   }
+  }
+  // For a single ramp the ambiguity ridge is f - slope * delay.
+  const slope=mode===2?w.B/T*1e6/fs:0
+  for(let h=hz/2;h>2;h/=2){
+   f+=h*refine(fit(d,f-h).score,fit(d,f).score,fit(d,f+h).score)
+   if(mode===1||mode===2||h<hz/128)continue
+   const step=Math.max(.005,Math.min(.5,h/hz))
+   const scores=[-step,0,step].map(a=>{set(d+a);return fit(d+a,f).score})
+   d+=step*refine(...scores);set(d)
+  }
+  const result=fit(d,f)
+  Object.assign(result,{delay:mode===1?null:(lag+d)/fs,cfo:f,beat:f-slope*lag})
+  if(!plots)return result
+  match(Math.round(f/hz))
+  result.response=Array.from({length:end+1},(_,i)=>Math.sqrt(power(buf,i)))
+  const D=new Float64Array(2*N)
+  for(let i=0;i<n;i++){
+   const j=2*(i+lag),k=2*i
+   D[k]=x[j]*ref[k]+x[j+1]*ref[k+1];D[k+1]=x[j+1]*ref[k]-x[j]*ref[k+1]
+  }
+  fft(D)
+  const m=Math.ceil(500000/hz)
+  result.span=m*hz/1000
+  result.spectrum=Array.from({length:2*m+1},(_,i)=>Math.sqrt(power(D,(N+i-m)%N)))
+  return result
+ }
+ // ZSDR C5 input words use positive Q, unlike C3 RX capture words.
+ function packC5(w){
+  if(![40,80].includes(w.fs)||w.n>16383)throw Error('C5 replay needs 40 or 80 MS/s and at most 16,383 samples')
+  const data=new DataView(new ArrayBuffer(4*w.n))
+  const scale=511/Math.max(1,...w.ref.map(Math.abs))
+  const bits=x=>Math.round(x*scale)&1023
+  for(let i=0;i<w.n;i++)data.setUint32(4*i,bits(w.ref[2*i])|(bits(w.ref[2*i+1])<<10),true)
+  return data.buffer
+ }
+ return {make,simulate,analyze,modes,packC5}
+})()
+if(typeof module!=='undefined')module.exports=Lab
+</script>
+<script>
+function chirpLab(){
+ let capture=null,ref,trial,baseline=null,filename='',history=[],previous=''
+ $('app').innerHTML=header('Chirp Lab','Microwave Tomography / Waveforms',btn('rawLab','Open IQ','folder')+btn('exportLab','Export reference','download'))+
+ `<section id="content"><input type="file" id="labFile" hidden accept=".raw">
+ <div class="form" id="labControls">
+ ${select('signal','Waveform',Lab.modes.map((v,i)=>[i,v]),3)}
+ ${select('rate','Rate · MS/s',[16,40,80],40)}
+ ${select('sweep','Sweep · MHz',[5,10,20],10)}
+ ${select('duration','Total · µs',[25.6,51.2,102.4],51.2)}
+ ${select('noise','SNR · dB',[0,10,20,30,40],20)}
+ ${select('path','Echo',[[0,'Direct only'],[.25,'25% · 65 ns'],[.5,'50% · 65 ns']],0)}
+ ${select('offset','Start · ns',[1000,1512,2011,2505],2011)}
+ ${select('carrier','Offset · kHz',[-90,-35,0,35,90],35)}
+ ${select('rotation','Phase · °',[-90,-30,0,30,90],30)}
+ </div><div class="actions">${btn('simulateLab','New trial','play','solid')}${btn('resetLab','Reset history','reset')+btn('exportC5','C5 words','download')}
+ <span class="mono" id="match"></span></div>
+ <p class="quiet" id="labNote"></p>
+ <div class="stats" id="labStats"></div>
+ <div class="pair"><div><h3 id="signalTitle"></h3><canvas id="wave"></canvas></div>
+ <div><h3>Matched response · µs / dB</h3><canvas id="response"></canvas></div></div>
+ <div class="pair"><div><h3>Beat spectrum · kHz / dB</h3><canvas id="beat"></canvas></div>
+ <div><h3>Phase history · burst / °</h3><canvas id="stability"></canvas></div></div>
+ <div id="labLog"></div>
+ <h3>Displacement sensitivity</h3>
+ <div class="form" id="motion">
+ ${select('rf','Carrier · MHz',[2412,2440,2472,5800],2440)}
+ ${select('geo','Path change per mm',[[1,'One way · 1 mm'],[2,'Normal reflection · 2 mm']],1)}
+ ${select('jitter','Phase change RMS · °',[.1,.3,1,3,5,10],1)}
+ </div><p id="motionRead"></p>
+ <p class="quiet">Assumes a calibrated, isolated path in air. The 3σ value is a noise estimate. Internal image resolution and motion in multipath require separate tests.</p><p class="quiet">Reference export is baseband JSON. No RF is transmitted. Select the matching waveform and rate before importing a full canonical C3 .raw capture. A high correlation alone cannot establish its origin.</p></section>`
+ const ctrl=k=>$('labControls').querySelector('[name="'+k+'"]')
+ const value=k=>+ctrl(k).value
+ function render(){
+  const m=value('signal'),fs=value('rate'),B=value('sweep'),duration=value('duration')
+  ctrl('sweep').querySelector('[value="20"]').disabled=fs===16
+  if(fs===16&&B===20)ctrl('sweep').value=10
+  $('exportC5').disabled=fs===16;ctrl('sweep').disabled=m<2;ctrl('duration').disabled=m===0
+  for(const name of ['noise','path','offset','carrier','rotation'])ctrl(name).disabled=!!capture
+  ref=Lab.make(m,fs,value('sweep'),duration)
+  const opt={delay:value('offset')/1000,cfo:value('carrier')*1000,phase:value('rotation')*rad,snr:value('noise'),echo:value('path')}
+  const key=JSON.stringify([m,fs,ref.B,duration,capture?null:opt])
+  if(key!==previous)history=[]
+  previous=key
+  setSourceLabel(capture?'IQ replay':'Simulation')
+  if(capture&&capture.length<2*ref.n){
+   $('match').textContent='Capture too short for this reference'
+   $('labStats').innerHTML=$('labLog').innerHTML=$('labNote').textContent=''
+   for(const id of ['wave','response','beat','stability'])frame($(id))
+   return
+  }
+  trial=Lab.analyze(ref,capture||Lab.simulate(ref,opt),true)
+  baseline=capture?Lab.analyze(ref,Lab.simulate(ref,opt,()=>0),true):null
+  const phase=trial.phase/rad
+  history.push([capture?filename:'Trial '+(history.length+1),trial.delay==null?'—':(trial.delay*1000).toFixed(2),phase.toFixed(2),trial.cfo.toFixed(1),trial.score.toFixed(3)])
+  if(history.length>100)history.shift()
+  $('match').textContent=(capture?filename:'Synthetic IQ')+' · '+ref.n+' samples · '+(100*trial.score).toFixed(1)+'% correlation power'
+  $('labNote').textContent=(trial.score<.35?'Weak match. Treat estimates as unreliable. ':'')+
+   (m===1?'No timing reference. Phase is measured at sample zero.':m===2?'One slope couples delay and frequency offset. Use both slopes to separate them.':'Start is relative to the local buffer. Phase is referenced to the fitted start.')+
+   ' '+(capture?'Orange shows imported IQ. Blue shows the noiseless simulation at the displayed settings. Compare phase only with a common reference.':'True settings are shown above.')+' '+(m===4?'Four alternating ramps use the phase signs + + + −.':'')
+  $('labStats').innerHTML=[['Start',trial.delay==null?'—':(trial.delay*1000).toFixed(1)+' ns'],['Frequency offset',(trial.cfo/1000).toFixed(3)+' kHz'],['Phase',phase.toFixed(2)+'°']].map(([a,b])=>`<div><span class="cap">${a}</span><b>${b}</b></div>`).join('')
+  $('signalTitle').textContent=m<2?'Reference I / Q · µs':'Reference sweep · µs / MHz'
+  $('labLog').innerHTML=table(['Source','Start ns','Phase °','Offset Hz','Match²'],history.slice(-6).reverse())
+  paint()
+ }
+ function paint(){
+  const {mode,T,fs,B,n,freq}=ref
+  const rel=y=>norm(y.map(db)).map(v=>Math.max(-60,v))
+  const bounds=mode<2?3:B*.55
+  const series=mode<2?[0,1].map(k=>seq(n,i=>ref.ref[2*i+k])):[freq]
+  lines(frame($('wave')),series,-bounds,bounds,0,T)
+  const response=[rel(trial.response)]
+  if(baseline){const relBase=rel(baseline.response);response.push(response[0].map((_,i)=>relBase[i]??-60))}
+  lines(frame($('response')),response,-60,0,0,(trial.response.length-1)/fs,'',true)
+  const beats=[rel(trial.spectrum)]
+  if(baseline){
+   const b=rel(baseline.spectrum)
+   beats.push(beats[0].map((_,i)=>{
+    const x=(i/(beats[0].length-1)-.5)*trial.span/baseline.span+.5
+    return x<0||x>1?-60:b[Math.round(x*(b.length-1))]
+   }))
+  }
+  lines(frame($('beat')),beats,-60,0,-trial.span,trial.span,'',true)
+  lines(frame($('stability')),[history.map(a=>+a[2])],-180,180,1,Math.max(2,history.length))
+ }
+ $('motion').onchange=()=>{
+  const read=k=>+$('motion').querySelector('[name="'+k+'"]').value
+  const degrees=360*read('rf')*read('geo')/299792.458
+  $('motionRead').textContent=degrees.toFixed(3)+'° per mm · '+(read('jitter')/degrees).toFixed(3)+' mm RMS · '+(3*read('jitter')/degrees).toFixed(3)+' mm at 3σ'
+ }
+ $('motion').onchange()
+ $('exportC5').onclick=()=>save('zsdr-c5-'+ref.fs+'Msps-'+ref.n+'.bin',new Blob([Lab.packC5(ref)]))
+ $('labControls').onchange=render
+ $('simulateLab').onclick=()=>{capture=null;render()}
+ $('resetLab').onclick=()=>{history=[];$('labLog').innerHTML='';frame($('stability'))}
+ $('rawLab').onclick=()=>$('labFile').click()
+ $('labFile').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return
+  e.target.value=''
+  if(!file.size||file.size%4||file.size>65520)return toast('Expected up to 16,380 C3 words')
+  const view=new DataView(await file.arrayBuffer())
+  if(page!=='chirp')return
+  capture=new Float64Array(file.size/2)
+  for(let i=0;i<file.size;i+=4){
+   const z=view.getUint32(i,true)
+   capture[i/2]=((z&1023)^512)-512;capture[i/2+1]=512-(((z>>>10)&1023)^512)
+  }
+  filename=file.name;render()
+ }
+ $('exportLab').onclick=()=>json('baseband',{format:'MICROWAVE_IQ_1',waveform:Lab.modes[ref.mode],rate_msps:ref.fs,duration_us:ref.T,sweep_mhz:ref.mode>=2?ref.B:null,iq:seq(ref.n,i=>[ref.ref[2*i],ref.ref[2*i+1]])})
+ render()
+}
+</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const icons={chirp:'M2 19L7 5L17 19L22 5',
+ music:'M2 19h20M3 16a9 9 0 0 1 18 0M12 16l5-8M7 16a5 5 0 0 1 10 0',
+ radar:'M12 12 20 4 M16 3a10 10 0 1 0 5 5M14 7a5 5 0 1 0 3 3 M12 11v2',
+ delay:'M3 3v18h18M7 15h2m3-4h3m2-4h2M6 9h1m8 7h3',
+ camera:'M3 6h5l2-3h4l2 3h5v14H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ beam:'M3 20h18M12 17l-2-12 8 2zM5 8l4 9m7-1 5-6',
+ phases:'M12 2a10 10 0 1 0 .1 0 M12 12l5-5M12 2v3M2 12h3m7 7v3m7-10h3',
+ csi:'M3 16V9m4 10V5m5 17V2m5 16V6m4 9V9',
+ time:'M2 13h4l3-9 5 16 3-10 2 3h3',
+ toa:'M12 5a8 8 0 1 0 .01 0M9 2h6m-3 3V2m7 5 2-2m-9 4v5l3 2',
+ download:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',
+ play:'M6 4v16l13-8z',pause:'M8 5v14M16 5v14',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ reset:'M4 10a8 8 0 1 1 2 8M4 4v6h6',close:'M5 5l14 14M19 5 5 19',
+ down:'M6 9l6 6 6-6',list:'M3 5h18M3 12h18M3 19h18',info:'M12 2a10 10 0 1 0 .1 0M12 11v6M12 7v.5',
+ folder:'M3 5h7l2 3h9v12H3z',arrow:'M5 19 19 5M7 5h12v12',upload:'M12 16V3L7 8m5-5 5 5M4 15v6h16v-6',
+ rx:'M3 7a10 10 0 0 1 18 0M6 11a7 7 0 0 1 12 0m-9 4a3 3 0 0 1 6 0m-3 3v3'}
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`
+const btn=(id,label,sym,css='')=>`<button class="btn ${css}" id="${id}" title="${label}" aria-label="${label}">${sym?icon(sym):''}${css==='square'?'':label}</button>`
+const titles={chirp:'Chirp Lab',tomo:'3D reconstructions',music:'Spatial spectrum',radar:'MIMO radar',delay:'Azimuth–delay',camera:'Camera overlay',beam:'TX beamforming',phases:'Antenna phases',csi:'Instantaneous CSI',time:'Phase history',toa:'Time of arrival',rx:'C3 receiver',sessions:'Sessions',docs:'Reference'}
+const help={
+ music:'MUSIC separates the signal and noise subspaces of the receive covariance across subcarriers. Peaks indicate estimated azimuths. This scan assumes a uniform planar grid and zero elevation. Close sources and correlated paths may merge.',
+ radar:'Two transmitters and four receivers form eight virtual elements. A 64-point inverse transform across tones gives delay, followed by a 64-point Doppler FFT at 2 ms pulse intervals. A spatial scan estimates direction at the strongest separated peaks. This assumes uniformly sampled, phase-aligned channels and monostatic range. No radio commands are sent.',
+ delay:'Inverse frequency transform followed by a horizontal steering scan. The delay axis is relative to the channel reference. The 5 ns display grid interpolates the response. Resolution is limited by bandwidth.',
+ camera:'Projects a two-dimensional array scan onto a local camera preview. Color shows relative power or the strongest delay tap. Adjust the horizontal field of view to match your lens and align the array broadside to the optical axis. Video stays on this device. The RF source is independent of the camera.',
+ beam:'Independent complex weights steer two modeled waveforms. The traces show individual array factors. Export the per-element weights to inspect the steering plan. No commands are transmitted to hardware.',
+ phases:'Each dial is the complex phase of one antenna at the selected subcarrier. Setting an antenna reference subtracts its phase at the same instant.',
+ csi:'Each trace represents a receive element across the frequency bins. CSI means channel state information. Power is relative to the maximum across the array. Phase is wrapped to ±180°.',
+ time:'History of coherent complex phase over a selected group of subcarriers. Wraps at ±180°. A reference can remove phase common to all channels.',
+ toa:'The strongest inverse-transform tap at each antenna gives the displayed relative arrival time. Packet timestamps in a CSI import provide the time origin when supplied. Multipath, clock offsets and finite bandwidth affect this estimate.'}
+const groups=[['Sensing',['chirp','music','radar','delay','camera']],['Array',['beam','phases']],['Channel',['csi','time','toa']]]
+const tools=Object.keys(help)
+const defaults={layout:'4x2',mhz:2412,bw:20,a:-26,b:38,el:0,snr:24,sources:2,spacing:.5,da:45,db:148,span:40,tone:32,ref:-1,width:1,metric:'Power',range:22,r2:54,speed:1.75,v2:-2,filter:0,look:0,fov:78,mode:'Power',wave1:'Pilot',wave2:'Chirp'}
+let cube=null,showEnvelope=true,bridge=false,bridgeBusy=false,simSettings=null
+let c={...defaults},page='',running=true,time=0,previous=performance.now(),lastDraw=0,history=[],tracks=[],info=null,hover=null,stream=null,source=null,seedConfig=null
+const online=document.body.dataset.live==='true'
+const embedded=JSON.parse($('c3-session').textContent.split('<!-- C3_SESSION -->')[1])
+let session=embedded,rotation=null
+const safe=x=>String(x??'—').replace(/[<>&"']/g,k=>'&#'+k.charCodeAt(0)+';')
+let noticeTimer
+function toast(message){$('notice').hidden=false;$('notice').textContent=message;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').hidden=true,4500)}
+function modal(title,html){
+ $('dialog').innerHTML=`<div class="spread"><h2>${safe(title)}</h2>${btn('close','Close','close','square')}</div>${html}`
+ $('close').onclick=()=>$('dialog').close()
+ if(!$('dialog').open)$('dialog').showModal()
+}
+$('dialog').onclick=e=>{if(e.target===$('dialog'))$('dialog').close()}
+const nav=groups.map(([group,items])=>`<div><span class="cap">${group}</span>${items.map(k=>`<button data-go="${k}">${icon(k)}${titles[k]}</button>`).join('')}</div>`).join('')
+$('side').innerHTML=nav+`<div><span class="cap">Imaging</span><button data-go="tomo">${icon("folder")}3D reconstructions</button></div><footer><button data-go="docs">${icon('info')}Field guide</button><div class="mono">RF LAB &nbsp; / &nbsp; V.01</div></footer>`
+function go(k){$('dialog').close();if(location.hash==='#'+k)route();else location.hash=k}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-go]');if(el)go(el.dataset.go)})
+function save(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)}
+const json=(name,data)=>save(name+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))
+function table(cols,rows){return `<div class="scroll"><table><thead><tr>${cols.map(k=>'<th>'+safe(k)+'</th>').join('')}</tr></thead><tbody>${rows.map(a=>'<tr>'+a.map(v=>'<td>'+safe(v)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`}
+function select(key,label,items,val=c[key],disabled=false){
+ return `<label>${label}<select name="${key}" ${disabled?'disabled':''}>${items.map(item=>{const [v,s]=Array.isArray(item)?item:[item,item];return `<option value="${safe(v)}" ${v==val?'selected':''}>${safe(s)}</option>`}).join('')}</select></label>`
+}
+const range=(key,label,min,max,unit='',step=1)=>`<label><output id="out-${key}">${c[key]}${unit}</output>${label}<input type="range" name="${key}" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${c[key]}" data-unit="${unit}" style="--pc:${100*(c[key]-min)/(max-min)}%"></label>`
+const layouts=[['4x2','4 × 2  ·  8 elements'],['4x1','4 × 1  ·  4 elements'],['8x1','8 × 1  ·  8 elements'],['6x4','6 × 4  ·  24 elements'],['8x4','8 × 4  ·  32 elements']]
+const channels=[2412,2437,2462].map((x,i)=>[x,'Ch '+[1,6,11][i]+'   /   '+x+' MHz'])
+function config(){
+ const n=coords(c).length,sz=source?.frames[0][0].length||64
+ const geo=usingCSI()?'':select('layout','Antenna array',layouts)
+ const ref=select('ref','Phase reference',[[-1,'Absolute'],...seq(n,i=>[i,'RX '+(i+1)])])
+ const count=select('sources','Signal sources',[[1,'One source'],[2,'Two sources']])
+ const angles=usingCSI()?'':range('a','Source A',-80,80,'°')+(c.sources===2?range('b','Source B',-80,80,'°'):'')
+ const bw=select('bw','Bandwidth',[10,20,40,80].map(x=>[x,x+' MHz']))
+ const tone=range('tone','Subcarrier',0,sz-1)
+ const spacing=range('spacing','Element spacing',.25,1,' λ',.05)
+ let body=''
+ switch(page){
+ case 'music':body=geo+count+'<hr>'+angles+(source?range('span','Display range',10,60,' dB'):range('snr','Signal to noise',5,45,' dB')+spacing);break
+ case 'radar':body=(cube?btn('simRadar','Use simulated cube','radar'):bw+range('range','Range A',5,75,' m')+range('speed','Velocity A',-4,4,' m/s',.25)+range('a','Azimuth A',-80,80,'°'))+select('filter','Receive beam',[[0,'All directions'],[1,'Steered']])+range('look','Look angle',-80,80,'°');break
+ case 'delay':body=geo+angles+(source?'':bw+range('db','Path B delay',0,380,' ns'))+range('span','Display range',10,55,' dB');break
+ case 'camera':body=btn('cam',stream?'Stop camera':'Enable camera','camera')+select('mode','RF overlay',['Power','Delay'])+range('fov','Horizontal field',35,130,'°')+angles+(source?'':range('el','Elevation A',-30,30,'°'));break
+ case 'beam':body=geo+range('a','Beam A',-80,80,'°')+select('wave1','Waveform A',['Pilot','Chirp','BPSK'])+range('b','Beam B',-80,80,'°')+select('wave2','Waveform B',['Pilot','Chirp','BPSK'])+spacing;break
+ case 'phases':body=geo+ref+tone+angles;break
+ case 'csi':body=geo+select('metric','Display',['Power','Phase'])+(source?'':bw)+angles;break
+ case 'time':body=geo+ref+tone+range('width','Averaging bins',1,Math.min(15,sz))+(source?'':range('snr','Signal to noise',5,45,' dB'));break
+ case 'toa':body=geo+(source?'':bw+range('da','Path A delay',0,380,' ns')+range('db','Path B delay',0,380,' ns'))+range('span','Display range',10,55,' dB');break
+ }
+ $('config').innerHTML=`<div class="spread"><h3>${usingCSI()?'Playback':'Parameters'}</h3><button title="Reset parameters" aria-label="Reset parameters" id="reset">${icon('reset')}</button></div>${body}<p class="note">${usingCSI()?'Calibrated CSI import · '+source.frames.length+' frames':page==='beam'?'Preview only. No RF output.':page==='radar'?'2 TX × 4 RX · 64 pulses · 2 ms interval':page==='music'?'Drag a peak to steer its source.':'Simulated array · '+c.bw+' MHz bandwidth'}</p>`
+ $('reset').onclick=()=>{c={...defaults,...(usingCSI()?seedConfig:null)};if(page==='radar'||page==='beam')c.sources=2;if(page==='radar'&&cube){c.mhz=cube.mhz;c.bw=cube.bw};clear();config();draw()}
+ $('config').oninput=e=>{
+  const z=e.target,k=z.name;if(!k)return
+  c[k]=typeof defaults[k]==='number'?Number(z.value):z.value
+  if(z.type==='range'){$('out-'+k).textContent=z.value+z.dataset.unit;z.style.setProperty('--pc',100*(z.value-z.min)/(z.max-z.min)+'%')}
+  if(k==='layout')c.ref=-1
+  if(['sources','layout'].includes(k))config()
+  clear();draw()
+ }
+ if($('simRadar'))$('simRadar').onclick=()=>{cube=null;c={...defaults};route()}
+ if($('cam'))$('cam').onclick=toggleCamera
+}
+function clear(){history=[];tracks=[];info=null}
+async function toggleCamera(){
+ if(stream){stopCamera();config();draw();return}
+ try{
+ const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})
+ if(page!=='camera'){media.getTracks().forEach(x=>x.stop());return}
+ stream=media;$('video').srcObject=media;await $('video').play();config();draw()
+ }catch(err){stopCamera();toast('Camera unavailable. Check permission and use localhost or HTTPS.')}
+}
+function stopCamera(){stream?.getTracks().forEach(x=>x.stop());stream=null;$('video').srcObject=null}
+function setSourceLabel(s){$('source').innerHTML=`<i class="dot"></i>${safe(s)}${icon('down')}`}
+function header(title,over,actions=''){
+ return `<div class="title"><div><div class="cap">${over}</div><h1>${title}</h1></div><div class="actions">${btn('tools','Tools','list')}${actions}</div></div>`
+}
+function route(){
+ stopCamera();clear()
+ page=location.hash.slice(1)
+ if(!Object.hasOwn(titles,page))page='music'
+ if(['beam','radar'].includes(page)){
+  if(!simSettings){simSettings=c;c={...defaults}}
+  c.sources=2
+ }else if(simSettings){c=simSettings;simSettings=null}
+ document.title=titles[page]+' — Microwave Tomography'
+ document.querySelectorAll('[data-go]').forEach(x=>{x.classList.toggle('chosen',x.dataset.go===page);x.classList.toggle('current',x.dataset.go===page||x.dataset.go==='music'&&tools.includes(page))})
+ const simOnly=['beam','radar'].includes(page)
+ if(page==='radar'&&cube){c.bw=cube.bw;c.mhz=cube.mhz}
+ setSourceLabel(page==='radar'&&cube?'Radar file':page==='tomo'?'Field archive':page==='rx'?(online?'Local receiver':'Offline'):page==='sessions'?(rotation?'Rotation':session.simulated?'Demo session':'Session'):source&&!simOnly?(bridge?'ESPARGOS':'CSI replay'):'Simulation')
+ if(page==='chirp'){chirpLab();bindTools();return}
+ if(!tools.includes(page)){other();bindTools();return}
+ const idx=tools.indexOf(page)
+ $('app').innerHTML=header(titles[page],`Array tools &nbsp; / &nbsp; 0${idx+1} — 09`,btn('freeze',running?'Pause':'Play',running?'pause':'play')+btn('export','Export','download')+btn('full','Full screen','expand','square'))+`
+ <div class="board"><section class="plot" id="plot"><div class="spread"><div class="legend" id="legend"></div><span class="mono small" id="stamp"></span></div><canvas id="graph" aria-label="${titles[page]}"></canvas><div id="inspect" hidden></div><div class="spread mono small"><span id="axis"></span><span id="reading"></span></div></section><section id="config" class="inspector"></section></div>
+ <div class="stats">${seq(3,i=>`<div><span id="label${i}" class="cap"></span><b id="num${i}"></b><canvas id="spark${i}"></canvas></div>`).join('')}</div>
+ <div class="spread foot"><span id="detail"></span><button id="explain">${icon('info')}How it works</button></div><div id="more"></div>`
+ bindTools()
+ $('freeze').onclick=()=>{running=!running;$('freeze').innerHTML=icon(running?'pause':'play')+(running?'Pause':'Play');$('freeze').setAttribute('aria-label',running?'Pause':'Play');$('freeze').title=running?'Pause':'Play';draw()}
+ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('plot').requestFullscreen()}catch{toast('Full screen not supported in this browser')}}
+ $('explain').onclick=()=>modal(titles[page],'<p>'+help[page]+'</p><p class="quiet">'+(cube&&page==='radar'?'Imported radar cube.':simOnly?'Simulation only.':source?'Imported CSI.':'Generated from two plane waves with adjustable noise. No USB input.')+'</p>')
+ $('export').onclick=exportPlot
+ const graph=$('graph')
+ graph.onpointermove=e=>{const box=$('inspect')
+  if(graph.hasPointerCapture(e.pointerId)&&graph.dataset.drag){
+   const a=clamp(Math.round(Math.atan2(e.offsetX-graph.clientWidth/2,graph.clientHeight-27-e.offsetY)/rad),-80,80)
+   const slider=$('config').querySelector('[name="'+graph.dataset.drag+'"]')
+   if(slider){slider.value=a;slider.dispatchEvent(new Event('input',{bubbles:true}))}
+   return
+  }
+  if(!hover)return
+  box.hidden=false;box.textContent=hover(e.offsetX,e.offsetY);box.style.top=graph.offsetTop+e.offsetY-26+'px';box.style.left=clamp(e.offsetX+12,0,Math.max(0,graph.clientWidth-box.offsetWidth))+'px'
+ }
+ graph.onpointerleave=()=>{$('inspect').hidden=true}
+ graph.onpointerdown=e=>{
+  if(!['music','beam'].includes(page)||usingCSI())return
+  const a=Math.atan2(e.offsetX-graph.clientWidth/2,graph.clientHeight-27-e.offsetY)/rad
+  graph.dataset.drag=c.sources===1||Math.abs(c.a-a)<Math.abs(c.b-a)?'a':'b'
+  graph.setPointerCapture(e.pointerId)
+ }
+ config();draw()
+}
+const usingCSI=()=>source&&!['beam','radar'].includes(page)
+function bindTools(){$('tools').onclick=()=>modal('Array tools','<aside>'+$('side').innerHTML+'</aside>')}
+function exportPlot(){
+ modal('Export view',(page==='radar'?btn('saveCube','Save radar IQ cube','download'):'')+btn('png','Save plot as PNG','download')+btn('values','Save analysis as JSON','download')+(info?.H?btn('frame','Save CSI frame','download'):''))
+ if($('saveCube'))$('saveCube').onclick=()=>{json('radar-cube',cube||{format:'MICROWAVE_RADAR_1',mhz:c.mhz,bw:c.bw,samples:simulateCube(c,time)});$('dialog').close()}
+ $('png').onclick=()=>{const a=$('graph'),b=document.createElement('canvas');b.width=a.width;b.height=a.height;const g=b.getContext('2d');g.fillStyle='#111';g.fillRect(0,0,b.width,b.height);g.drawImage(a,0,0);b.toBlob(x=>save(page+'.png',x));$('dialog').close()}
+ $('values').onclick=()=>{json(page,{tool:page,origin:cube&&page==='radar'?'radar file':usingCSI()?'CSI':'simulation',parameters:c,...info});$('dialog').close()}
+ if($('frame'))$('frame').onclick=()=>{json('array-frame',{format:'SAWAIZ_CSI_1',layout:c.layout,spacing:c.spacing,mhz:c.mhz,bw:c.bw,frames:[info.H]});$('dialog').close()}
+}
+function draw(){
+ if(!$('graph'))return
+ const origin=page==='radar'&&cube?'Radar file':usingCSI()?(bridge?'ESPARGOS':'Imported CSI'):'Simulation'
+ const F=frame($('graph')),use=usingCSI(),idx=use?Math.floor(time*1000/(source.intervalMs||100))%source.frames.length:0
+ const H=use?source.frames[idx]:model(c,time),n=H.length,K=H[0].length
+ let labels=[],metrics=[],axis='',caption='',reading='',small='',detail=''
+ hover=null
+ info={time_s:time,H}
+ const value=(k,v,u='')=>[k,v,u],trim=x=>+x.toFixed(2)
+ const names=['A','B']
+ const phasesAt=()=>{
+  const vals=H.map(row=>arg(row.slice(c.tone,c.tone+c.width).reduce(add,[0,0])))
+  return vals.map(x=>c.ref<0?x:((x-vals[c.ref]+540)%360)-180)
+ }
+ if(page==='music'){
+  const s=spectrum(H,c),pk=maxima(s,c.sources),envelope=showEnvelope?conventional(H,c):null
+  if(running){history.push(s);if(history.length>28)history.shift()}
+  hover=polar(F,[s],pk,c.span,history,envelope,n)
+  labels=['MUSIC'];small=use?(bridge?($('source').textContent==='CSI stale'?'Last CSI frame':'ESPARGOS · live'):'CSI replay'):c.mhz+' MHz';axis='−'+c.span+' to 0 dB';reading='0.5° steps'
+  metrics=[value('Peak 01',deg(pk[0])),value('Peak 02',deg(pk[1])),value('Separation',pk.length>1?deg(pk[1]-pk[0]).replace('+',''):'—')]
+  info.conventional_dB=envelope;info.spectrum_dB=s;info.peaks_deg=pk
+  detail='MUSIC · '+K+' bins'+(envelope?'   /   Conventional power · −15 to 0 dB':'')
+ }else if(page==='beam'){
+  const curves=[beam(c,c.a),beam(c,c.b)]
+  hover=polar(F,curves,[c.a,c.b],c.span,null,null,n)
+  labels=['A · '+c.wave1,'B · '+c.wave2];axis='Array factor / dB';reading='Broadside 0°'
+  metrics=[value('Beam A',deg(c.a)),value('Beam B',deg(c.b)),value('Elements',n)]
+  const weights=[c.a,c.b].map(a=>steering(coords(c),a).map(([re,im])=>[re/n,-im/n]))
+  const wave=(name,i)=>name==='Pilot'?ph(.15*i):name==='Chirp'?ph(.015*i*i):ph(pi*((i*17%23)>11?1:0))
+  const iq=seq(n,j=>seq(128,i=>add(mul(weights[0][j],wave(c.wave1,i)),mul(weights[1][j],wave(c.wave2,i)))))
+  info={curves_dB:curves,weights,iq}
+  detail='Simulated waveforms · 128 complex samples per element in JSON'
+  $('more').innerHTML=table(['Element','A phase','B phase','Amplitude / beam'],seq(n,j=>['TX '+(j+1),deg(arg(weights[0][j])),deg(arg(weights[1][j])),(1/n).toFixed(3)]))
+ }else if(page==='delay'||page==='toa'||page==='camera'){
+  const D=delays(H,c)
+  if(page==='delay'){
+   const map=scan(D,c),i=peak(map.map(row=>Math.max(...row))),k=peak(map[i])
+   hover=heat(F,map,-90,90,0,400,c.span)
+   labels=['Azimuth × delay'];axis='Azimuth (°) / Delay (ns)';reading='−'+c.span+' … 0 dB'
+   metrics=[value('Azimuth',deg(i*1.5-90)),value('Peak delay',k*5,'ns'),value('1 / bandwidth',trim(1000/c.bw),'ns')]
+   info.power=map;detail='Steered delay response · Relative power'
+  }else if(page==='toa'){
+   const traces=D.map(row=>row.map(amp)),max=Math.max(...traces.flat())
+   const taps=traces.map(row=>peak(row)*5)
+   hover=lines(F,traces.map(a=>a.map(v=>db(v/max))),-c.span,0,0,400)
+   metrics=[value('First peak',Math.min(...taps),'ns'),value('Last peak',Math.max(...taps),'ns'),value('Spread',Math.max(...taps)-Math.min(...taps),'ns')]
+   axis='Relative delay (ns)';reading='Relative power (dB)';labels=['RX 1','RX 2'];info.arrival_ns=taps
+   detail=use&&source.timestamps_ns?'Packet epoch · '+source.timestamps_ns[idx]+' ns':'Relative packet timing · No common wall clock'
+   $('more').innerHTML=table(['Antenna','Arrival (ns)','Level (dB)'],taps.map((v,i)=>['RX '+(i+1),v,trim(db(Math.max(...traces[i])/max))]))
+  }else{
+   const xy=coords(c),vf=2*Math.atan(Math.tan(c.fov*rad/2)*F.h/F.w)/rad
+   const xdir=i=>Math.atan((i/30-1)*Math.tan(c.fov*rad/2))/rad
+   const ydir=i=>Math.atan((i/17-1)*Math.tan(vf*rad/2))/rad
+   const power=[],delay=[]
+   for(let i=0;i<=60;i++){
+    power[i]=[];delay[i]=[]
+    for(let j=0;j<=34;j++){
+     const a=steering(xy,xdir(i),ydir(j))
+     let best=0,tap=0
+     for(let k=0;k<=80;k+=2){
+      let re=0,im=0
+      for(let q=0;q<n;q++){const [x,y]=a[q],[u,v]=D[q][k];re+=x*u+y*v;im+=x*v-y*u}
+      const level=hypot(re,im)
+      if(level>best){best=level;tap=k*5}
+     }
+     power[i][j]=best;delay[i][j]=tap
+    }
+   }
+   const i=peak(power.map(v=>Math.max(...v))),j=peak(power[i])
+   const overlay=c.mode==='Power'?power:delay.map(row=>row.map(v=>10**((v-400)/200)))
+   heat(F,overlay,-c.fov/2,c.fov/2,-vf/2,vf/2,40,$('video'))
+   hover=(x,y)=>{const a=clamp(Math.round((x-44)/(F.w-71)*60),0,60),b=clamp(Math.round((1-(y-12)/(F.h-48))*34),0,34);return deg(xdir(a))+' / '+deg(ydir(b))+' / '+delay[a][b]+' ns'}
+   metrics=[value('Azimuth',deg(xdir(i))),value('Elevation',deg(ydir(j))),value('Delay',delay[i][j],'ns')]
+   labels=['RF '+c.mode.toLowerCase()];axis='Azimuth / Elevation (°)';reading=stream?'Camera enabled':'Camera off'
+   detail='Pinhole projection · '+(c.mode==='Power'?'Relative power':'Brighter indicates later taps')+' · '+(c.layout.endsWith('x1')?'Single row cannot resolve elevation':'Align lens and array')
+   Object.assign(info,{power,delay})
+  }
+ }else if(page==='radar'){
+  const a=radar(c,time,cube?.samples)
+  hover=heat(F,a.map,0,(a.map.length-1)*a.dr,-32*a.dv,31*a.dv,c.span)
+  info=a;labels=['Range × Doppler'];axis='Range (m) / Radial velocity (m/s)';reading='64 pulses'
+  const first=a.targets[0]
+  metrics=[value('Peak range',first?trim(first[0]):'—','m'),value('Velocity',first?trim(first[1]):'—','m/s'),value('Bearing',deg(first?.[2]))]
+  detail='Range bin '+trim(a.dr)+' m · Velocity bin '+trim(a.dv)+' m/s'
+  $('more').innerHTML=table(['Detected peak','Range','Velocity','Direction'],a.targets.map(([x,v,r],j)=>[names[j],trim(x)+' m',trim(v)+' m/s',deg(r)]))
+ }else{
+  const P=phasesAt()
+  if(page==='phases'){
+   phases(F,H.map((row,j)=>[ph(P[j]*rad)]),0)
+   labels=['Element phase'];axis='Counterclockwise from +I';reading='Bin '+c.tone
+  }else if(page==='csi'){
+   const max=Math.max(...H.flat().map(amp)),mag=c.metric==='Power'
+   const series=H.map(row=>row.map(z=>mag?db(amp(z)/max):arg(z)))
+   hover=lines(F,series,mag?-c.span:-180,mag?0:180,-c.bw/2,c.bw/2-c.bw/K)
+   labels=['RX 1','RX 2'];axis='Frequency offset (MHz)';reading=mag?'Relative power (dB)':'Phase (°)'
+   info.series=series
+  }else{
+   if(running||!history.length){history.push(P);if(history.length>100)history.shift()}
+   const traces=P.map((_,j)=>history.map(v=>v[j]));hover=lines(F,traces,-180,180,1,history.length)
+   labels=['RX 1','RX 2'];axis='Display frame';reading='Phase (°)';info.history=history
+  }
+  metrics=page==='csi'?[value('Subcarriers',K),value('Bandwidth',c.bw,'MHz'),value('Elements',n)]:[value('RX 1',deg(P[0])),value('RX 2',deg(P[1])),value('Elements',n)]
+  info.phases=P;detail=page==='csi'?'All receive channels · Colors repeat after RX 8':'Phase at selected frequency bin · '+(c.ref<0?'Absolute':'Relative to RX '+(c.ref+1))
+ }
+ if(!$('legend').childElementCount||page==='beam'||page==='camera'){
+ $('legend').innerHTML=labels.map(s=>`<span><i></i>${s}</span>`).join('')
+ if(page==='music'){
+  const toggle=document.createElement('button')
+  toggle.innerHTML='<i></i>Conventional'
+  toggle.className=showEnvelope?'':'off'
+  toggle.setAttribute('aria-pressed',showEnvelope)
+  toggle.onclick=()=>{showEnvelope=!showEnvelope;toggle.className=showEnvelope?'':'off';toggle.setAttribute('aria-pressed',showEnvelope);draw()}
+  $('legend').append(toggle)
+ }
+ }
+ $('stamp').textContent=small||(use?'CSI · '+(idx+1)+' / '+source.frames.length:(cube&&page==='radar'?'IQ  /  ':'SIM  /  ')+c.mhz+' MHz')
+ $('axis').textContent=axis;$('reading').textContent=reading
+ $('detail').textContent=detail+'   ·   '+origin
+ if(running||!tracks.length){tracks.push(metrics.map(a=>parseFloat(String(a[1]).replace('−','-'))||0));if(tracks.length>48)tracks.shift()}
+ metrics.forEach(([label,v,u],j)=>{
+  $('label'+j).textContent=label;$('num'+j).innerHTML=safe(v)+(u?' <small>'+u+'</small>':'')
+  const s=frame($('spark'+j))
+  if(page==='music'&&info.spectrum_dB){
+   const curve=info.spectrum_dB,center=j===2?180:((info.peaks_deg[j]??0)+90)*2
+   if(j===1&&info.peaks_deg.length<2)return
+   const data=j===2?curve:curve.slice(Math.max(0,center-37),center+38)
+   s.path(data.map((v,i)=>[i*s.w/(data.length-1),s.h-2-(s.h-6)*clamp(1+v/c.span)]),red,1.3)
+  }else{
+   const data=tracks.map(a=>a[j]),min=Math.min(...data),d=Math.max(...data)-min
+   if(d)s.path(data.map((v,i)=>[s.w*i/(data.length-1),s.h-3-(s.h-6)*(v-min)/d]),red,1.25)
+  }
+ })
+}
+function loop(t){
+ if(running&&t-lastDraw>(page==='camera'?175:115)&&$('graph')&&!document.hidden&&!$('dialog').open){
+  time+=Math.min(.5,(t-previous)/1000);lastDraw=t;previous=t;draw()
+ }
+ requestAnimationFrame(loop)
+}
+async function connectCSI(){
+ try{
+  const d=await request('csi')
+  if(!d.frames)throw Error('No current CSI. Start apps/rf/bridge.py with your controller address.')
+  loadFile(d);bridge=true;setSourceLabel('ESPARGOS')
+ }catch(e){$('dialog').close();toast(e.message)}
+}
+setInterval(async()=>{
+ if(!bridge||!running||!usingCSI()||!tools.includes(page)||bridgeBusy)return
+ bridgeBusy=true
+ try{
+  const d=await request('csi')
+  if(!bridge||!usingCSI())return
+  if(!d.frames){setSourceLabel('CSI stale');return}
+  if(d.bw!==source.bw||d.mhz!==source.mhz||d.layout!==source.layout||d.spacing!==source.spacing){
+    bridge=false;setSourceLabel('CSI replay');toast('Array settings changed. Reconnect for new frames.');return
+  }
+  source=d;setSourceLabel('ESPARGOS')
+ }catch{if(bridge)setSourceLabel('CSI stale')}
+ finally{bridgeBusy=false}
+},180)
+function choose(){
+ modal('Data source',`<p>Preview the array, open a saved file, or inspect a local C3 capture.</p>
+ ${btn('demo','Array simulation','music')}
+ ${online?btn('stream','Live ESPARGOS CSI','rx'):''}
+ ${btn('open','Open session or CSI file','upload')}
+ ${btn('sample','C3 sample session','folder')}
+ <button class="btn" data-go="rx">${icon('rx')}C3 receiver</button>
+ <p class="quiet">Use calibrated CSI for direction finding. Single-board IQ and rotation logs open in Sessions.</p>`)
+ $('demo').onclick=()=>{source=seedConfig=simSettings=cube=null;bridge=false;c={...defaults};go(tools.includes(page)?page:'music')}
+ $('sample').onclick=()=>{session=embedded;rotation=null;go('sessions')}
+ if($('stream'))$('stream').onclick=connectCSI
+ $('open').onclick=pick
+}
+function pick(){$('file').value='';$('file').click()}
+function loadFile(data){
+ if(data.format==='MICROWAVE_RADAR_1'){
+  if(![10,20,40,80].includes(data.bw)||!Number.isFinite(data.mhz)||data.mhz<2000||data.mhz>2500||
+   !Array.isArray(data.samples)||data.samples.length!==64||data.samples.some(p=>!Array.isArray(p)||p.length!==8||
+   p.some(a=>!Array.isArray(a)||a.length!==64||a.some(z=>!Array.isArray(z)||z.length!==2||!z.every(Number.isFinite)))))throw Error('Use 64 pulses × 8 virtual channels × 64 tones × [I,Q]')
+  cube=data;go('radar')
+ }else if(data.format==='SAWAIZ_CSI_1'){
+  const {layout,spacing,mhz,bw,frames}=data
+  if(!layouts.some(([x])=>layout===x)||![spacing,mhz,bw].every(x=>Number.isFinite(x)&&x>0)||!Array.isArray(frames)||!frames.length)throw Error('Missing layout, spacing, MHz, bandwidth or frames')
+  const K=frames[0][0].length,n=coords(data).length
+  if(K<8||K>256||frames.some(h=>!Array.isArray(h)||h.length!==n||h.some(row=>!Array.isArray(row)||row.length!==K||row.some(z=>!Array.isArray(z)||z.length!==2||!z.every(Number.isFinite)))))throw Error('Expected frames × antennas × 8–256 bins × [I,Q]')
+  if(data.intervalMs!=null&&(!Number.isFinite(data.intervalMs)||data.intervalMs<=0))throw Error('Invalid frame interval')
+  bridge=false;simSettings=null;source=data;seedConfig={layout,spacing,mhz,bw,tone:Math.floor(K/2)}
+  c={...defaults,...seedConfig};time=0;go('music')
+ }else if(Array.isArray(data.slots)&&data.boards&&data.slots.every(s=>s&&s.captures&&Array.isArray(s.rx))){
+  rotation=data;go('sessions')
+ }else if(Array.isArray(data.nodes)&&data.nodes.length&&data.nodes.every(n=>n&&Array.isArray(n.spectrum?.dbfs)&&Array.isArray(n.constellation))){
+  session=data;rotation=null;go('sessions')
+ }else throw Error('Choose a C3 viewer.json, rotation session.json or SAWAIZ_CSI_1 file.')
+}
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return
+ try{if(file.size>50000000)throw Error('Choose a file smaller than 50 MB.');loadFile(JSON.parse(await file.text()))}
+ catch(e){$('dialog').close();toast('Could not open file. '+e.message)}
+}
+$('source').onclick=choose
+function constellation(canvas,pts){
+ const F=frame(canvas),{w,h}=F
+ const r=Math.max(1,...pts.slice(0,2000).flat().map(Math.abs)),scale=Math.min(w,h)*.445/r
+ F.path([[0,h/2],[w,h/2]],grid);F.path([[w/2,0],[w/2,h]],grid)
+ for(const [i,q] of pts.slice(0,2000))F.dot(w/2+i*scale,h/2-q*scale,1.35,red+'bb')
+ F.text('I',w-14,h/2-13);F.text('Q',w/2+14,12)
+}
+function charts(){return '<div class="pair"><div><h3>Spectrum · dBFS / MHz</h3><canvas id="spec"></canvas></div><div><h3>I/Q constellation</h3><canvas id="iq"></canvas></div></div>'}
+function displayNode(z){
+ const s=z.spectrum
+ lines(frame($('spec')),[s.dbfs],-110,0,s.f_mhz[0],s.f_mhz.at(-1),'',true)
+ constellation($('iq'),z.constellation)
+}
+function showSession(){
+ const content=$('content')
+ $('save').onclick=()=>json('microwave-tomography-session',rotation||session)
+ $('load').onclick=pick
+ if(rotation){
+  const r=rotation
+  content.innerHTML=`<h3>Transmitter rotation</h3><p class="quiet">${Object.keys(r.boards).length} boards · ${safe(r.center_mhz)} MHz · ${safe(r.rate_msps)} MS/s · ${r.slots.filter(s=>s.ok).length} valid slots / ${r.slots.length}</p>
+  ${table(['Turn','TX','RX','Phase °','CFO Hz','Magnitude','Quality','Status'],r.slots.flatMap((s,i)=>s.rx.map(k=>{const a=s.captures[k]||{};return [i+1,s.tx,k,a.phase_deg?.toFixed?.(2),a.cfo_hz?.toFixed?.(1),a.magnitude_adc?.toFixed?.(2),a.quality?.toFixed?.(3),s.ok?'Valid':s.error]})))}
+  <p class="quiet">Per-receiver phase uses independent clocks. These captures cannot supply a coherent aperture without calibration.</p>`
+  return
+ }
+ const x=session
+ content.innerHTML=`<div class="spread"><div><h3>${safe(x.source||'Imported session')}</h3><p class="quiet">${x.nodes.length} nodes · ${x.acceptance?.pass?'Gates passed':'Check acceptance report'}</p></div>
+ ${select('node','Active receiver',x.nodes.map((n,i)=>[i,n.label]),0)}</div>
+ <div id="metrics"></div>${charts()}<div id="fit"></div>
+ <details open><summary>Pairwise clock offsets</summary>${table(['Pair','Clock Δ ppm','Frequency Δ Hz'],(x.pairwise||[]).map(p=>[p.pair,p.delta_clock_ppm,p.delta_freq_hz]))}</details>
+ <details><summary>Acceptance gates</summary>${table(['Receiver','Gate','Pass','Detail'],(x.acceptance?.gates||[]).map(g=>[g.scope,g.name,g.pass,g.detail]))}</details>
+ <details><summary>TX → RX → TX observer</summary><pre>${safe(JSON.stringify(x.txrx||'No observer record',null,2))}</pre></details>`
+ const sel=content.querySelector('select')
+ function render(){
+  const z=x.nodes[+sel.value]
+  $('metrics').innerHTML=table(['Rate MS/s','Gain','SNR dB','Clipped','Peak','RMS','DC (I/Q)','Clock ppm','CFO Hz','Phase RMS °'],[[z.rate_msps,z.gain_index,z.snr_db,z.clipped_samples,z.peak,z.rms,[z.dc_i,z.dc_q].join(' / '),z.clock_ppm,z.freq_offset_hz,z.phase_rms_deg]])
+  displayNode(z)
+  $('fit').innerHTML=''
+  if(z.phase?.deg?.length){
+   const a=z.phase
+   $('fit').innerHTML='<br><h3>Phase and linear fit · ° / µs</h3><canvas style="width:100%;height:220px" id="phasefit"></canvas>'
+   lines(frame($('phasefit')),[a.deg,a.fit_deg],Math.floor(Math.min(...a.deg))-1,Math.ceil(Math.max(...a.deg))+1,a.t_us[0],a.t_us.at(-1))
+  }
+ }
+ sel.onchange=render;render()
+}
+async function request(path,data){
+ const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
+ if(!r.ok)throw Error('Receiver API · '+r.status)
+ return r.json()
+}
+let poll=null
+function other(){
+ const sess=page==='sessions'
+ $('app').innerHTML=header(titles[page],'Microwave Tomography / '+(page==='rx'?'Receiver':sess?'Data':page==='tomo'?'Imaging':'Guide'),sess?btn('load','Open session','upload')+btn('save','Save JSON','download'):'')+'<section id="content"></section>'
+ if(sess)showSession()
+ else if(page==='rx')receiver()
+ else if(page==='tomo'){
+  const views=[['replay/change.html','Change detection'],['night1230/vector/compare.html','Vector and lower band'],['night1230/nonlinear/density.html','Nonlinear inversion'],['night1230/density.html','Transmission and reflection']]
+  const prefix=online?'/maps/':'../../results/tomography/'
+  $('content').innerHTML='<div class="spread">'+select('maps','Saved simulation',views,views[0][0])+'<a target="_blank" rel="noopener" id="detach">Open full viewer ↗</a></div><iframe title="Saved reconstruction" id="tomoframe"></iframe>'
+  const el=$('content').querySelector('select')
+  el.onchange=()=>{$('tomoframe').src=$('detach').href=prefix+el.value};el.onchange()
+ }
+ else{
+ const links=[['ESPARGOS demo applications','https://espargos.net/'],['ESP-SDR firmware and protocol','https://github.com/ESPARGOS/esp-sdr'],['Browser SDR viewer','https://espargos.net/espsdr/app/'],['ESP-SDR installer','https://espargos.net/espsdr/app/flash.html'],['ESPARGOS calibration and SDK','https://espargos.net/docs/'],['ESPARGOS setup','https://espargos.net/setup/'],['C3 firmware project','https://github.com/sawaiz/radarTomography/tree/main/firmware/c3_iq_align']]
+ $('content').innerHTML=`<h2>Array tools</h2><p class="quiet" style="max-width:680px;margin:15px 0 24px">Choose Simulation in the header to change the source. Array processing requires calibrated, phase-coherent data. A stock C3 records one channel at a time. Use Sessions for independent USB receivers.</p>
+ ${tools.map(k=>`<details><summary>${titles[k]}</summary><p>${help[k]}</p><button class="btn" data-go="${k}">Open tool ${icon('arrow')}</button></details>`).join('')}
+ <br><h2>Data formats</h2><p class="quiet" style="margin:15px 0">Load a viewer.json from the C3 analyzer or a rotation session.json. For coherent CSI, import SAWAIZ_CSI_1 JSON with layout, spacing in wavelengths, mhz, bw in MHz and frames indexed by time, row-major antenna, equally spaced frequency bin, then [I,Q]. Use 8–256 bins. Optional intervalMs controls playback. Export a frame from Spatial spectrum for a working example. MIMO accepts MICROWAVE_RADAR_1 JSON with mhz, bw and samples indexed as 64 pulses × 8 virtual elements × 64 tones × [I,Q]. Use 2 ms pulse spacing. TX is a simulation.</p>
+ <br>${links.map(([name,url])=>`<a class="linkrow" href="${url}" target="_blank" rel="noopener">${name}${icon('arrow')}</a>`).join('')}`
+ }
+}
+function refresh(){clearInterval(poll);route()}
+window.addEventListener('hashchange',refresh)
+window.addEventListener('resize',()=>{if($('graph'))draw();else if(page==='sessions'&&!rotation)$('content').querySelector('select').onchange()})
+window.addEventListener('pagehide',stopCamera)
+refresh();requestAnimationFrame(loop)
+</script>
+</body></html>

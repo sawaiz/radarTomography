@@ -1,9 +1,37 @@
-# SAWAIZ · C5 16-node desktop tomography
+# Microwave Tomography
 
-**Synthetic Aperture Waveform Array Interferometry for Zonal Imaging.** The current [A20 RF-only design](docs/hex64/A20-rf-only.md) uses ESP32-C5HR8 radios, two switched H/V feeds per band, a 13 mm 5.8 GHz patch and a driven/passive pair of 2.4 GHz rings. The 16-node desktop has a 362.844 mm module-centre diameter. The optional sub-GHz converter is a bench proposal only.
+The current [A20 RF-only design](docs/hex64/A20-rf-only.md) uses ESP32-C5HR8 radios, two switched H/V feeds per band, a 13 mm 5.8 GHz patch and a driven/passive pair of 2.4 GHz rings. The 16-node desktop has a 362.844 mm module-centre diameter. The optional sub-GHz converter is a bench proposal only.
 
 The [A16](docs/hex64/A16-ideal-c5-unit.md) single-carrier and [A19](docs/hex64/A19-working-a16-and-fullbody.md) two-carrier studies remain historical references. A20 retains the A19 housing and RF geometry. Earlier sensor counts, electronics budgets and winding studies do not describe the current hardware.
 
+
+## Web console and ESP-SDR receiver
+
+[Desktop viewer](apps/c3_desktop/index.html) · [Large controls](apps/c3_vision/index.html) · [Setup, capture formats and calibration](docs/console/README.md)
+
+Run `.venv/bin/python firmware/c3_iq_align/live_dashboard.py` and open [C3 receiver](http://127.0.0.1:8765/#rx) for single bursts, repeat capture and a scrolling waterfall. Use compatible [ESP-SDR](https://github.com/ESPARGOS/esp-sdr) receive firmware or open a saved IQ file. Each 16,380-sample burst is continuous internally. USB transfers leave gaps.
+
+The [ESPARGOS](https://espargos.net/)-inspired array tools start with simulated signals. Import calibrated CSI or a radar cube for replay. The 3D viewer opens saved reconstructions. Live C3 IQ alone does not provide a coherent array or a measured 3D image.
+
+[![Microwave Tomography simulated spatial spectrum](docs/console/music.png)](docs/console/README.md)
+
+## Chirp Lab and C3 timing
+
+[Open Chirp Lab locally](http://127.0.0.1:8765/#chirp) · [All five waveforms, previous results and C3 replay evidence](docs/console/chirp.md)
+
+For the four stock C3s, start with Wi-Fi training at 40 MS/s. The C3 test library contains a DAC trigger, but it overwrites the receive buffer with a ramp. Arbitrary C3 IQ transmission remains unverified. The lab accepts recorded IQ and exports references, including ZSDR C5 words.
+
+At 40 MS/s with one simulated echo, differential timing and phase RMSE were **2.75 ns and 3.04°** for the 20 MHz coded quartet, **3.79 ns and 3.78°** for the new Wi-Fi control and **4.15 ns and 4.10°** in the earlier full-packet test. The new short-buffer trials omit trigger-window failures and use different noise assumptions. The comparison measures waveform fitting.
+
+**Displacement sensitivity** describes the motion distinguishable from measured phase fluctuations. At 2.44 GHz, 1 mm of path change in air produces about 2.93° of phase change. The lab converts phase noise to motion for two simple geometries. Tomographic resolution requires a separate spatial test.
+
+[![Chirp Lab simulation](docs/console/chirp.png)](docs/console/chirp.md)
+
+## Two-band change detection and four-board preparation
+
+[Inspect the 3D change maps](results/tomography/replay/change.html) and [noise and drift results](results/tomography/replay/README.md). With 60 dB effective SNR and 0.1° phase error per endpoint, the lower band triggered on 31 of 128 changes and 12 of 128 unchanged scans. The high-band median miss was 160 mm among 10 triggered examples in a separate three-tone analysis of the first 32 changes. The ideal high-band baseline missed by 30 mm. These simulations are sensitivity tests.
+
+The [four Super Mini setup](firmware/c3_iq_align/SUPERMINI.md) uses the photographed red C3 ceramic antenna and stock USB boards. One board transmits while three record the same packet. The host rotates through all 12 directed links. Start at 2412 MHz and 40 MS/s. Measure drift and relative angular response before interpreting a change. The 915 MHz sweep requires separate RF hardware.
 
 ## Vector and lower-band torso reconstruction
 

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Microwave Tomography — Radio instruments</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../rf/console.css">
+</head>
+<body data-live="false">
+<header>
+<button class="mark" data-go="music" aria-label="Microwave Tomography home">
+<svg viewBox="0 0 40 40" style="stroke-width:3.3;stroke-linecap:butt" aria-hidden="true"><path d="M2 20a18 18 0 0 1 36 0M7 20a13 13 0 0 1 26 0M12 20a8 8 0 0 1 16 0M17 20a3 3 0 0 1 6 0M2 22a18 16 0 0 0 36 0M7 22a13 11 0 0 0 26 0M12 22a8 6 0 0 0 16 0M17 22a3 1 0 0 0 6 0"/></svg><span>Microwave Tomography</span></button>
+<nav aria-label="Workspace"><button data-go="music">Array tools</button><button data-go="rx">C3 receiver</button><button data-go="sessions">Sessions</button><button data-go="docs">Reference</button></nav>
+<div class="push"><button class="btn" id="source" aria-haspopup="dialog">Data source</button></div>
+</header>
+<div id="shell"><aside id="side" aria-label="Instruments"></aside><main id="app"></main></div>
+<video id="video" playsinline muted hidden></video>
+<dialog id="dialog"></dialog><div role="status" id="notice" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script type="application/json" id="c3-session">
+<!-- C3_SESSION -->
+{}
+<!-- C3_SESSION -->
+</script>
+<script src="../rf/array.js"></script>
+<script src="../rf/plots.js"></script>
+<script src="../rf/receiver.js"></script>
+<script src="../rf/chirp.js"></script>
+<script src="../rf/lab.js"></script>
+<script src="../rf/console.js"></script>
+</body></html>
