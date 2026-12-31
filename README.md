@@ -19,7 +19,7 @@ The [ESPARGOS](https://espargos.net/)-inspired array tools start with simulated 
 
 [Open Chirp Lab locally](http://127.0.0.1:8765/#chirp) · [All five waveforms, previous results and C3 replay evidence](docs/console/chirp.md)
 
-For the four stock C3s, start with Wi-Fi training at 40 MS/s. The C3 test library contains a DAC trigger, but it overwrites the receive buffer with a ramp. Arbitrary C3 IQ transmission remains unverified. The lab accepts recorded IQ and exports references, including ZSDR C5 words.
+[Two-board IQ replay and verification](firmware/c3_iq_align/IQTX.md) uses **c3-rx** on the first C3 and the dedicated **c3-iq-tx** on the second in a shielded fixture. The DAC reported completion at 40 and 80 MS/s. An independent RF capture is still pending. The host now waits for receiver arming and can trigger capture over GPIO4. Stock ESP-NOW rotation remains the starting point for wireless packet measurements.
 
 At 40 MS/s with one simulated echo, differential timing and phase RMSE were **2.75 ns and 3.04°** for the 20 MHz coded quartet, **3.79 ns and 3.78°** for the new Wi-Fi control and **4.15 ns and 4.10°** in the earlier full-packet test. The new short-buffer trials omit trigger-window failures and use different noise assumptions. The comparison measures waveform fitting.
 

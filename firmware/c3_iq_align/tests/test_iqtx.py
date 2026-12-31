@@ -45,6 +45,39 @@ class Replay(unittest.TestCase):
         self.assertEqual(self.send("IQPLAY FIXTURE "+iqtx.crc(self.words)), "ERR inactive")
         self.assertEqual(self.send("!status"), "0 0 0")
 
+    def test_paired(self):
+        import io
+        import json
+        import zlib
+        payload = b"\x01\x00\x00\x00"*16380
+        class Rx(io.BytesIO):
+            def write(self, data):
+                commands.append(data)
+        commands = []
+        replies = (b"BENCH 1 C3 RX 01:02:03:04:05:06\nCAPS ARMCAP\nOK\nOK\n"
+                   b"GAIN MANUAL 30 0 0 0\nARMED\nTRIGGER 1 101 105\n")
+        rx = Rx(replies + f"DATA 16380 {zlib.crc32(payload):08x} 205\n".encode() + payload)
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            iqtx.transfer(self, 80, self.words, True, rx=rx, out=out)
+            self.assertEqual(commands[-1], b"ARMCAP 16380 0\n")
+            self.assertEqual((out/"rx.raw").read_bytes(), payload)
+            meta = json.loads((out/"rx.json").read_text())
+            self.assertEqual(meta["trigger"]["capture_us"], 105)
+            self.assertEqual(meta["near_rail_samples"], 0)
+            self.assertEqual(self.send("!edges"), "1")
+            self.assertEqual(self.send("!status"), "1 256 1")
+
+    def test_missing_arm_never_triggers(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+                iqtx, "arm_receiver", side_effect=RuntimeError("RX did not arm")):
+            with self.assertRaisesRegex(RuntimeError, "RX did not arm"):
+                iqtx.transfer(self, 40, self.words, True, rx=object(), out=Path(folder))
+        self.assertEqual(self.send("!edges"), "0")
+        self.assertEqual(self.send("!status"), "0 0 0")
+        self.assertEqual(self.send("IQPLAY FIXTURE "+iqtx.crc(self.words)), "ERR inactive")
+
     def test_once(self):
         self.assertIn("DAC_DONE 80 256", iqtx.transfer(self, 80, self.words, True))
         self.assertEqual(self.send("IQPLAY FIXTURE "+iqtx.crc(self.words)), "ERR inactive")

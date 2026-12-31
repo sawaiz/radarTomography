@@ -66,7 +66,7 @@ The earlier [A17 study](../hex64/A17-ringlab-iq-software-backlog.md) documented 
 
 A read-only inspection of ESP-IDF 25fe69f946311abdaf9ad56591f25fedbc20ac98 found a 290-byte dactrig function in components/esp_phy/lib/esp32c3/librftest.a (SHA-256 2502788b25b8e52d71fdb52ebad4f73ae91a2af949d7444d92010c07ca0dd6b0). It fills a ramp at the **same 0x3fcb0000 bank** as the receiver, masks the length to 14 bits, triggers the DAC test and polls for completion without a timeout. Calling it would overwrite an uploaded waveform. The symbol alone cannot establish sample packing, DAC rate, RF routing, phase continuity or safe power control. Avoid concurrent capture and playback.
 
-The next hardware check is a bounded, isolated fixture test with a separately monitored receiver, a reserved buffer, timeout and explicit shutdown. Verify known positive and negative baseband tones, ordering, image rejection, duration, level and repeatability before chirps. Compare repeated empty-scene and known-motion measurements. No firmware was flashed or RF emitted in this study.
+The [C3 fixture implementation](../../firmware/c3_iq_align/IQTX.md) now supports a bounded upload, an optional GPIO trigger and a paired receiver capture. Single-board tests reported DAC completion at 40 and 80 MS/s. An independent RF measurement is pending. Verify known positive and negative baseband tones, ordering, image rejection, duration, level and repeatability before chirps. Compare repeated empty-scene and known-motion measurements. No firmware was flashed or RF emitted in this study.
 
 ## Reproduce from the repository root
 
