@@ -160,3 +160,51 @@ The original 20 ms firmware reported a pilot send error on eight consecutive att
 | COM10 to COM9 | 9/10 | 0.979 | +7.52 kHz |
 
 All 20 files passed CRC and independent host replay. One lacked a usable long training field. The median software launch offset was +2 µs on both receivers. Raw phase varied widely between restarts. These numbers describe a short link test. A simultaneous second receiver is still needed to evaluate differential phase and reference cancellation.
+
+## Test phase repeatability across turns
+
+Run the offline check on folders containing session.json and raw IQ from three boards at 40 or 80 MS/s. It reads previously accepted turns and verifies file sizes and CRCs. The 16 MS/s run lacks the full set of training tones and has a noninteger number of samples per symbol.
+
+```sh
+.venv/bin/python firmware/c3_iq_align/check_coherence.py build/three-usb/{three40g,g44r40,phase44check,three30}
+```
+
+For each sender, average the two long training symbols after receiver frequency correction. Use the existing packet timing fits, correct the fractional FFT start and form the observer spectrum times the conjugate reference spectrum. Compare each later packet with the first accepted packet from that sender. Fit one common phase rotation on 26 even tones and score the other 26. All tones contributed to the original timing and carrier offset fits, so the odd tones are held out only from the common rotation. Each range below spans three sender-specific medians of absolute wrapped error over turns and odd tones.
+
+| Gain at 40 MS/s | Comparisons after baselines | Before rotation removal | After removal |
+|---|---:|---:|---:|
+| 40 | 22 | 71.9–130.0° | 5.7–8.7° |
+| 44 | 23 | 42.9–118.3° | 4.8–6.2° |
+| 44 repeat | 19 | 92.8–123.2° | 5.0–6.0° |
+| 48 | 20 | 58.7–111.9° | 2.9–4.2° |
+
+This measures the repeatability of spectral shape. A real common phase shift also disappears, and packet timing alignment removes much of a linear phase slope. These numbers do not measure carrier continuity or displacement resolution. Gain 48 had rejected turns including clipping. Compare yields as well as accepted errors.
+
+### Next experiments
+
+1. **USB only, current firmware.** Fix the boards and cables. Collect empty, known reflector, empty again at gain 44 and 40 MS/s. Use the same first empty spectrum as baseline for all three blocks, keeping sender and receiver order fixed. The script currently starts a new baseline per folder, so run one uninterrupted session and log object changes by round for this comparison. Look for changes above empty-to-empty spread that reverse after removal.
+2. **Controlled motion.** Use the fixed-role procedure below with a stationary direct link and a reflector on a known translation stage. Repeat a zero-motion control between steps. Compare against a separately measured reference before assigning displacement to phase.
+3. **Controlled reference.** Use the [shared pilot](../../docs/hex64/A18-c3-iq-alignment-firmware.md) to compare idle, retune and restart under stable illumination. The [C3 turnaround fixture](TIMING.md#guarded-txrxtx-fixture) requires the dedicated firmware and shielded setup described there. The archived [C5 phase kit](../../docs/references/ringlab-update-2026-12-27/phase-kit/README.md) is a separate implementation. Preserve a scene-independent phase reference for any test of absolute changes.
+
+## Fixed-role pilot pairs
+
+The same c3-rotate binary now supports a bounded fixed-role series as well as the original rotation. All three units must answer ROTATE PAIR? with PAIR 1 16 350000 160. Older rotation builds lack this command. No GPIO or external AP is required. The source uses channel 1, 6 Mb/s ESP-NOW broadcasts and the existing power cap. Arbitrary IQ replay stays off.
+
+On Chimera verify the USB identities before using the example ports. The first port transmits. The remaining two are the ordered receiver pair. These commands start real Wi-Fi transmissions. Choose fresh output directories.
+
+```powershell
+Set-Location "$HOME\radarTomography\usb-four-67e89bd"
+.\env\Scripts\python.exe reference-v1\fixed_pair.py --ports COM9 COM10 COM11 --gain 44 --gap 0 --count 16 --output run\0
+.\env\Scripts\python.exe reference-v1\fixed_pair.py --ports COM10 COM9 COM11 --gain 44 --gap 0 --count 16 --output run\1
+.\env\Scripts\python.exe reference-v1\fixed_pair.py --ports COM11 COM9 COM10 --gain 44 --gap 0 --count 16 --output run\2
+.\env\Scripts\python.exe reference-v1\pair_phase.py run\0 run\1 run\2 --save run\analysis.json
+```
+
+* Both RX boards must acknowledge HOLD before SEND. One RL01 marker starts the entire series. Each board schedules from its local callback, with the first TX request 30 ms later and successive pairs 350 ms apart. RX starts nominally 160 µs before each request. USB drains both 16,380-word captures concurrently. A reset occurs at series end to restore the normal PHY. A missed deadline, stale receiver calibration or transport error can end the series early. Do not mix partial directories with completed runs.
+* Each TX event queues RL02 and RL03 with a common per-event value and waits for both send completions. The gap argument adds 0–200 µs between requests. Actual spacing comes from IQ. Callback timestamps are software diagnostics. The host checks tokens and indices on USB, searches for two ordered L-LTF peaks, rejects ambiguous, clipped and gain-changing captures, and verifies payload similarity between receivers for each peak plus spacing agreement within 0.15 µs. It does not decode the over-air token. Unrelated traffic remains a possible confounder.
+* For each capture the estimator removes per-receiver carrier offset estimated on pilot one. It multiplies the aligned second receiver by the conjugate of the first, sums in ten 8 µs blocks, unwraps the block phases and fits a straight line. The line and initial offsets predict the receiver-pair phase at the measured second L-LTF time. The second phase is used only for scoring. Detection, DC removal and sample quality checks use the full capture. A weak first-pilot block invalidates the fit.
+* In [the summary](../../docs/console/c3-pairs.json), raw_deg is the uncorrected change, ltf_deg uses only training-field frequency estimates, corrected_deg adds the earlier 4-to-19 µs phase slope, and long_deg uses the 80 µs fit. intra_deg is the previous within-packet metric. All are medians of absolute wrapped errors. first_R is the circular concentration of first-pilot receiver phase within one series, from zero to one. The pooled results weight accepted turns equally.
+* shifted_deg is a negative control. Keep each prediction and replace its observation with the next accepted second-pilot phase in that series, wrapping at the end.
+* between_deg measures uncorrected phase change between consecutive first pilots. extrapolated_deg predicts the next first pilot using the previous fit and local ADC start timestamps. Comparisons skip rejected neighbors and series boundaries. A 350 ms extrapolation is very sensitive to clock errors. Only two adjacent comparisons survived in the longer-gap experiment. Random phase, drift, callback latency and timestamp errors cannot be separated from these data alone.
+
+Use the short gap first. Test a longer delay only after checking how much of the second pilot fits. Keep the measurement geometry stationary for controls and record antenna orientation and cable routing. Run the independent-clock and injected-phase tests before changing the estimator.

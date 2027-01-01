@@ -13,7 +13,7 @@ import rotate_c3 as host
 from rotate_iq import LEAD_US,N,SIGNS,estimate,payload_match,compare
 
 
-def record(start, hz, phase, seed=5, rate=16):
+def record(start, hz, phase, seed=5, rate=16, payload_us=44):
     FS=rate*1e6
     # Independently synthesize a continuous periodic training field via a
     # 5x oversampled 20 MHz IFFT, including the two band-edge tones.
@@ -22,12 +22,12 @@ def record(start, hz, phase, seed=5, rate=16):
     period=np.fft.ifft(freq)*320/np.sqrt(52)
     t=np.arange(N)-start
     rng=np.random.default_rng(seed)
-    data=rng.normal(size=44*rate)+1j*rng.normal(size=44*rate)
+    data=rng.normal(size=payload_us*rate)+1j*rng.normal(size=payload_us*rate)
     x=np.zeros(N,complex)
     m=(t>=0)&(t<8*rate)
     x[m]=np.interp((t[m]*100e6/FS-160)%320,np.arange(321),np.r_[period,period[0]])
-    m=(t>=8*rate)&(t<44*rate)
-    x[m]=np.interp(t[m],np.arange(44*rate),data)
+    m=(t>=8*rate)&(t<payload_us*rate)
+    x[m]=np.interp(t[m],np.arange(payload_us*rate),data)
     x*=60*np.exp(1j*(2*np.pi*hz*t/FS+np.deg2rad(phase)))
     x+=rng.normal(size=N)+1j*rng.normal(size=N)
     bits=lambda a: np.rint(a).astype('i4')&1023

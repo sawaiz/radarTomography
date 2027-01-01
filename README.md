@@ -33,6 +33,24 @@ Gain 48 gave the strongest suppression but clipped once. The longer window caugh
 
 [Setup and replay](docs/console/reference.md) · [Measured summary and rejection counts](docs/console/c3-phase.json) · [Simulated example for Sessions](docs/console/reference-example.json)
 
+### Fixed roles and two pilots per capture
+
+**Use two closely spaced ESP-NOW packets in one IQ capture for short-term relative phase.** Keeping the same transmitter and receivers powered between captures did not give reliable phase prediction across 350 ms gaps.
+
+All three boards ran the new firmware at gain 44 and 16 MS/s. Each series held one TX and two RX roles for 16 captures without a restart, with all three TX choices tested in separate series. The first pilot supplied the phase and drift estimate. The second supplied the comparison. Each row pools 48 scheduled captures. Errors are absolute wrapped differences between predicted and observed receiver-pair phase, scored on accepted captures only.
+
+| Series | Accepted | Median pilot spacing | Earlier short fit | 80 µs fit | 80 µs fit, 90th percentile |
+|---|---:|---:|---:|---:|---:|
+| Back-to-back requests | 42/48 | 235 µs | 16.0° | 2.0° | 5.2° |
+| Independent repeat | 39/48 | 235 µs | 14.6° | 1.9° | 6.6° |
+| 200 µs extra request delay | 14/48 | 496 µs | 49.2° | 3.1° | 10.2° |
+
+As a negative control, substituting the next accepted second-pilot phase from the same series raised median errors to 86.7° and 84.2° in the two short-gap runs. All 288 receiver files passed CRC verification. Longer spacing frequently lost the second training field from the 1,024 µs window. The previous single-packet result of 1.45° at this gain and rate tested a much shorter prediction inside one packet. The short-fit column above extends that earlier method to the second packet for a direct comparison.
+
+Across adjacent 350 ms captures, extrapolating from the previous first pilot gave median errors of **89.8° and 84.6°** in the two short-gap runs. The older reset-between-turns run had 91.2° median uncorrected change for adjacent visits to the same sender, at a different cadence. These comparisons do not isolate the effect of resets. There was no calibrated RF reference or known physical motion. The measurements do not establish absolute phase accuracy, displacement sensitivity or coherent imaging across turns.
+
+[Fixed-role procedure and analysis](firmware/c3_iq_align/ROTATION.md#fixed-role-pilot-pairs) · [Per-sender results and rejection counts](docs/console/c3-pairs.json)
+
 ## Chirp Lab and C3 timing
 
 [Open Chirp Lab locally](http://127.0.0.1:8765/#chirp) · [All five waveforms, previous results and C3 replay evidence](docs/console/chirp.md)

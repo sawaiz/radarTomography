@@ -1,0 +1,262 @@
+{
+  "fixed0": {
+    "attempts": 48,
+    "summary": {
+      "valid": 42,
+      "spacing_us": 235.0,
+      "min_match": 0.935,
+      "raw_deg": 136.676,
+      "ltf_deg": 76.385,
+      "corrected_deg": 16.039,
+      "long_deg": 2.009,
+      "intra_deg": 1.392,
+      "between_deg": 92.571,
+      "extrapolated_deg": 89.845,
+      "shifted_deg": 86.694,
+      "adjacent": 34,
+      "long_p90_deg": 5.231
+    },
+    "series": [
+      {
+        "tx": "A",
+        "summary": {
+          "valid": 13,
+          "spacing_us": 235.0,
+          "min_match": 0.921,
+          "raw_deg": 64.754,
+          "ltf_deg": 76.882,
+          "corrected_deg": 12.903,
+          "long_deg": 1.996,
+          "intra_deg": 1.381,
+          "between_deg": 72.177,
+          "extrapolated_deg": 110.701,
+          "shifted_deg": 107.094,
+          "adjacent": 10,
+          "long_p90_deg": 4.436,
+          "first_R": 0.393
+        },
+        "rejected": {
+          "gain changed": 1,
+          "missing or truncated L-LTF": 2
+        }
+      },
+      {
+        "tx": "B",
+        "summary": {
+          "valid": 15,
+          "spacing_us": 225.999,
+          "min_match": 0.918,
+          "raw_deg": 158.186,
+          "ltf_deg": 67.273,
+          "corrected_deg": 24.368,
+          "long_deg": 2.936,
+          "intra_deg": 1.471,
+          "between_deg": 93.466,
+          "extrapolated_deg": 83.97,
+          "shifted_deg": 83.53,
+          "adjacent": 13,
+          "long_p90_deg": 4.72,
+          "first_R": 0.254
+        },
+        "rejected": {
+          "missing or truncated L-LTF": 1
+        }
+      },
+      {
+        "tx": "C",
+        "summary": {
+          "valid": 14,
+          "spacing_us": 235.0,
+          "min_match": 0.957,
+          "raw_deg": 136.676,
+          "ltf_deg": 88.52,
+          "corrected_deg": 17.354,
+          "long_deg": 1.593,
+          "intra_deg": 1.383,
+          "between_deg": 112.57,
+          "extrapolated_deg": 89.976,
+          "shifted_deg": 76.401,
+          "adjacent": 11,
+          "long_p90_deg": 6.131,
+          "first_R": 0.311
+        },
+        "rejected": {
+          "missing or truncated L-LTF": 2
+        }
+      }
+    ]
+  },
+  "fixedRepeat": {
+    "attempts": 48,
+    "summary": {
+      "valid": 39,
+      "spacing_us": 234.999,
+      "min_match": 0.907,
+      "raw_deg": 120.281,
+      "ltf_deg": 63.752,
+      "corrected_deg": 14.578,
+      "long_deg": 1.928,
+      "intra_deg": 1.116,
+      "between_deg": 72.676,
+      "extrapolated_deg": 84.627,
+      "shifted_deg": 84.231,
+      "adjacent": 30,
+      "long_p90_deg": 6.554
+    },
+    "series": [
+      {
+        "tx": "A",
+        "summary": {
+          "valid": 14,
+          "spacing_us": 235.0,
+          "min_match": 0.931,
+          "raw_deg": 55.462,
+          "ltf_deg": 74.374,
+          "corrected_deg": 10.44,
+          "long_deg": 2.157,
+          "intra_deg": 1.006,
+          "between_deg": 48.483,
+          "extrapolated_deg": 68.232,
+          "shifted_deg": 84.315,
+          "adjacent": 11,
+          "long_p90_deg": 6.08,
+          "first_R": 0.234
+        },
+        "rejected": {
+          "missing or truncated L-LTF": 2
+        }
+      },
+      {
+        "tx": "B",
+        "summary": {
+          "valid": 14,
+          "spacing_us": 234.999,
+          "min_match": 0.893,
+          "raw_deg": 165.098,
+          "ltf_deg": 54.509,
+          "corrected_deg": 20.118,
+          "long_deg": 1.84,
+          "intra_deg": 2.732,
+          "between_deg": 71.866,
+          "extrapolated_deg": 91.8,
+          "shifted_deg": 70.355,
+          "adjacent": 11,
+          "long_p90_deg": 6.925,
+          "first_R": 0.3
+        },
+        "rejected": {
+          "missing or truncated L-LTF": 2
+        }
+      },
+      {
+        "tx": "C",
+        "summary": {
+          "valid": 11,
+          "spacing_us": 235.001,
+          "min_match": 0.915,
+          "raw_deg": 108.845,
+          "ltf_deg": 87.999,
+          "corrected_deg": 6.119,
+          "long_deg": 2.091,
+          "intra_deg": 0.69,
+          "between_deg": 107.749,
+          "extrapolated_deg": 89.692,
+          "shifted_deg": 86.464,
+          "adjacent": 8,
+          "long_p90_deg": 4.646,
+          "first_R": 0.071
+        },
+        "rejected": {
+          "missing or truncated L-LTF": 5
+        }
+      }
+    ]
+  },
+  "fixed200": {
+    "attempts": 48,
+    "summary": {
+      "valid": 14,
+      "spacing_us": 496.001,
+      "min_match": 0.914,
+      "raw_deg": 65.771,
+      "ltf_deg": 48.09,
+      "corrected_deg": 49.228,
+      "long_deg": 3.098,
+      "intra_deg": 1.439,
+      "between_deg": 34.347,
+      "extrapolated_deg": 140.543,
+      "shifted_deg": 84.758,
+      "adjacent": 2,
+      "long_p90_deg": 10.218
+    },
+    "series": [
+      {
+        "tx": "A",
+        "summary": {
+          "valid": 4,
+          "spacing_us": 505.0,
+          "min_match": 0.94,
+          "raw_deg": 172.31,
+          "ltf_deg": 34.421,
+          "corrected_deg": 55.683,
+          "long_deg": 1.73,
+          "intra_deg": 2.156,
+          "shifted_deg": 88.834,
+          "adjacent": 0,
+          "long_p90_deg": 3.682,
+          "first_R": 0.275
+        },
+        "rejected": {
+          "missing or truncated L-LTF": 12
+        }
+      },
+      {
+        "tx": "B",
+        "summary": {
+          "valid": 7,
+          "spacing_us": 495.999,
+          "min_match": 0.893,
+          "raw_deg": 10.7,
+          "ltf_deg": 64.892,
+          "corrected_deg": 46.571,
+          "long_deg": 7.313,
+          "intra_deg": 0.855,
+          "between_deg": 34.347,
+          "extrapolated_deg": 140.543,
+          "shifted_deg": 69.662,
+          "adjacent": 2,
+          "long_p90_deg": 13.463,
+          "first_R": 0.456
+        },
+        "rejected": {
+          "missing or truncated L-LTF": 8,
+          "poor training fit": 1
+        }
+      },
+      {
+        "tx": "C",
+        "summary": {
+          "valid": 3,
+          "spacing_us": 496.001,
+          "min_match": 0.921,
+          "raw_deg": 127.695,
+          "ltf_deg": 88.413,
+          "corrected_deg": 26.414,
+          "long_deg": 4.054,
+          "intra_deg": 1.404,
+          "shifted_deg": 137.383,
+          "adjacent": 0,
+          "long_p90_deg": 7.255,
+          "first_R": 0.255
+        },
+        "rejected": {
+          "missing or truncated L-LTF": 13
+        }
+      }
+    ]
+  },
+  "previous_rotation": {
+    "adjacent": 23,
+    "between_deg": 91.217
+  }
+}

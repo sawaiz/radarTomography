@@ -256,7 +256,7 @@ def check_simulation():
 def check_docs():
     note = NOTE.read_text()
     for phrase in (
-        "Both ESP-IDF C3 builds passed on Chimera. Physical C3 captures are still outstanding",
+        "The continuous-pilot experiment remains unverified",
         "shared-reference estimate",
         "same true start",
         "Absolute epoch",
@@ -269,7 +269,12 @@ def check_docs():
     readme = (ROOT / "README.md").read_text()
     assert "A18-c3-iq-alignment-firmware.md" in readme
     assert "checks_c3_iq_align.py" in readme
-    assert "physical captures have not been run" in readme
+    assert "docs/console/c3-phase.json" in readme
+    runs = json.loads((ROOT / "docs/console/c3-phase.json").read_text())["runs"]
+    assert {r["rate_msps"] for r in runs if r["gain"] == 44} >= {16, 40}
+    for run in runs:
+        assert run["crc_checked"] == 2 * run["turns"]
+        assert run["valid"] + sum(run["rejected"].values()) == run["turns"]
     assert "A18-c3-iq-alignment-firmware.md" in (
         ROOT / "docs/hex64/A17-ringlab-iq-software-backlog.md"
     ).read_text()

@@ -37,7 +37,7 @@ def search_bank(rate,delay):
     return fft(models[:,::-1].conj(),next_fast_len(N+len(t)-1))
 
 
-def estimate(words,rate=16):
+def estimate(words,rate=16, *, pair=False):
     T,_=basis(rate)
     FS=rate*1e6
     iq = decode_words(words)
@@ -66,11 +66,24 @@ def estimate(words,rate=16):
             coarse[better]=khz
             shift[better]=delay
             score=np.maximum(score,quality)
-    n = int(score.argmax())
-    if score[n] < .42 or n < len(T) or n+40*rate > N:
-        raise ValueError("missing or truncated L-LTF")
-    if score[np.abs(np.arange(len(score))-n)>len(T)].max() > .8*score[n]:
+    peaks = []
+    for _ in range(2 if pair else 1):
+        n = int(score.argmax())
+        if score[n] < .42 or n < len(T) or n+40*rate > N:
+            raise ValueError("missing or truncated L-LTF")
+        peaks.append((n, score[n]))
+        score[max(0,n-len(T)):n+len(T)+1] = 0
+    if score.max() > .8*peaks[-1][1]:
         raise ValueError("ambiguous packet")
+    if pair and abs(peaks[0][0]-peaks[1][0]) < 80*rate:
+        raise ValueError("overlapping pilots")
+    fits = [_fit(n,x,energy,shift,coarse,rate) for n,_ in sorted(peaks)]
+    return fits if pair else fits[0]
+
+
+def _fit(n,x,energy,shift,coarse,rate):
+    T,_=basis(rate)
+    FS=rate*1e6
     y = x[n:n+len(T)]
 
     def matched(v):
