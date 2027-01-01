@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#define ROTATE_INTERVAL_US 30000
 #define ROTATE_GUARD_US 20
 #define ROTATE_LATE_US 150
 #define ROTATE_MHZ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ
@@ -45,10 +46,14 @@ static inline rotate_clock_t rotate_stamp(void) {
     return (rotate_clock_t){.us=esp_timer_get_time(),.cycle=cycle};
 }
 
-/* A coarse wall-clock guard prevents long waits on stale callbacks. */
-static void rotate_coarse(int64_t deadline) {
+/* PCCR can pause while the task sleeps. Re-anchor the cycle epoch
+ * near launch using the continuously running microsecond timer. */
+static void rotate_coarse(rotate_clock_t *base, unsigned delay_us) {
+    int64_t deadline=base->us+delay_us;
     while (deadline-esp_timer_get_time()>2500) vTaskDelay(1);
-    while (deadline-esp_timer_get_time()>ROTATE_GUARD_US) {}
+    while (deadline-esp_timer_get_time()>ROTATE_GUARD_US/2) {}
+    rotate_clock_t now=rotate_stamp();
+    base->cycle=now.cycle+(uint32_t)(base->us-now.us)*ROTATE_MHZ;
 }
 
 /* Machine-mode C3 PCCR (the CSR used by esp_cpu_get_cycle_count).
@@ -71,8 +76,8 @@ static inline __attribute__((always_inline)) bool rotate_spin(uint32_t target) {
 
 /* Leave interrupts enabled for TX. esp_now_send still has to contend for airtime. */
 static bool IRAM_ATTR __attribute__((noinline)) rotate_tx_due(rotate_clock_t sent) {
-    return esp_timer_get_time()-sent.us<20000+ROTATE_LATE_US &&
-           rotate_spin(sent.cycle+20000u*ROTATE_MHZ);
+    return esp_timer_get_time()-sent.us<ROTATE_INTERVAL_US+ROTATE_LATE_US &&
+           rotate_spin(sent.cycle+ROTATE_INTERVAL_US*ROTATE_MHZ);
 }
 
 static rotate_clock_t snapshot_at;

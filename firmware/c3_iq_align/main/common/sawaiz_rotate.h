@@ -60,7 +60,7 @@ static void rotate_command(const char *line) {
     uint8_t mac[6];
     if (!strcmp(line,"ROTATE?")) {
         if (esp_wifi_get_mac(WIFI_IF_STA,mac)!=ESP_OK) { reply("ERR mac\n"); return; }
-        snprintf(buf,sizeof(buf),"ROTATE 1 " MACSTR " %s\n",MAC2STR(mac),
+        snprintf(buf,sizeof(buf),"ROTATE 2 " MACSTR " %s\n",MAC2STR(mac),
                  needs_reset ? "RESET" : "READY");
         reply(buf);
         return;
@@ -75,7 +75,7 @@ static void rotate_command(const char *line) {
         needs_reset=true;
         rotate_clock_t t;
         if (!send_packet("RL01",token,&t)) { reply("ERR marker\n"); return; }
-        rotate_coarse(t.us+20000);
+        rotate_coarse(&t,ROTATE_INTERVAL_US);
         if (!rotate_tx_due(t) || !send_packet("RL02",token,&t)) {
             reply("ERR pilot\n"); return;
         }
@@ -110,7 +110,7 @@ static void rotate_command(const char *line) {
         }
         if (token==mark.token && !memcmp(mac,mark.mac,6)) break;
     } while (true);
-    unsigned delay_us=20000u-plan.lead_us;
+    unsigned delay_us=ROTATE_INTERVAL_US-plan.lead_us;
     snapshot_at.us=mark.received.us+delay_us;
     snapshot_at.cycle=mark.received.cycle+delay_us*ROTATE_MHZ;
     snapshot_late_us=plan.lead_us<ROTATE_LATE_US ? plan.lead_us : ROTATE_LATE_US;

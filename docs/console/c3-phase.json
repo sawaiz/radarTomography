@@ -1,0 +1,111 @@
+{
+  "methods": [
+    "scalar",
+    "drift"
+  ],
+  "runs": [
+    {
+      "gain": 40,
+      "rate_msps": 40,
+      "window_us": 409.5,
+      "turns": 30,
+      "crc_checked": 60,
+      "valid": 25,
+      "rejected": {
+        "missing or truncated L-LTF": 5
+      },
+      "phase_median_abs_deg": [
+        4.199,
+        1.49
+      ],
+      "suppression_median_db": [
+        10.55,
+        10.65
+      ],
+      "improved": 22
+    },
+    {
+      "gain": 48,
+      "rate_msps": 40,
+      "window_us": 409.5,
+      "turns": 30,
+      "crc_checked": 60,
+      "valid": 23,
+      "rejected": {
+        "missing or truncated L-LTF": 4,
+        "short or clipped capture": 1,
+        "gain changed": 2
+      },
+      "phase_median_abs_deg": [
+        2.2,
+        0.81
+      ],
+      "suppression_median_db": [
+        16.22,
+        16.5
+      ],
+      "improved": 18
+    },
+    {
+      "gain": 44,
+      "rate_msps": 40,
+      "window_us": 409.5,
+      "turns": 30,
+      "crc_checked": 60,
+      "valid": 26,
+      "rejected": {
+        "missing or truncated L-LTF": 4
+      },
+      "phase_median_abs_deg": [
+        3.001,
+        0.988
+      ],
+      "suppression_median_db": [
+        11.535,
+        12.08
+      ],
+      "improved": 24
+    },
+    {
+      "gain": 44,
+      "rate_msps": 16,
+      "window_us": 1023.75,
+      "turns": 30,
+      "crc_checked": 60,
+      "valid": 28,
+      "rejected": {
+        "missing or truncated L-LTF": 2
+      },
+      "phase_median_abs_deg": [
+        4.512,
+        1.446
+      ],
+      "suppression_median_db": [
+        7.19,
+        7.84
+      ],
+      "improved": 22
+    },
+    {
+      "gain": 44,
+      "rate_msps": 40,
+      "window_us": 409.5,
+      "turns": 30,
+      "crc_checked": 60,
+      "valid": 22,
+      "rejected": {
+        "missing or truncated L-LTF": 7,
+        "gain changed": 1
+      },
+      "phase_median_abs_deg": [
+        1.508,
+        0.659
+      ],
+      "suppression_median_db": [
+        12.585,
+        12.6
+      ],
+      "improved": 17
+    }
+  ]
+}

@@ -119,8 +119,8 @@ class Machine:
         self.writes=[]
         self.reads=0
         if tx:
-            sent=deadline-20000
-            result=self.call('rotate_tx_due',[sent,sent>>32,goal-20000*160])
+            sent=deadline-self.interval
+            result=self.call('rotate_tx_due',[sent,sent>>32,goal-self.interval*160])
         else:
             lead,bits=PLANS[rate]
             control=0x80000000 | 16380 | bits
@@ -160,8 +160,10 @@ def load(path):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('elf',type=Path)
+    parser.add_argument('--interval-us',type=int,choices=(20000,30000),default=30000)
     args=parser.parse_args()
     machine=load(args.elf)
+    machine.interval=args.interval_us
     machine.callbacks()
     # Initial delta in CPU cycles, increment per read, wall offset in us, accept.
     cases=[('guard',-3200,8,-20,True),('early',-3201,8,-20,False),
@@ -173,7 +175,7 @@ def main():
     for rate in [*PLANS,None]:
         tx=rate is None
         # Keep the wall timer unchanged. Read PCCR 15 us before the deadline.
-        interval=20000 if tx else 20000-PLANS[rate][0]
+        interval=args.interval_us if tx else args.interval_us-PLANS[rate][0]
         cutoff=150 if tx else min(150,PLANS[rate][0])
         probes=[(name,delta,step,min(skew,cutoff-1) if name=='last-valid' else skew,ok)
                 for name,delta,step,skew,ok in cases]

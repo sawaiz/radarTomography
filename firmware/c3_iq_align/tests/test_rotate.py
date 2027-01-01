@@ -35,6 +35,7 @@ def record(start, hz, phase, seed=5, rate=16):
 
 
 class Port:
+    version=1
     def __init__(self,label):
         self.label=label
         self.lines=[]
@@ -54,7 +55,7 @@ class Port:
     def write(self,packet):
         cmd=packet.decode().strip().split()
         if cmd==['ROTATE?']:
-            self.lines.append(f'ROTATE 1 {self.uid} READY\n'.encode())
+            self.lines.append(f'ROTATE {self.version} {self.uid} READY\n'.encode())
         elif cmd[1] in ('RX','IQ','LATE'):
             self.rate=int(cmd[5]) if cmd[1]!='RX' else 16
             self.lead=16 if cmd[1]=='LATE' else LEAD_US[self.rate]
@@ -70,7 +71,7 @@ class Port:
                 assert p.armed==[token,self.uid]
                 lead=p.lead
                 p.raw=record((lead+32)*p.rate+.25+i*20,38000-i*60000,20+i*57,rate=p.rate).tobytes()
-                p.lines.extend([f'PILOT {token} 100 {20100-lead}\n'.encode(),
+                p.lines.extend([f'PILOT {token} 100 {(30100 if p.version==2 else 20100)-lead}\n'.encode(),
                                 f'DATA {N} {zlib.crc32(p.raw):08x} {round(N/p.rate)}\n'.encode()])
         else:
             assert cmd==['ROTATE','RESET']
@@ -121,6 +122,19 @@ class Tests(unittest.TestCase):
             self.assertFalse(result['ok'])
             self.assertEqual(cmd.call_count,1)
 
+    def test_long_interval(self):
+        with patch.object(Port,'version',2):
+            self.session(40)
+
+    def test_mixed_intervals_rejected_before_tx(self):
+        ports=[Port(k) for k in 'ABC']
+        ports[1].version=2
+        Port.sent=[]
+        with tempfile.TemporaryDirectory() as d, patch.object(host.serial,'Serial',side_effect=ports):
+            with self.assertRaisesRegex(ValueError,'mixed'):
+                host.run(list('ABC'),2000000,42,1,Path(d)/'mixed',40)
+        self.assertEqual(Port.sent,[])
+
     def test_four(self):
         self.session(40,labels='ABCD')
 
@@ -134,11 +148,17 @@ class Tests(unittest.TestCase):
             self.assertEqual(Port.sent,list(labels))
             self.assertEqual(len(list(out.glob('*/*.raw'))),len(labels)*(len(labels)-1))
             report=json.loads((out/'session.json').read_text())
+            self.assertEqual(report['interval_us'],30000 if Port.version==2 else 20000)
             self.assertEqual(report['valid'],len(labels))
             self.assertEqual(report['rate_msps'],rate)
             self.assertEqual(report['lead_us'],16 if late80 else LEAD_US[rate])
             for slot in report['slots']:
                 self.assertEqual(len(slot['relative_to_first']),len(labels)-2)
+                pairs=slot['reference_pairs']
+                self.assertEqual(len(pairs),3 if len(labels)==4 else 1)
+                for pair in pairs.values():
+                    self.assertGreater(pair['suppression_db'],10)
+                    self.assertEqual(len(pair['residual_db']),2*rate+1)
                 diff=slot['second_minus_first']
                 self.assertAlmostEqual(diff['local_lag_ns'],20000/rate,delta=4)
                 self.assertAlmostEqual(diff['phase_deg'],57,delta=4)

@@ -149,6 +149,18 @@ def packet_timing(path):
                 lower_decile_median_ps=float(np.median(np.sort(arr)[:int(np.ceil(len(arr)/10))])))
 
 
+def calibrate_packets(measurement, baseline, known_m):
+    """Correct a fixed timestamp bias. Overlapping triples are correlated."""
+    if not np.isfinite(known_m) or known_m < 0:
+        raise ValueError('Invalid baseline distance')
+    bias=baseline['median_ps']*C*1e-12-known_m
+    ranges=np.array([v['range_m'] for v in measurement['exchanges']])-bias
+    return dict(baseline_exchanges=len(baseline['exchanges']),bias_m=bias,
+                median_m=float(np.median(ranges)),p10_m=float(np.percentile(ranges,10)),
+                p90_m=float(np.percentile(ranges,90)),
+                median_clock_ratio_ppm=float(np.median([v['a_over_b_ppm'] for v in measurement['exchanges']])))
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     modes=p.add_subparsers(dest='mode',required=True)
@@ -159,7 +171,10 @@ def main():
     q.add_argument('--cfo-limit',type=float,default=0)
     q.add_argument('--baseline-ps',type=float)
     q.add_argument('--bracket',type=int,nargs=4,metavar=('FIRST','PROBE','LAST','LENGTH'))
-    modes.add_parser('packets').add_argument('csv',type=Path)
+    packets=modes.add_parser('packets')
+    packets.add_argument('csv', type=Path)
+    packets.add_argument('--calibration',type=Path, help='Separate known-distance TUM capture')
+    packets.add_argument('--known-m',type=float, help='Calibration path length in metres')
     modes.add_parser('sweep').add_argument('csv',type=Path)
     args=p.parse_args()
     if args.mode=='iq':
@@ -172,6 +187,12 @@ def main():
             result['change_ps']=result['excess_delay_ps' if args.bracket else 'delay_ps']-args.baseline_ps
     elif args.mode=='packets':
         result=packet_timing(args.csv)
+        if (args.calibration is None)!=(args.known_m is None):
+            p.error('supply --calibration and --known-m together')
+        if args.calibration is not None:
+            if args.csv.samefile(args.calibration):
+                p.error('use independent baseline and test acquisitions')
+            result['calibration']=calibrate_packets(result,packet_timing(args.calibration),args.known_m)
     else:
         f,i,q,u,v=np.loadtxt(args.csv,delimiter=',',skiprows=1,ndmin=2).T
         result=sweep_delay(f,i+1j*q,u+1j*v)

@@ -47,9 +47,9 @@ The host keeps the original RX command at 16 MS/s. At 40 or 80 MS/s it requests 
 
 | MS/s | Divider code | Delay from marker | Lead | Window | Latest packet start after nominal TX allowing 48 µs |
 |---:|---:|---:|---:|---:|---:|
-| 16 | 6 | 19,600 µs | 400 µs | 1,023.75 µs | 575.75 µs |
-| 40 | 1 | 19,880 µs | 120 µs | 409.50 µs | 241.50 µs |
-| 80 | 0 | 19,968 µs | 32 µs | 204.75 µs | 124.75 µs |
+| 16 | 6 | 29,600 µs | 400 µs | 1,023.75 µs | 575.75 µs |
+| 40 | 1 | 29,880 µs | 120 µs | 409.50 µs | 241.50 µs |
+| 80 | 0 | 29,968 µs | 32 µs | 204.75 µs | 124.75 µs |
 
 The old 400 µs lead left 9.5 µs at 40 MS/s and ended 195.25 µs before the nominal TX request at 80 MS/s. The estimator now scales its 8 µs training field, ambiguity guard, 40 µs post-start requirement and 13–37 µs payload comparison by rate. At 16 MS/s it also searches half-sample offsets to avoid missing narrow correlation peaks.
 
@@ -82,14 +82,14 @@ python firmware/c3_iq_align/rotate_c3.py --ports PORT_A PORT_B PORT_C \
   --rate-msps 80 --late-80 --rounds 10 --gain 42 --output build/rotation/late80
 ```
 
-The host sends ROTATE LATE and waits for both boards to acknowledge ARMED 80 16. If either fails to confirm, it skips transmission. The firmware starts RX 19,984 µs after the marker callback. The 204.75 µs buffer can now include 48 µs of a packet starting up to 140.75 µs after nominal TX. A launch already 16 µs late is rejected. The default 80 MS/s mode retains the 32 µs lead and accepts earlier arrivals. Both images use the same payload checks.
+The host sends ROTATE LATE and waits for both boards to acknowledge ARMED 80 16. If either fails to confirm, it skips transmission. The firmware starts RX 29,984 µs after the marker callback. The 204.75 µs buffer can now include 48 µs of a packet starting up to 140.75 µs after nominal TX. A launch already 16 µs late is rejected. The default 80 MS/s mode retains the 32 µs lead and accepts earlier arrivals. Both images use the same payload checks.
 
 A [channel 6 simulation](../../results/tomography/night1230/README.md) recovered more pairs with the later trigger under variable delay. With light delay, a separate timing-only test saw a decline from 99.96% to 98.37%. Compare accepted pairs, missed windows, and empty-scene repeatability on hardware before selecting a lead. The simulated frequency sweep is separate from the firmware's fixed channel 1.
 
 ## Timing and interpretation
 
 1. The host checks station MACs and requires both RX acknowledgments before TX. A normal [ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/network/esp_now.html) broadcast on channel 1 carries a fresh slot token. Each observer checks the source and token. The sender requests 802.11g 6 Mb/s with a maximum power setting of 8 quarter-dBm units.
-2. The marker opens a coarse window. TX requests one more broadcast 20 ms after its send callback. Each observer switches to manual-gain direct IQ and uses the rate-specific delay above. Channel contention and callback latency can cause a miss. Both USB streams drain concurrently. Boards restart between turns so the next sender begins with a clean Wi-Fi PHY.
+2. The marker opens a coarse window. TX requests one more broadcast 30 ms after its send callback. Each observer switches to manual-gain direct IQ and uses the rate-specific delay above. Channel contention and callback latency can cause a miss. Both USB streams drain concurrently. Boards restart between turns so the next sender begins with a clean Wi-Fi PHY.
 3. The host searches raw IQ over carrier offsets, then jointly refines fractional lag and frequency using the [legacy long training field](https://www.mathworks.com/help/wlan/ref/wlanlltf.html). The coherent fit gives phase at the fitted training-field start and amplitude in ADC units. Only the 16 MS/s fit omits the outer two tones, which lie above Nyquist. Strong multipath can shift the fitted peak. The host rejects clipping, changing gain, weak or ambiguous fits and poorly correlated payloads. Payload correlation is a consistency check. It does not decode the pilot or guarantee identity on a busy channel.
 4. The reported local lag includes capture-start skew. Phase includes independent local oscillators and receive-chain offsets. Neither quantity alone gives absolute propagation time, distance or calibrated phase. Restarting deliberately breaks phase continuity between turns. Do not coherently add slots without a separate reference. The first experiment measures repeatability and shared-packet acquisition.
 
@@ -99,9 +99,9 @@ Chimera compiled and merged the image. Host tests exercise a complete mocked rot
 
 ## Cycle timing on the ESP32-C3
 
-The rotating image uses [a bounded RISC-V loop](main/common/sawaiz_deadline.h) for the end of each local wait. The marker callbacks sample the C3 CPU cycle counter before queueing. At the pinned 160 MHz, RX targets 160 times the chosen marker delay in microseconds and TX targets 3,200,000 after its marker completion. These are independent clocks. Keep dynamic frequency scaling disabled.
+The rotating image uses [a bounded RISC-V loop](main/common/sawaiz_deadline.h) for the end of each local wait. The marker callbacks sample the C3 CPU cycle counter before queueing. Firmware v2 uses a 30 ms interval to allow RX calibration to finish. The host still supports v1 at 20 ms and rejects mixed groups before arming. Check interval_us in session.json. Subtract 10 ms from the table delays for v1. These are independent clocks. Keep dynamic frequency scaling disabled.
 
-The task sleeps for most of the interval, then polls the microsecond timer until about 20 µs remain. RX enters the existing capture critical section before the final wait. TX keeps interrupts enabled. The loop reads the C3 machine performance counter, subtracts the target modulo 2³², branches on the signed difference and bounds retries with a countdown. A stalled counter, an implausibly early cycle reading or a delay of 150 µs or more rejects the attempt. The RX wall-clock check also rejects a delay reaching the selected lead. The SRAM ownership transfer and memory fence stay in their original order. RX records its software timestamp immediately after the trigger writes. Older builds took it before those writes.
+The task sleeps for most of the interval, then polls the microsecond timer until about 10 µs remain. It samples the wall timer and cycle counter again to recover from pauses in cycle counting during sleep. Only the remaining time uses the fixed 160 MHz conversion. RX enters the existing capture critical section before the final wait. TX keeps interrupts enabled. The loop reads the C3 machine performance counter, subtracts the target modulo 2³², branches on the signed difference and bounds retries with a countdown. A stalled counter, an implausibly early cycle reading or a delay of 150 µs or more rejects the attempt. The RX wall-clock check also rejects a delay reaching the selected lead. The SRAM ownership transfer and memory fence stay in their original order. RX records its software timestamp immediately after the trigger writes. Older builds took it before those writes.
 
 On Chimera the linked rotation image has the five-instruction polling loop in internal RAM for both deadlines. The RX path has no timer call between the loop and the trigger stores. To inspect the actual code after a toolchain change, run this in the patched checkout with ESP-IDF active.
 
@@ -109,7 +109,7 @@ On Chimera the linked rotation image has the five-instruction polling loop in in
 riscv32-esp-elf-objdump -d build-rotate/*.elf | sed -n '/<dump_trigger.*>:/,/^$/p; /<rotate_tx_due.*>:/,/^$/p'
 ```
 
-Run the empty scene for at least ten rounds. For each valid raw capture, launch_offset_us equals adc_start_us minus marker_us minus the chosen marker delay in microseconds, including 19,984 for late capture. The launch_offset section in session.json includes the count, median and extremes per board, even for captures rejected by the IQ fit. Check missing slots and missed_window errors separately. A small repeatable offset includes register writes and timer quantization. Compare packet hit rate and the spread of ltf_us against the previous build in the same setup. The counter loop cannot remove radio callback latency, medium contention or independent oscillator phase. No physical jitter improvement has been measured yet.
+Run the empty scene for at least ten rounds. For each valid raw capture, launch_offset_us equals adc_start_us minus marker_us minus the chosen marker delay in microseconds, including 29,984 for late capture. The launch_offset section in session.json includes the count, median and extremes per board, even for captures rejected by the IQ fit. Check missing slots and missed_window errors separately. A small repeatable offset includes register writes and timer quantization. Compare packet hit rate and the spread of ltf_us against the previous build in the same setup. The counter loop cannot remove radio callback latency, medium contention or independent oscillator phase. No physical jitter improvement has been measured yet.
 
 ## Clock options and the RF window
 
@@ -123,7 +123,7 @@ Keep these boards at **160 MHz CPU, fixed frequency, 40 MHz crystal, Wi-Fi chann
 | Change the channel | Moves the center frequency. Both observers and the sender must agree on the channel. | For a future sweep, retune all three together and recalibrate at each channel. |
 | Change the PHY capture divider | Changes the nominal sample window. At 40 MS/s the same buffer lasts 409.5 µs instead of 1,023.75 µs. | Use the rate-specific leads and estimator above. Verify the actual filter response on hardware. |
 
-A hypothetical 1% faster CPU with the old timing constants would put the cycle deadlines about 194 µs early for RX and 198 µs early for TX. Those shifts exceed the current guard when the coarse timer is unchanged. The cycle and wall-clock checks should then reject the slot. This is a timing mismatch example, not a hardware measurement. CPU overclocking cannot establish a common phase reference across independent radios.
+In the original 20 ms design, a hypothetical 1% faster CPU with the old timing constants would put the cycle deadlines about 194 µs early for RX and 198 µs early for TX. The emulator injects this historical mismatch directly at the final guard. It does not model sleep, the new clock sampling step or PHY calibration. This is a timing mismatch example, not a hardware measurement. CPU overclocking cannot establish a common phase reference across independent radios.
 
 ## RV32 emulator regression
 
@@ -131,7 +131,7 @@ Use the matching rotation ELF with its symbol table retained. Debug sections are
 
 ```sh
 python -m pip install unicorn==2.1.4 pyelftools==0.33
-python firmware/c3_iq_align/tests/emulate_rotate.py build/late80/rotation.elf
+python firmware/c3_iq_align/tests/emulate_rotate.py build/late80/rotation.elf --interval-us 20000
 python firmware/c3_iq_align/tests/test_rotate.py
 ```
 
@@ -147,3 +147,16 @@ The [Unicorn test](tests/emulate_rotate.py) executes four linked RV32 routines. 
 All 228 passed. The harness injects the expected divider bits and lateness bound for each RX rate. The host C tests separately check the rate-to-divider mapping. The ±1% CPU-only mismatch probes were evaluated 15 µs before the nominal deadline with a fixed wall timer. Both signs caused rejection on TX and RX. Counter-wrap cases include targets near zero, the signed boundary and the end of the 32-bit range. No clock settings were modified.
 
 The tested ELF with debug sections removed has SHA-256 `16f638d370ba19afc6bd55ae591dbfdef98f7582ffb9905fcd7c1653921ef59b`. The four functions matched all 596 corresponding bytes in the merged image with SHA-256 `ce1dadf8384ed601ac481e9c1ecee0463344b795d419a9157cf48546b37180eb`. These checks do not boot ESP-IDF, emulate real ADC data, model RF propagation or exercise the radio scheduler. Use the three-board empty run to measure late packets, actual gain and phase repeatability.
+
+## Chimera two-board baseline
+
+Two C3 Super Minis were visible over USB under the table, within 1 m by the operator's estimate. A temporary single-receiver harness rotated the transmitter, rebooting between turns. Each board used its chip antenna, channel 1, the stock CPU clock, gain code 48 and 40 MS/s. No GPIO trigger was connected.
+
+The original 20 ms firmware reported a pilot send error on eight consecutive attempts. After sampling the cycle counter again near launch, 7 of 20 attempts passed at 20 ms. Two diagnostic misses on COM9 reported 2,374 and 2,414 µs of lateness after the failed trigger and filter restore. Firmware v2 gives the receiver another 10 ms to prepare while keeping the 120 µs capture lead.
+
+| v2 link | Valid IQ fits | Median fit quality | Median carrier offset |
+|---|---:|---:|---:|
+| COM9 to COM10 | 10/10 | 0.976 | −7.70 kHz |
+| COM10 to COM9 | 9/10 | 0.979 | +7.52 kHz |
+
+All 20 files passed CRC and independent host replay. One lacked a usable long training field. The median software launch offset was +2 µs on both receivers. Raw phase varied widely between restarts. These numbers describe a short link test. A simultaneous second receiver is still needed to evaluate differential phase and reference cancellation.

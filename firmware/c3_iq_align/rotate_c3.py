@@ -10,6 +10,7 @@ import secrets
 import time
 import serial
 from burst_wire import read_burst
+from reference_radar import packet_report
 from rotate_iq import N, LEAD_US, estimate, compare, payload_match
 
 LABELS = 'ABCD'
@@ -32,13 +33,14 @@ def connect(stack, port, baud, expected):
                 dev.open()
             dev.reset_input_buffer()
             response=command(dev,'ROTATE?')
-            match=re.fullmatch(r'ROTATE 1 ((?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}) (READY|RESET)',response)
+            match=re.fullmatch(r'ROTATE [12] ((?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}) (READY|RESET)',response)
             if match:
                 uid=match[1].lower()
                 if expected and uid!=expected:
                     raise ValueError(f'{port} board changed')
                 if match[2]=='READY':
                     dev.timeout=6
+                    dev.interval_us=30000 if response.startswith('ROTATE 2 ') else 20000
                     return dev,uid
                 command(dev,'ROTATE RESET')
                 dev.close()
@@ -63,7 +65,7 @@ def read_capture(dev,token,lead):
         raise ValueError(f'pilot header {fields!r}')
     raw,meta=read_burst(dev,N,'CAP')
     meta.update(marker_us=int(fields[2]), adc_start_us=int(fields[3]))
-    meta["launch_offset_us"]=meta["adc_start_us"]-meta["marker_us"]-(20000-lead)
+    meta["launch_offset_us"]=meta["adc_start_us"]-meta["marker_us"]-(dev.interval_us-lead)
     return raw,meta
 
 
@@ -115,6 +117,7 @@ def slot(devices, ids, tx, gain, directory, rate=16, late80=False):
         report['payload_match']=min(report['payload_pairs'].values())
         if report['payload_match']<.35:
             raise ValueError('low shared-payload correlation')
+        report['reference_pairs']=packet_report(rx,raw,fits,rate)
         report.update(ok=True,second_minus_first=compare(*fits[:2]),
                       relative_to_first={k:compare(fits[0],fit) for k,fit in zip(rx[1:],fits[1:])})
     except (ValueError,TimeoutError,serial.SerialException) as exc:
@@ -165,13 +168,15 @@ def run(ports, baud, gain, rounds, output, rate=16, late80=False):
                 devices={}
                 for k,port in zip(LABELS,ports):
                     devices[k],ids[k]=connect(stack,port,baud,ids.get(k))
+                if len({dev.interval_us for dev in devices.values()})!=1:
+                    raise ValueError('mixed 20 and 30 ms firmware intervals')
                 if len(set(ids.values()))!=len(ports):
                     raise ValueError('duplicate C3 identity')
                 try:
                     result=slot(devices,ids,tx,gain,output/f'{i:03d}-{tx}',rate,late80)
                     results.append(result)
                     print(i,tx,json.dumps(result.get('second_minus_first',result.get('error'))),flush=True)
-                    summary=dict(boards=ids,center_mhz=2412,rate_msps=rate,lead_us=lead,gain=gain,slots=results,
+                    summary=dict(boards=ids,interval_us=devices[tx].interval_us,center_mhz=2412,rate_msps=rate,lead_us=lead,gain=gain,slots=results,
                                  launch_offset=launch_stats(results),repeatability=repeatability(results),
                                  complete=len(results)==rounds*len(ports),valid=sum(s['ok'] for s in results))
                     (output/'session.json').write_text(json.dumps(summary,indent=2,allow_nan=False))

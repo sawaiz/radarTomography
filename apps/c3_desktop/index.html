@@ -1067,7 +1067,7 @@ function route(){
  document.querySelectorAll('[data-go]').forEach(x=>{x.classList.toggle('chosen',x.dataset.go===page);x.classList.toggle('current',x.dataset.go===page||x.dataset.go==='music'&&tools.includes(page))})
  const simOnly=['beam','radar'].includes(page)
  if(page==='radar'&&cube){c.bw=cube.bw;c.mhz=cube.mhz}
- setSourceLabel(page==='radar'&&cube?'Radar file':page==='tomo'?'Field archive':page==='rx'?(online?'Local receiver':'Offline'):page==='sessions'?(rotation?'Rotation':session.simulated?'Demo session':'Session'):source&&!simOnly?(bridge?'ESPARGOS':'CSI replay'):'Simulation')
+ setSourceLabel(page==='radar'&&cube?'Radar file':page==='tomo'?'Field archive':page==='rx'?(online?'Local receiver':'Offline'):page==='sessions'?(rotation?(rotation.simulated?'Simulation':rotation.source==='receive-only'?'Receive only':'Rotation'):session.simulated?'Demo session':'Session'):source&&!simOnly?(bridge?'ESPARGOS':'CSI replay'):'Simulation')
  if(page==='chirp'){chirpLab();bindTools();return}
  if(!tools.includes(page)){other();bindTools();return}
  const idx=tools.indexOf(page)
@@ -1328,9 +1328,23 @@ function showSession(){
  $('load').onclick=pick
  if(rotation){
   const r=rotation
-  content.innerHTML=`<h3>Transmitter rotation</h3><p class="quiet">${Object.keys(r.boards).length} boards · ${safe(r.center_mhz)} MHz · ${safe(r.rate_msps)} MS/s · ${r.slots.filter(s=>s.ok).length} valid slots / ${r.slots.length}</p>
+  content.innerHTML=`<h3>${r.source==='receive-only'?(r.simulated?'Simulated receive-only pair':'Receive-only pair'):'Transmitter rotation'}</h3><p class="quiet">${Object.keys(r.boards).length} boards · ${safe(r.center_mhz)} MHz · ${safe(r.rate_msps)} MS/s · ${r.slots.filter(s=>s.ok).length} valid slots / ${r.slots.length}</p>
   ${table(['Turn','TX','RX','Phase °','CFO Hz','Magnitude','Quality','Status'],r.slots.flatMap((s,i)=>s.rx.map(k=>{const a=s.captures[k]||{};return [i+1,s.tx,k,a.phase_deg?.toFixed?.(2),a.cfo_hz?.toFixed?.(1),a.magnitude_adc?.toFixed?.(2),a.quality?.toFixed?.(3),s.ok?'Valid':s.error]})))}
   <p class="quiet">Per-receiver phase uses independent clocks. These captures cannot supply a coherent aperture without calibration.</p>`
+  const pairs=r.slots.flatMap((s,i)=>s.ok?Object.entries(s.reference_pairs||{}).map(([pair,v])=>[i,s.tx,pair,v]):[])
+   .filter(([i,tx,k,v])=>v&&Number.isFinite(v.suppression_db)&&[v.raw_db,v.residual_db].every(a=>Array.isArray(a)&&a.length===2*r.rate_msps+1&&a.length<=161&&a.every(Number.isFinite)))
+  if(pairs.length){
+   content.insertAdjacentHTML('beforeend','<section id="echoPanel" style="margin-top:24px"><h3>Reference cancellation</h3><div class="form">'+select('echoPair','Turn · TX · reference → observer',pairs.map(([i,tx,k],j)=>[j,(i+1)+' · '+tx+' · '+k[0]+' → '+k[1]]),0)+'<span id="echoValue"></span></div><canvas id="echoPlot" style="display:block;width:100%;height:265px"></canvas><div class="spread"><span style="color:#ff572e">Original</span><span>Relative lag · ns</span><span style="color:#97caff">Residual</span></div><p class="quiet">The first 12 µs of payload fit the direct signal. The plot uses the next 12 µs. A residual may include clock error, noise or reflections. Zero marks the aligned packet, not an absolute distance.</p></section>')
+   const pick=content.querySelector('[name=echoPair]')
+   pick.onchange=()=>{
+    const v=pairs[+pick.value][3]
+    $('echoValue').textContent=v.suppression_db.toFixed(2)+' dB suppression on held-out IQ'
+    if(Number.isFinite(v.scalar_error_deg)&&Number.isFinite(v.corrected_error_deg))
+     $('echoValue').textContent+=' · Phase error '+v.scalar_error_deg.toFixed(2)+'° → '+v.corrected_error_deg.toFixed(2)+'°'
+    lines(frame($('echoPlot')),[v.raw_db,v.residual_db],-60,0,-1000,1000,' dB')
+   }
+   pick.onchange()
+  }
   return
  }
  const x=session
@@ -1382,7 +1396,7 @@ function other(){
 }
 function refresh(){clearInterval(poll);route()}
 window.addEventListener('hashchange',refresh)
-window.addEventListener('resize',()=>{if($('graph'))draw();else if(page==='sessions'&&!rotation)$('content').querySelector('select').onchange()})
+window.addEventListener('resize',()=>{if($('graph'))draw();else if($('echoPlot'))document.querySelector('[name=echoPair]').onchange();else if(page==='sessions'&&!rotation)$('content').querySelector('select').onchange()})
 window.addEventListener('pagehide',stopCamera)
 refresh();requestAnimationFrame(loop)
 </script>

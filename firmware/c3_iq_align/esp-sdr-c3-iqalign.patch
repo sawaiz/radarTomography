@@ -59,7 +59,7 @@ new file mode 100644
 index 0000000..a3f71a4
 --- /dev/null
 +++ b/main/common/sawaiz_deadline.h
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,85 @@
 +/* SPDX-License-Identifier: GPL-3.0-or-later
 + * ESP32-C3 rotation only. Short deadlines measured from callback entry.
 + * Signed differences are valid for intervals shorter than half a wrap. */
@@ -67,6 +67,7 @@ index 0000000..a3f71a4
 +#include <stdint.h>
 +#include <stdbool.h>
 +
++#define ROTATE_INTERVAL_US 30000
 +#define ROTATE_GUARD_US 20
 +#define ROTATE_LATE_US 150
 +#define ROTATE_MHZ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ
@@ -107,10 +108,14 @@ index 0000000..a3f71a4
 +    return (rotate_clock_t){.us=esp_timer_get_time(),.cycle=cycle};
 +}
 +
-+/* A coarse wall-clock guard prevents long waits on stale callbacks. */
-+static void rotate_coarse(int64_t deadline) {
++/* PCCR can pause while the task sleeps. Re-anchor the cycle epoch
++ * near launch using the continuously running microsecond timer. */
++static void rotate_coarse(rotate_clock_t *base, unsigned delay_us) {
++    int64_t deadline=base->us+delay_us;
 +    while (deadline-esp_timer_get_time()>2500) vTaskDelay(1);
-+    while (deadline-esp_timer_get_time()>ROTATE_GUARD_US) {}
++    while (deadline-esp_timer_get_time()>ROTATE_GUARD_US/2) {}
++    rotate_clock_t now=rotate_stamp();
++    base->cycle=now.cycle+(uint32_t)(base->us-now.us)*ROTATE_MHZ;
 +}
 +
 +/* Machine-mode C3 PCCR (the CSR used by esp_cpu_get_cycle_count).
@@ -133,8 +138,8 @@ index 0000000..a3f71a4
 +
 +/* Leave interrupts enabled for TX. esp_now_send still has to contend for airtime. */
 +static bool IRAM_ATTR __attribute__((noinline)) rotate_tx_due(rotate_clock_t sent) {
-+    return esp_timer_get_time()-sent.us<20000+ROTATE_LATE_US &&
-+           rotate_spin(sent.cycle+20000u*ROTATE_MHZ);
++    return esp_timer_get_time()-sent.us<ROTATE_INTERVAL_US+ROTATE_LATE_US &&
++           rotate_spin(sent.cycle+ROTATE_INTERVAL_US*ROTATE_MHZ);
 +}
 +
 +static rotate_clock_t snapshot_at;
@@ -1020,7 +1025,7 @@ index 0000000..97d84c8
 +    uint8_t mac[6];
 +    if (!strcmp(line,"ROTATE?")) {
 +        if (esp_wifi_get_mac(WIFI_IF_STA,mac)!=ESP_OK) { reply("ERR mac\n"); return; }
-+        snprintf(buf,sizeof(buf),"ROTATE 1 " MACSTR " %s\n",MAC2STR(mac),
++        snprintf(buf,sizeof(buf),"ROTATE 2 " MACSTR " %s\n",MAC2STR(mac),
 +                 needs_reset ? "RESET" : "READY");
 +        reply(buf);
 +        return;
@@ -1035,7 +1040,7 @@ index 0000000..97d84c8
 +        needs_reset=true;
 +        rotate_clock_t t;
 +        if (!send_packet("RL01",token,&t)) { reply("ERR marker\n"); return; }
-+        rotate_coarse(t.us+20000);
++        rotate_coarse(&t,ROTATE_INTERVAL_US);
 +        if (!rotate_tx_due(t) || !send_packet("RL02",token,&t)) {
 +            reply("ERR pilot\n"); return;
 +        }
@@ -1070,7 +1075,7 @@ index 0000000..97d84c8
 +        }
 +        if (token==mark.token && !memcmp(mac,mark.mac,6)) break;
 +    } while (true);
-+    unsigned delay_us=20000u-plan.lead_us;
++    unsigned delay_us=ROTATE_INTERVAL_US-plan.lead_us;
 +    snapshot_at.us=mark.received.us+delay_us;
 +    snapshot_at.cycle=mark.received.cycle+delay_us*ROTATE_MHZ;
 +    snapshot_late_us=plan.lead_us<ROTATE_LATE_US ? plan.lead_us : ROTATE_LATE_US;
@@ -1326,7 +1331,7 @@ index d6e401a..0ed81ae 100644
      rx_filter_apply();
 +#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_FIXTURE_TX)
 +#ifdef SAWAIZ_ROTATE
-+    rotate_coarse(snapshot_at.us);
++    rotate_coarse(&snapshot_at,0);
 +#endif
 +    if (!wait_fixture()) { rx_filter_restore(); return false; }
 +#endif
@@ -1344,13 +1349,15 @@ index d6e401a..0ed81ae 100644
      taskENTER_CRITICAL(&capture_mux);
      uint32_t owner = REG_READ(SRAM_OWNER_REG);
      /* Like the S3: bit 15 halves the 80 MS/s dump clock, bit 16 divides it by five. */
-@@ -143,7 +188,13 @@ retry:
+@@ -143,7 +188,15 @@ retry:
      int64_t start;
      if (!dump_trigger(owner, ctrl, &start)) {
          taskEXIT_CRITICAL(&capture_mux);
 +#ifdef SAWAIZ_ROTATE
 +        rx_filter_restore();
-+        reply("ERR missed_window\n");
++        char debug[80];
++        snprintf(debug,sizeof debug,"ERR missed_window %d us\n",(int)(esp_timer_get_time()-snapshot_at.us));
++        reply(debug);
 +        return false;
 +#else
          goto retry;
@@ -1358,7 +1365,7 @@ index d6e401a..0ed81ae 100644
      }
      while (!(REG_READ(0x60033d5c) & (1u << 18)) && esp_timer_get_time() - start < 20000) {}
      bool done = (REG_READ(0x60033d5c) & (1u << 18)) != 0;
-@@ -167,11 +218,19 @@ retry:
+@@ -167,11 +220,19 @@ retry:
      return true;
  }
 

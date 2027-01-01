@@ -15,6 +15,24 @@ The [ESPARGOS](https://espargos.net/)-inspired array tools start with simulated 
 
 [![Microwave Tomography simulated spatial spectrum](docs/console/music.png)](docs/console/README.md)
 
+## Three C3s on Chimera
+
+**Start at gain 44 and 40 MS/s for phase measurements.** For a longer capture, use 16 MS/s. Three USB-only ESP32-C3 Super Minis took turns sending standard ESP-NOW packets at 2.412 GHz while the other two captured raw IQ. This test used the stock Wi-Fi transmitter. Arbitrary IQ replay is a separate bench mode.
+
+Each run had ten rounds, or 30 turns. A turn passed when both receivers produced usable training fits and matching payloads. All 300 receiver files passed CRC verification. The phase columns show median absolute prediction error on the final 12 µs of the analyzed payload. Both methods used the same accepted turns.
+
+| Run | Gain | MS/s | Window (µs) | Paired turns | Fixed phase → drift correction | Suppression after correction |
+|---|---:|---:|---:|---:|---:|---:|
+| Previous | 40 | 40 | 409.50 | 25/30 | 4.20° → 1.49° | 10.65 dB |
+| Previous | 48 | 40 | 409.50 | 23/30 | 2.20° → 0.81° | 16.50 dB |
+| New | 44 | 40 | 409.50 | 26/30 | 3.00° → 0.99° | 12.08 dB |
+| Long window | 44 | 16 | 1,023.75 | 28/30 | 4.51° → 1.45° | 7.84 dB |
+| Independent live check | 44 | 40 | 409.50 | 22/30 | 1.51° → 0.66° | 12.60 dB |
+
+Gain 48 gave the strongest suppression but clipped once. The longer window caught the most pairs in this small comparison. Lowering the sample rate also changes bandwidth and interpolation accuracy. The repeat at 40 MS/s shows how much the success rate can vary. **The phase improvement applies within one packet.** Independent oscillators and resets still prevent coherent averaging across turns or interpreting these angles as displacement.
+
+[Setup and replay](docs/console/reference.md) · [Measured summary and rejection counts](docs/console/c3-phase.json) · [Simulated example for Sessions](docs/console/reference-example.json)
+
 ## Chirp Lab and C3 timing
 
 [Open Chirp Lab locally](http://127.0.0.1:8765/#chirp) · [All five waveforms, previous results and C3 replay evidence](docs/console/chirp.md)
@@ -76,7 +94,7 @@ The host estimates local packet timing, frequency offset, phase and amplitude di
 
 These are **simulated receiver-pair errors** with independent ±10 ppm sampling offsets. The final column is a separate timing-window stress test. The shorter lead at 80 MS/s reduces accumulated clock error, but also leaves less room for delayed packets. See the [simulation assumptions and three-rate test](firmware/c3_iq_align/ROTATION.md#sample-rate-comparison) before interpreting these numbers as hardware performance.
 
-**Verification on 30 December 2026.** Chimera built the C3 rotation, C3 receiver, C3 shielded fixture source and C5 receiver images. All four passed checksum checks. The simulated rotation passed at all three rates, along with 228 linked-code emulator cases. The physical captures have not been run. A20 remains C5-only.
+**Verification on 30 December 2026.** Chimera built the C3 rotation, C3 receiver, C3 shielded fixture source and C5 receiver images. All four passed checksum checks. The simulated rotation passed at all three rates, along with 228 linked-code emulator cases. See the three-board measurements above for subsequent hardware results. A20 remains C5-only.
 
 ## Eight-level reconstruction
 
