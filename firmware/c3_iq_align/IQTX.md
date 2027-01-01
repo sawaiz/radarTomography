@@ -168,3 +168,65 @@ The [series driver](usb_track.py) uses the patched fixture builds above. Its def
 ```sh
 .venv/bin/python firmware/c3_iq_align/reference_track.py build/three-usb/trackControl build/three-usb/track80a
 ```
+
+## Same-receiver pilot and frequency-domain tracking
+
+Chimera used a shielded USB-only fixture. COM9 sent two 40 µs up/down sweeps at 80 MS/s with a +6 MHz pilot at 0.4 times the chirp field amplitude before normalization. The combined upload used peak code 24. COM10 and COM11 each recorded 16 MS/s at gain 44. Both observed the pilot and sweeps through the same antenna and receive chain. COM11 also served as a separate reference. There is no independent bypass path.
+
+The pilot spans the entire 80 µs waveform with tapered outer edges. It stops during the USB gaps. The current bounded DAC upload cannot cover the 3.62 s median gap, and the 1.024 ms RX buffer cannot observe that whole interval. The test did not establish continuous RF lock. No loop or automatic retransmission was enabled.
+
+### Hardware and readout
+
+The [series driver](usb_pilot.py) opens one session, configures the receivers once and pauses two seconds between shots. It defaults to a disarmed control. Explicit --play-series requests up to 32 individual shots in the shielded setup. Every fifth shot uses the compact report. The optional [firmware patch](usb-sof.patch) adds PILOTRAW and PILOTMIN. Both select the strongest 72 µs pilot window by adding powers of 4 µs fixed-point complex projections. They return two phases 40 µs apart, block index, power and timing. PILOTRAW appends the CRC-checked IQ. Compact mode reports only the pilot and cannot reproduce the spectral analysis.
+
+All 30 shots returned reports. The disarmed control reported zero integer pilot power on both channels and the lowest active value was 135 in the same units. All 24 raw pairs passed CRC, correlation and clipping checks. Recomputing the integer projections from their raw IQ agreed with the on-device angles within 0.00052°. This checks software agreement on identical samples. It says nothing about RF accuracy. All three original rotation applications were restored and verified.
+
+| Median duration | Result |
+|---|---:|
+| On-board estimate | 2.91 ms |
+| Raw read after TX acknowledgement, 24 shots | 108.94 ms |
+| Compact read after TX acknowledgement, 6 shots | 6.33 ms |
+| Waveform upload | 840.52 ms |
+
+The 17× readout improvement saves about 103 ms per shot. Remaining costs include the upload, 500 ms scheduling lead and deliberate pause. The read timer starts after the DAC acknowledgement, so processing can overlap it.
+
+### What survives a gap?
+
+The [analysis](pilot_analysis.py) used 18 adjacent raw transitions. Compact shots broke the chain. For each receiver it fitted carrier offset on the first sweep, jointly projected the received samples onto the chirp, pilot and DC, and divided chirp phase by the pilot in the complex domain. The receiver difference removes common TX terms. The exploratory timing correction estimates fractional delay from chirp bins within ±4.4 MHz, excluding the DC neighborhood and the pilot itself, then compensates the 6 MHz phase slope.
+
+| Across captures | Median absolute angle |
+|---|---:|
+| Receiver-pair phase change | 115.98° |
+| Prediction error from previous clock estimate | 85.16° |
+| Receiver difference of chirp-to-pilot phase ratios | 46.64° |
+| Same ratios after fractional delay correction | 1.68° |
+| Frequency-domain curvature change | 14.94° |
+
+![Across-capture phase changes with separate y scales](../../docs/console/usb-pilot.png)
+
+The last two rows measure different signal properties from carrier phase. The frequency-domain method estimates the regularized channel H and compares the phase of H(f+d) H(f−d) conj(H(f))² for d = 1 MHz. It excludes weak reference bins and DC. The score is the median absolute bin change per transition, then the median over transitions. This cancels arbitrary common phase and a linear delay slope. The [synthetic tests](tests/test_pilot_analysis.py) verify this cancellation and show the timing-corrected ratio also suppresses a pure propagation delay. These observables can monitor changes to multipath structure. Neither establishes absolute range or retained carrier cycles. No moving reflector was measured.
+
+### Comparison with earlier runs
+
+The prediction benchmark fits a quantized composite first pilot and predicts the second. It subtracts the median bias from the first eight valid records and scores the remaining 16. The same-receiver ratio separately uses both chirps and their simultaneous pilot. Its calibrated median change was 0.84° on COM10 alone and 0.95° after subtracting COM11. Subtracting the extra receiver did not improve this metric.
+
+| Quantity | Earlier 80 TX / 16 RX | Fixed 80 TX / 80 RX | Pilot 80 TX / 16 RX |
+|---|---:|---:|---:|
+| Separate-shot raw phase change | 97.43° | 92.60° | 115.98° |
+| Clock prediction through gap | Unmeasured | 82.32° | 85.16° |
+| Within-burst calibrated median | 0.63° | 1.01° | 0.76° |
+| Within-burst calibrated RMS | 0.93° | 1.59° | 1.31° |
+| Within-burst calibrated p90 | 1.52° | 2.41° | 2.15° |
+| Ideal 5-board XY RMS | 0.224 mm | 0.383 mm | 0.317 mm |
+| Ideal 10-board XY RMS | 0.150 mm | 0.256 mm | 0.211 mm |
+| Ideal 100-board XY RMS | 0.045 mm | 0.077 mm | 0.064 mm |
+| Simulated isolated step at ≥90% detection | 1 mm | 2 mm | 2 mm |
+| Simulated 10 mm step with 25% echo | 80.9% | 82.5% | 70.6% |
+
+All XY rows use the [ideal centered ring model](#positioning-budget) and the within-burst prediction RMS. Two boards have no receiver difference and three yield only one projection. The new isolated 1 mm hit rate was 40.6%. The simulation injects phase after estimation, so shared-path cancellation may make actual performance worse. These are separate sessions with different sample counts, waveform energy distributions and clock conditions. For short-term displacement, the earlier 80 TX / 16 RX run remains the better baseline.
+
+[Summary and individual measurements](../../docs/console/usb-pilot.json). To regenerate locally from private captures, run
+
+```sh
+.venv/bin/python firmware/c3_iq_align/pilot_analysis.py build/three-usb/pilotControl build/three-usb/pilotMix01 --plot docs/console/usb-pilot.png
+```

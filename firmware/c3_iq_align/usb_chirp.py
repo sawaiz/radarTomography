@@ -60,7 +60,35 @@ def connect(stack,ports):
     return tx,rx,ids
 
 
-def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40,pair=False,rx_rate=16,session=None):
+def pilot_reference():
+    ref = reference(rate=80,pair=True)
+    t = np.arange(6400)/80
+    iq = np.array(ref['iq'])
+    carrier = .4*np.exp(2j*np.pi*6*t)*np.minimum(1,np.minimum(t,80-t)/.25)
+    ref.update(pilot_mhz=6,pilot_ratio=.4,
+               iq=(iq+np.column_stack([carrier.real,carrier.imag])).tolist())
+    return ref
+
+
+def read_channel(dev, mode):
+    info = {}
+    if mode:
+        line = dev.readline().split()
+        if len(line)!=7 or line[0]!=b'PILOT':
+            raise ValueError(f'Bad pilot report {line!r}')
+        first,a,b,power,elapsed,compute = map(int,line[1:])
+        if not (0<=first<=237 and max(abs(a),abs(b))<=180000 and 1000<=elapsed<=1100):
+            raise ValueError('Pilot report outside bounds')
+        info.update(first=first,phase_mdeg=[a,b],power=power,elapsed_us=elapsed,compute_us=compute)
+        if mode=='compact':
+            return None,info
+    data,meta = read_burst(dev,16380,'CAP')
+    return data,{**info,**meta}
+
+
+def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40,pair=False,rx_rate=16,session=None,pilot=None):
+    if pilot and (pilot not in ('raw','compact') or rate!=80 or rx_rate!=16 or tone is not None or not pair):
+        raise ValueError('Pilot requires 80 TX, 16 RX and paired sweeps')
     if rx_rate not in (16,80) or (rx_rate==80 and rate!=80):
         raise ValueError("80 MS/s RX requires 80 MS/s TX")
     if rx_frame is None:
@@ -68,14 +96,16 @@ def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40
     if len(set(ports))!=3:
         raise ValueError('Three distinct devices required')
     output.mkdir(parents=True,exist_ok=False)
-    ref = reference(tone,rate,pair)
+    ref = pilot_reference() if pilot else reference(tone,rate,pair)
     rate,words = encode(ref,peak=peak)
     (output/'reference.json').write_text(json.dumps(ref))
     with ExitStack() as stack:
         if session is None:
             session = connect(stack,ports)
         tx,rx,ids = session
+        before = time.monotonic()
         check = upload(tx,rate,words)
+        upload_s = time.monotonic()-before
         try:
             probe = request(tx,'IQPROBE')
             print(probe,flush=True)
@@ -95,6 +125,8 @@ def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40
             host_time = time.monotonic()
             target = (frame(tx)+500)%2048
             arm = "FRAME80" if rx_rate==80 else "FRAMECAP"
+            if pilot:
+                arm = 'PILOTRAW' if pilot=='raw' else 'PILOTMIN'
             for dev in rx:
                 if request(dev,f'{arm} {(target+rx_frame)%2048}')!='ARMED':
                     raise RuntimeError('Receiver did not arm')
@@ -103,7 +135,7 @@ def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40
         except Exception:
             abort(tx)
             raise
-        report = dict(rate_msps=rx_rate,host_time=host_time,gain=44,peak=peak,probe=probe,rx_frame=rx_frame,ids=ids,crc=check,target=target,frames=seen)
+        report = dict(pilot=pilot,upload_s=upload_s,rate_msps=rx_rate,host_time=host_time,gain=44,peak=peak,probe=probe,rx_frame=rx_frame,ids=ids,crc=check,target=target,frames=seen)
         if play_once:
             # One request only. Preserve both receiver captures even after TX errors.
             (output/'attempt').touch(exist_ok=False)
@@ -113,15 +145,18 @@ def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40
             abort(tx)
             report['tx']='disarmed'
         print(report['tx'],flush=True)
+        read_start = time.monotonic()
         with ThreadPoolExecutor(2) as pool:
-            jobs=[pool.submit(read_burst,d,16380,'CAP') for d in rx]
+            jobs=[pool.submit(read_channel,d,pilot) for d in rx]
             for i,job in enumerate(jobs):
                 try:
                     raw,meta=job.result()
-                    raw.tofile(output/f'rx{i}.raw')
+                    if raw is not None:
+                        raw.tofile(output/f'rx{i}.raw')
                     report[f'rx{i}']=meta
                 except Exception as exc:
                     report[f'rx{i}']=str(exc)
+        report['read_s'] = time.monotonic()-read_start
         (output/'report.json').write_text(json.dumps(report,indent=2))
         print(report)
         if not all(isinstance(report[f'rx{i}'],dict) for i in range(2)):

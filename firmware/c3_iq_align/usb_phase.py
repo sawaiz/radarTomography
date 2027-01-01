@@ -18,9 +18,9 @@ def wrap(x):
     return (np.asarray(x)+180)%360-180
 
 
-def estimate(x, template, start):
+def estimate(x, template, start, baseline=1600):
     """Use only the first sweep for carrier fit. Second sweep is held out."""
-    x = x - x[:1600].mean()
+    x = x - x[:baseline].mean()
     t = (np.arange(N)-(N-1)/2)/FS
     # Search around device timing without choosing the best of the two pilots.
     candidates = np.arange(start-240, start+241)

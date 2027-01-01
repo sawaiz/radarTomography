@@ -88,6 +88,14 @@ With **simulated** motion added to calibrated errors, the smallest tested isolat
 
 The new tracker follows phase in 5 µs blocks within each burst. Across 3.57 s median gaps, extrapolating the previous clock offset still gave 82° median error. With three boards there is only one differential projection. An idealized ten-board ring projects to 0.256 mm local XY RMS, up from 0.150 mm previously. Absolute positioning remains unverified. [Setup, limits and 2–100 board comparison](firmware/c3_iq_align/IQTX.md#usb-only-reference-tracking-at-80-mss) · [Results and phase traces](docs/console/usb-track.json)
 
+### On-device phase and same-antenna reference · 80 TX / 16 RX
+
+**Compact phase reports cut median USB readout from 109 ms to 6.3 ms.** The three C3s completed 24 raw and six compact shots. The +6 MHz pilot ran throughout each 80 µs pair of chirps. Between shots it was off. The prior clock estimate missed the next carrier phase by a median 85°, so phase still needs to be reacquired.
+
+Fractional timing correction reduced the median change in the chirp-to-pilot ratio from 46.64° to 1.68°. It also removes real propagation delay. Use this for channel-change tests. For displacement, the calibrated 40 µs prediction error was 0.76° versus 0.63° in the earlier 80 TX / 16 RX run. The corresponding ideal ten-board XY estimate was 0.211 mm versus 0.150 mm. Neither is measured positioning accuracy.
+
+[Bench comparison, limitations and frequency-domain method](firmware/c3_iq_align/IQTX.md#same-receiver-pilot-and-frequency-domain-tracking) · [Phase plot](docs/console/usb-pilot.png) · [Measurements](docs/console/usb-pilot.json)
+
 ### Earlier waveform benchmarks
 
 [Two-board IQ replay and verification](firmware/c3_iq_align/IQTX.md) uses **c3-rx** on the first C3 and the dedicated **c3-iq-tx** on the second in a shielded fixture. The DAC reported completion at 40 and 80 MS/s. The first paired USB attempt did not confirm RF output. The host now waits for receiver arming and can trigger capture over GPIO4. Stock ESP-NOW rotation remains the starting point for wireless packet measurements.

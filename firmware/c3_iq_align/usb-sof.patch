@@ -36,9 +36,48 @@
  #endif
      if (!wait_fixture()) { rx_filter_restore(); return false; }
  #endif
-@@ -253,6 +277,44 @@
+@@ -253,6 +277,87 @@
  #include "sawaiz_iqtx.h"
  #endif
++#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_ROTATE) && !defined(SAWAIZ_FIXTURE_TX)
++#include <math.h>
++// +6 MHz pilot at 16 MS/s. Integrate in 4 us blocks across a 72 us window.
++static void pilot_capture(bool raw) {
++    unsigned elapsed;
++    if (!acquire_iq(IQ_WORDS,6,&elapsed)) return;
++    int64_t start=esp_timer_get_time();
++    static const int c[8]={256,-181,0,181,-256,181,0,-181};
++    static const int s[8]={0,181,-256,181,0,-181,256,-181};
++    static int32_t re[255], im[255];
++    int64_t best=-1, sum=0;
++    unsigned first=0;
++    for (unsigned j=0;j<255;j++) {
++        int32_t a=0,b=0;
++        for (unsigned k=0;k<64;k++) {
++            uint32_t w=IQ_BUFFER[j*64+k];
++            int i=(int)((w&1023u)^512u)-512;
++            int q=512-(int)(((w>>10)&1023u)^512u);
++            a+=i*c[k%8]+q*s[k%8];
++            b+=q*c[k%8]-i*s[k%8];
++        }
++        re[j]=a; im[j]=b;
++        sum+=(int64_t)a*a+(int64_t)b*b;
++        if (j>=18) sum-=(int64_t)re[j-18]*re[j-18]+(int64_t)im[j-18]*im[j-18];
++        if (j>=17 && sum>best) { best=sum; first=j-17; }
++    }
++    // Phases of two blocks spaced by 40 us, in millidegrees.
++    int phase[2];
++    for (int k=0;k<2;k++) {
++        unsigned j=first+4+10*k;
++        phase[k]=(int)lroundf(57295.7795f*atan2f((float)im[j],(float)re[j]));
++    }
++    char msg[112];
++    snprintf(msg,sizeof(msg),"PILOT %u %d %d %u %u %u\n",first,phase[0],phase[1],
++             (unsigned)(best/(18LL*16384*16384)),elapsed,(unsigned)(esp_timer_get_time()-start));
++    reply(msg);
++    if (raw) burst_send_capture(IQ_WORDS,0,elapsed);
++}
++#endif
  static void handle_command(char *line) {
 +#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_ROTATE)
 +    unsigned target;
@@ -50,7 +89,10 @@
 +        return;
 +    }
 +#ifndef SAWAIZ_FIXTURE_TX
-+    if ((sscanf(line,"FRAMECAP %u %c",&target,&tail)==1 || sscanf(line,"FRAME80 %u %c",&target,&tail)==1) && target<2048) {
++    bool pilot=sscanf(line,"PILOTRAW %u %c",&target,&tail)==1 ||
++               sscanf(line,"PILOTMIN %u %c",&target,&tail)==1;
++    if ((pilot || sscanf(line,"FRAMECAP %u %c",&target,&tail)==1 ||
++         sscanf(line,"FRAME80 %u %c",&target,&tail)==1) && target<2048) {
 +        if (frequency_mhz!=2437 || gain_mode!=GAIN_MANUAL ||
 +            ((target-sof_frame())&2047u)<50 || ((target-sof_frame())&2047u)>800) {
 +            reply("ERR arm\n"); return;
@@ -58,7 +100,8 @@
 +        burst_phase_disarm();
 +        sof_target=target;
 +        reply("ARMED\n");
-+        capture(IQ_WORDS,line[5]=='8' ? 0 : 6,0);
++        if (pilot) pilot_capture(line[5]=='R');
++        else capture(IQ_WORDS,line[5]=='8' ? 0 : 6,0);
 +        sof_target=-1;
 +        return;
 +    }
