@@ -72,7 +72,15 @@ The threshold was three times the stationary RMS error on 42 calibration records
 
 [Method and assumptions](docs/console/chirp.md#chimera-motion-study) · [Simulation data](docs/console/chirp-motion.json) · [Receiver correlation checks](docs/console/usb-chirp.json)
 
-**Shielded hardware check.** One USB-scheduled 80 µs replay request at 2.437 GHz produced an 81 µs DAC completion indication. Neither receiver distinguished the chirp from background. The rotation firmware was restored and verified on all three devices. Verify RF output and trigger alignment independently before attempting displacement measurements.
+**Shielded hardware check.** Both C3 receivers detected uploaded ±1.25 MHz tones and an 80 µs up/down chirp at 2.437 GHz using only USB for scheduling. The first attempt recorded too early. Starting RX three USB frames later raised chirp correlation to **0.840 and 0.844** against 0.107 and 0.099 with TX disabled. This verifies 40 MS/s IQ playback on this bench. Absolute RF power remains unmeasured. [Timing, captures and limitations](firmware/c3_iq_align/IQTX.md#usb-frame-experiment)
+
+![Two C3 receivers following uploaded tones and an up/down chirp](docs/console/usb-aligned.png)
+
+### Three C3s · measured phase repeatability
+
+**80 MS/s TX gave the lowest short-term error.** Two receivers at 16 MS/s recorded two 40 µs sweeps per shot. All 32 shots passed. At 80 MS/s, fitting a fixed pair bias on eight shots reduced median absolute error on the other eight from 2.59° to 0.63°. At 40 MS/s it fell from 2.32° to 1.51°. Earlier Wi-Fi pilots reached 1.9° over 235 µs with a different fit and spacing. Across separate chirp shots the median phase changes were 74° and 97° at 40 and 80 MS/s respectively.
+
+With **simulated** motion added to calibrated errors, the smallest tested isolated steps reaching 90% detection were 3 mm and 1 mm respectively. A 25% echo reached only 34% and 81% detection at 10 mm. No moving target was measured. [Calibration, limits and 2–100 node positioning estimates](firmware/c3_iq_align/IQTX.md#paired-pilot-measurements) · [Per-shot data](docs/console/usb-phase.json)
 
 ### Earlier waveform benchmarks
 

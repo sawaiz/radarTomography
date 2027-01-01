@@ -65,7 +65,7 @@
 +#elif defined(SAWAIZ_IQTX)
 +    unsigned check;
 +    if (sscanf(line,"FRAMEPLAY FIXTURE %u %8x %c",&target,&check,&tail)==2 &&
-+        target<2048 && iqtx.verified && iqtx.rate==40 && iqtx.n==3200 &&
++        target<2048 && iqtx.verified && (iqtx.rate==40 || iqtx.rate==80) && iqtx.n==80*iqtx.rate &&
 +        ((target-sof_frame())&2047u)>=50 && ((target-sof_frame())&2047u)<=800) {
 +        char msg[48];
 +        snprintf(msg,sizeof(msg),"IQPLAY FIXTURE %08x",check);
@@ -83,15 +83,58 @@
          iqtx_command(line);
 --- a/main/common/sawaiz_iqtx.h
 +++ b/main/common/sawaiz_iqtx.h
-@@ -105,6 +105,11 @@
+@@ -45,6 +45,8 @@
+  * pulse, as on the ADC. The bank is handed over with the same owner value
+  * the C3 receiver uses for a capture. */
+ static uint32_t iqtx_last_dac;
++static int64_t iqtx_sof;
++static unsigned iqtx_offset;
+
+ static void iqtx_tx_on(void) {
+     rom_pbus_workmode();
+@@ -76,6 +78,7 @@
+     if (rate==80) ctrl|=1u<<15;
+     IQTX_FENCE();
+     int64_t start=esp_timer_get_time();
++    if (iqtx_sof) iqtx_offset=(unsigned)(start-iqtx_sof);
+     REG_WRITE(IQTX_DAC,0);
+     REG_WRITE(IQTX_DAC,ctrl);
+     REG_WRITE(IQTX_DAC,ctrl|IQTX_EDGE);
+@@ -105,6 +108,14 @@
      rx_ready=false;
      prepare_rx();
      if (iqtx_busy() || iqtx_crc()!=iqtx.crc) return false;
++    iqtx_sof=0;
++    iqtx_offset=0;
 +    if (sof_target>=0) {
 +        if (!sof_wait()) return false;
-+        esp_rom_delay_us(400);
++        iqtx_sof=esp_timer_get_time();
++        esp_rom_delay_us(iqtx.rate==80 ? 450 : 50);
 +        if (esp_timer_get_time()>=iqtx.expires || iqtx_busy() || iqtx_crc()!=iqtx.crc) return false;
 +    }
      iqtx_tx_on();
      bool ok=false;
      if (!iqtx_busy() && iqtx_crc()==iqtx.crc) {
+@@ -146,6 +157,11 @@
+     int64_t now=esp_timer_get_time();
+     uint32_t rate,n,crc,offset;
+     char answer[96];
++    if (!strcmp(s,"IQPROBE") && iqtx.verified) {
++        if (iqtx_crc()!=iqtx.crc || iqtx_crc()!=iqtx.crc) { iqtx_reset("ERR crc\n"); return; }
++        snprintf(answer,sizeof(answer),"CRC_US %u\n",(unsigned)(esp_timer_get_time()-now));
++        reply(answer); return;
++    }
+     if (!strcmp(s,"IQTX?")) { iqtx_reset("IQTX 1 C3 2437 40,80 8192 16\n"); return; }
+     if (!strcmp(s,"IQABORT")) { iqtx_reset("ABORTED\n"); return; }
+     if (iqtx_busy()) { iqtx_reset("ERR busy\n"); return; }
+@@ -185,8 +201,8 @@
+         unsigned elapsed=0;
+         bool ok=iqtx_once(&elapsed,sync);
+         iqtx_next=esp_timer_get_time()+1000000LL;
+-        snprintf(answer,sizeof(answer),"%s %u %u %u %08lx\n",ok?"DAC_DONE":"ERR dac",
+-                 iqtx.rate,iqtx.n,elapsed,(unsigned long)iqtx_last_dac);
++        snprintf(answer,sizeof(answer),iqtx_sof?"%s %u %u %u %08lx offset_us=%u\n":"%s %u %u %u %08lx\n",ok?"DAC_DONE":"ERR dac",
++                 iqtx.rate,iqtx.n,elapsed,(unsigned long)iqtx_last_dac,iqtx_offset);
+         iqtx_reset(answer); return;
+     }
+     iqtx_reset("ERR protocol_or_crc\n");

@@ -28,7 +28,7 @@ def check(path):
     meta=json.loads((path/'report.json').read_text())
     ref=json.loads((path/'reference.json').read_text())
     rate,words=encode(ref,meta['peak'])
-    if rate!=40 or len(words)!=3200 or crc(words)!=meta['crc'] or meta['rate_msps']!=16:
+    if rate not in (40,80) or len(words)!=80*rate or crc(words)!=meta['crc'] or meta['rate_msps']!=16:
         raise ValueError('Wrong reference or CRC')
     iq=decode_words(np.asarray(words,dtype='<u4'))
     # TX has positive Q in the high field, RX uses negative Q.
@@ -43,7 +43,7 @@ def check(path):
         x=z[:,0]+1j*z[:,1]
         r=dict(peak=int(abs(z).max()),gain=np.unique(raw>>20&255).tolist())
         for label,up,down in [('nominal',2,5),('twice_duration',4,5),('half_duration',1,5)]:
-            model=resample_poly(tx,up,down)
+            model=resample_poly(tx,up,down*(rate//40))
             r[label]=search(x,model)
             r[label+'_conjugate']=search(x,model.conj())
         result['receivers'].append(r)

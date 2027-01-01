@@ -12,12 +12,17 @@ from iqtx import upload, encode, abort
 from three_c3 import request, identify
 
 
-def reference():
-    t = np.arange(3200)/40
-    u = t%40
-    a = np.where(t<40,1,-1)*np.pi*10*u*(u/40-1)
-    x = np.exp(1j*a)*np.minimum(1,np.minimum(t,80-t)/.25)
-    return dict(format='MICROWAVE_IQ_1',rate_msps=40,duration_us=80,sweep_mhz=10,
+def reference(tone=None, rate=40, pair=False):
+    if rate not in (40,80) or (pair and tone is not None):
+        raise ValueError('Choose a supported rate and one waveform')
+    t = np.arange(80*rate)/rate
+    half = 20 if pair else 40
+    u = t%half
+    a = np.where(t%(2*half)<half,1,-1)*np.pi*10*u*(u/half-1)
+    if tone is not None:
+        a = 2*np.pi*tone*t
+    x = np.exp(1j*a)*np.minimum(1,np.minimum(t%(2*half),2*half-t%(2*half))/.25)
+    return dict(format='MICROWAVE_IQ_1',rate_msps=rate,duration_us=80,**(dict(pairs=2) if pair else {}),**(dict(sweep_mhz=10) if tone is None else dict(tone_mhz=tone)),
                 iq=np.column_stack([x.real,x.imag]).tolist())
 
 
@@ -28,12 +33,14 @@ def frame(dev):
     return int(msg[1])
 
 
-def capture(ports,output,play_once=False):
+def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40,pair=False):
+    if rx_frame is None:
+        rx_frame = 6 if rate==80 else 3
     if len(set(ports))!=3:
         raise ValueError('Three distinct devices required')
     output.mkdir(parents=True,exist_ok=False)
-    ref = reference()
-    rate,words = encode(ref,peak=24)
+    ref = reference(tone,rate,pair)
+    rate,words = encode(ref,peak=peak)
     (output/'reference.json').write_text(json.dumps(ref))
     with ExitStack() as stack:
         devices = []
@@ -61,6 +68,10 @@ def capture(ports,output,play_once=False):
                 raise RuntimeError('Gain mismatch')
         check = upload(tx,rate,words)
         try:
+            probe = request(tx,'IQPROBE')
+            print(probe,flush=True)
+            if not probe.startswith('CRC_US '):
+                raise RuntimeError('Timing probe unavailable')
             seen = []
             for _ in range(3):
                 seq = [frame(d) for d in [tx,*rx,tx]]
@@ -74,14 +85,14 @@ def capture(ports,output,play_once=False):
                 raise RuntimeError('Stalled USB frame clock')
             target = (frame(tx)+500)%2048
             for dev in rx:
-                if request(dev,f'FRAMECAP {target}')!='ARMED':
+                if request(dev,f'FRAMECAP {(target+rx_frame)%2048}')!='ARMED':
                     raise RuntimeError('Receiver did not arm')
             if not 100<=(target-frame(tx))%2048<=500:
                 raise RuntimeError('Too little time to schedule shot')
         except Exception:
             abort(tx)
             raise
-        report = dict(rate_msps=16,gain=44,peak=24,crc=check,target=target,frames=seen)
+        report = dict(rate_msps=16,gain=44,peak=peak,probe=probe,rx_frame=rx_frame,ids=ids,crc=check,target=target,frames=seen)
         if play_once:
             # One request only. Preserve both receiver captures even after TX errors.
             (output/'attempt').touch(exist_ok=False)
@@ -104,7 +115,7 @@ def capture(ports,output,play_once=False):
         print(report)
         if not all(isinstance(report[f'rx{i}'],dict) for i in range(2)):
             raise RuntimeError('Incomplete captures')
-        if play_once and not report['tx'].startswith('DAC_DONE 40 3200 '):
+        if play_once and not report['tx'].startswith(f'DAC_DONE {rate} {80*rate} '):
             raise RuntimeError('TX status uncertain. No retry.')
 
 
@@ -113,4 +124,9 @@ if __name__=='__main__':
     p.add_argument('--ports',nargs=3,required=True)
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--play-once',action='store_true')
+    p.add_argument('--tone',type=float,choices=[-2.5,-1.25,1.25,2.5],help='Baseband MHz')
+    p.add_argument('--peak',type=int,default=24)
+    p.add_argument('--rx-frame',type=int,choices=range(9))
+    p.add_argument('--rate', type=int, choices=[40,80], default=40)
+    p.add_argument('--pair', action='store_true', help='Two identical 40 us up/down pilots')
     capture(**vars(p.parse_args()))
