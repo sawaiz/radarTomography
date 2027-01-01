@@ -50,7 +50,7 @@
 +        return;
 +    }
 +#ifndef SAWAIZ_FIXTURE_TX
-+    if (sscanf(line,"FRAMECAP %u %c",&target,&tail)==1 && target<2048) {
++    if ((sscanf(line,"FRAMECAP %u %c",&target,&tail)==1 || sscanf(line,"FRAME80 %u %c",&target,&tail)==1) && target<2048) {
 +        if (frequency_mhz!=2437 || gain_mode!=GAIN_MANUAL ||
 +            ((target-sof_frame())&2047u)<50 || ((target-sof_frame())&2047u)>800) {
 +            reply("ERR arm\n"); return;
@@ -58,7 +58,7 @@
 +        burst_phase_disarm();
 +        sof_target=target;
 +        reply("ARMED\n");
-+        capture(IQ_WORDS,6,0);
++        capture(IQ_WORDS,line[5]=='8' ? 0 : 6,0);
 +        sof_target=-1;
 +        return;
 +    }
@@ -109,7 +109,7 @@
 +    if (sof_target>=0) {
 +        if (!sof_wait()) return false;
 +        iqtx_sof=esp_timer_get_time();
-+        esp_rom_delay_us(iqtx.rate==80 ? 450 : 50);
++        esp_rom_delay_us(iqtx.rate==80 ? 140 : 50);
 +        if (esp_timer_get_time()>=iqtx.expires || iqtx_busy() || iqtx_crc()!=iqtx.crc) return false;
 +    }
      iqtx_tx_on();

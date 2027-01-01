@@ -82,6 +82,12 @@ The threshold was three times the stationary RMS error on 42 calibration records
 
 With **simulated** motion added to calibrated errors, the smallest tested isolated steps reaching 90% detection were 3 mm and 1 mm respectively. A 25% echo reached only 34% and 81% detection at 10 mm. No moving target was measured. [Calibration, limits and 2–100 node positioning estimates](firmware/c3_iq_align/IQTX.md#paired-pilot-measurements) · [Per-shot data](docs/console/usb-phase.json)
 
+### USB-only reference tracking · 80 MS/s on all three C3s
+
+**The reference improved short-term prediction. Phase lock was lost between captures.** A fixed third board monitored the same chirp as the sensing receiver. Over 15 test bursts the calibrated median 40 µs error fell from 1.68° with sensing alone to 1.01° with the reference. The earlier 80 MS/s TX and 16 MS/s RX run reached 0.63°. Keep that combination as the baseline for this waveform.
+
+The new tracker follows phase in 5 µs blocks within each burst. Across 3.57 s median gaps, extrapolating the previous clock offset still gave 82° median error. With three boards there is only one differential projection. An idealized ten-board ring projects to 0.256 mm local XY RMS, up from 0.150 mm previously. Absolute positioning remains unverified. [Setup, limits and 2–100 board comparison](firmware/c3_iq_align/IQTX.md#usb-only-reference-tracking-at-80-mss) · [Results and phase traces](docs/console/usb-track.json)
+
 ### Earlier waveform benchmarks
 
 [Two-board IQ replay and verification](firmware/c3_iq_align/IQTX.md) uses **c3-rx** on the first C3 and the dedicated **c3-iq-tx** on the second in a shielded fixture. The DAC reported completion at 40 and 80 MS/s. The first paired USB attempt did not confirm RF output. The host now waits for receiver arming and can trigger capture over GPIO4. Stock ESP-NOW rotation remains the starting point for wireless packet measurements.

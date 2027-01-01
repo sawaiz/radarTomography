@@ -4,16 +4,15 @@ import json
 from pathlib import Path
 import zlib
 
-import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import stft
 from capture_c3_iqalign import decode_words
 
 
-def signal(path, rx):
+def signal(path, rx, rate=16):
     report = json.loads((path/'report.json').read_text())
     wire = (path/f'{rx}.raw').read_bytes()
-    if (len(wire) != 65520 or report['rate_msps'] != 16 or report['gain'] != 44
+    if (len(wire) != 65520 or report['rate_msps'] != rate or report['gain'] != 44
             or zlib.crc32(wire) != int(report[rx]['crc32'], 16)):
         raise ValueError(f'Invalid capture {path}/{rx}')
     iq = decode_words(np.frombuffer(wire, '<u4'))
@@ -36,6 +35,7 @@ def tone_peak(x):
 
 
 def plot(paths, output):
+    import matplotlib.pyplot as plt
     plt.style.use('dark_background')
     fig, axes = plt.subplots(2, 4, figsize=(13, 5), layout='constrained', sharex=True, sharey=True)
     titles = ['TX disabled', '+1.25 MHz · peak 24', '−1.25 MHz · peak 96', '10 MHz sweep · peak 24']

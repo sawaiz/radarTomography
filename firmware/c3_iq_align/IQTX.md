@@ -126,3 +126,45 @@ These are optimistic local displacement projections with known geometry and reso
 ```sh
 .venv/bin/python firmware/c3_iq_align/usb_phase.py build/three-usb/{pairBackground,pairPhase01}
 ```
+
+## USB-only reference tracking at 80 MS/s
+
+The shielded run kept COM9 as TX, COM10 as sensing RX and COM11 as a fixed direct-path reference. Both receivers listened to the same transmission. The host opened one session and configured frequency and gain once. Each C3 still has its own oscillator. Firmware can recalibrate if the PHY state changes. The reference is exposed to room reflections and has no independent clock connection to the sensing receiver.
+
+**Capture coverage.** FRAME80 records 16,380 words in 204.75 µs. The current patch uses a 140 µs delay for 80 MS/s playback, superseding the earlier 450 µs setting. Each capture contains two 40 µs triangular sweeps. The first shot started 129 µs after the nominal RX frame, outside the usable search window. The other 23 of 24 passed the timing margin, clipping and four correlation checks. The first eight valid records set a fixed pair bias of −3.03° and the other 15 supplied the test set. The earlier series used eight calibration and eight test records.
+
+| Measured quantity | Prior 80 TX / 16 RX | Fixed session 80 TX / 80 RX |
+|---|---:|---:|
+| Accepted shots | 16/16 | 23/24 |
+| Median absolute pair phase change between shots | 97.43° | 92.60° |
+| Median prediction error through a USB gap | Unmeasured | 82.32° |
+| Inter-receiver lag difference SD | 397 ns | 891 ns |
+| Calibrated 40 µs prediction error, median | 0.63° | 1.01° |
+| Calibrated 40 µs prediction error, RMS | 0.93° | 1.59° |
+| Calibrated 40 µs prediction error, p90 | 1.52° | 2.41° |
+
+**Phase tracking.** The [tracker](reference_track.py) searches at 16 MS/s then refines delay and frequency on the 80 MS/s samples. For each receiver it fits only the first sweep. It removes the fitted carrier and known modulation, then unwraps the receiver difference in 16 successive 5 µs blocks within the burst. The whole second sweep is independently scored against the first prediction. On these same 15 test shots, the sensing receiver alone had 1.68° calibrated median error. Subtracting COM11 reduced it to 1.01°. USB-only tracking can reacquire each burst. It cannot count carrier cycles while the receivers are blind. A stationary path change affecting both sweeps equally can disappear in the subtraction.
+
+**Across shots.** The host unwraps the USB frame counter using elapsed monotonic time and adds measured DAC offsets. For each consecutive valid pair it extrapolates the previous differential frequency to the next first pilot. A rejected capture breaks the chain. Median spacing was 3.57 s. Differential frequency moved from about −9.44 to −10.40 kHz. Holding prediction error under 1° over 3.57 s would require roughly 0.00078 Hz mean frequency error even with perfect timing. The measured median prediction error remained near the 90° expected for random phases. The same saved records produced 82.48° on Chimera versus 82.32° locally. Small differences in numerical frequency fits accumulate over seconds. No phase continuity through the gaps was demonstrated. The 1.53° median change in reacquired residuals compares two local prediction errors and cannot measure slow motion across shots.
+
+**Positioning.** With three boards this experiment provides one differential projection. No target was moved. Using the [same idealized ring assumptions](#positioning-budget) gives the following local change estimates. These do not describe absolute location, long-term tracking or imaging resolution.
+
+| Total boards | Prior ideal XY RMS | New ideal XY RMS |
+|---|---:|---:|
+| 2 | No differential | No differential |
+| 3 | One projection | One projection |
+| 5 | 0.224 mm | 0.383 mm |
+| 10 | 0.150 mm | 0.256 mm |
+| 100 | 0.045 mm | 0.077 mm |
+
+The synthetic isolated step needed for ≥90% detection rose from 1 to 2 mm. The new 1 mm hit rate was 86.7%. A 10 mm step with a 25% echo yielded 82.5% versus 80.9% before. The small test sets and different sessions cannot isolate a sample-rate effect. Keep 16 MS/s RX as the baseline for this 10 MHz waveform. A useful next experiment is a synchronized reference observed by the same receive chain as the moving echo.
+
+### Reproducing the tracker
+
+The [series driver](usb_track.py) uses the patched fixture builds above. Its default is one disarmed control. It takes three ports in TX, sensing and reference order. Explicit --play-series enables at most 32 single attempts with a two-second pause between captures. The incremental processing hook was added after collection and exercised by replaying the files on both machines. It reports reacquisition after readout and does not issue extra transmissions. The boards were restored to verified rotation firmware after capture.
+
+[Aggregate metrics and per-shot phase traces](../../docs/console/usb-track.json) exclude raw IQ and hardware IDs. Recompute from the private captures using
+
+```sh
+.venv/bin/python firmware/c3_iq_align/reference_track.py build/three-usb/trackControl build/three-usb/track80a
+```

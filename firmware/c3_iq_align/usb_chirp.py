@@ -33,7 +33,36 @@ def frame(dev):
     return int(msg[1])
 
 
-def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40,pair=False):
+def connect(stack,ports):
+    devices = []
+    for port in ports:
+        dev = serial.Serial(None,2000000,timeout=3,write_timeout=2)
+        dev.dtr=dev.rts=False
+        dev.port=port
+        dev.open()
+        stack.callback(dev.close)
+        dev.reset_input_buffer()
+        # Flush pending USB boot fragments before strict identification.
+        dev.write(b'BENCH?\n')
+        time.sleep(.15)
+        dev.reset_input_buffer()
+        devices.append(dev)
+    tx,*rx = devices
+    ids = [identify(d,'RX' if i else 'FIXTURE_TX') for i,d in enumerate(devices)]
+    if len(set(ids))!=3:
+        raise RuntimeError('Duplicate radio')
+    for dev in rx:
+        for cmd in ('FREQ 2437','GAIN MANUAL 44'):
+            if request(dev,cmd)!='OK':
+                raise RuntimeError('RX setup')
+        if request(dev,'GAIN?').split()[:3]!=['GAIN','MANUAL','44']:
+            raise RuntimeError('Gain mismatch')
+    return tx,rx,ids
+
+
+def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40,pair=False,rx_rate=16,session=None):
+    if rx_rate not in (16,80) or (rx_rate==80 and rate!=80):
+        raise ValueError("80 MS/s RX requires 80 MS/s TX")
     if rx_frame is None:
         rx_frame = 6 if rate==80 else 3
     if len(set(ports))!=3:
@@ -43,29 +72,9 @@ def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40
     rate,words = encode(ref,peak=peak)
     (output/'reference.json').write_text(json.dumps(ref))
     with ExitStack() as stack:
-        devices = []
-        for port in ports:
-            dev = serial.Serial(None,2000000,timeout=3,write_timeout=2)
-            dev.dtr=dev.rts=False
-            dev.port=port
-            dev.open()
-            stack.callback(dev.close)
-            dev.reset_input_buffer()
-            # Flush pending USB boot fragments before strict identification.
-            dev.write(b'BENCH?\n')
-            time.sleep(.15)
-            dev.reset_input_buffer()
-            devices.append(dev)
-        tx,*rx = devices
-        ids = [identify(d,'RX' if i else 'FIXTURE_TX') for i,d in enumerate(devices)]
-        if len(set(ids))!=3:
-            raise RuntimeError('Duplicate radio')
-        for dev in rx:
-            for cmd in ('FREQ 2437','GAIN MANUAL 44'):
-                if request(dev,cmd)!='OK':
-                    raise RuntimeError('RX setup')
-            if request(dev,'GAIN?').split()[:3]!=['GAIN','MANUAL','44']:
-                raise RuntimeError('Gain mismatch')
+        if session is None:
+            session = connect(stack,ports)
+        tx,rx,ids = session
         check = upload(tx,rate,words)
         try:
             probe = request(tx,'IQPROBE')
@@ -83,16 +92,18 @@ def capture(ports,output,play_once=False,tone=None,peak=24,rx_frame=None,rate=40
                 time.sleep(.025)
             if any(len({s[k] for s in seen})!=3 for k in range(3)):
                 raise RuntimeError('Stalled USB frame clock')
+            host_time = time.monotonic()
             target = (frame(tx)+500)%2048
+            arm = "FRAME80" if rx_rate==80 else "FRAMECAP"
             for dev in rx:
-                if request(dev,f'FRAMECAP {(target+rx_frame)%2048}')!='ARMED':
+                if request(dev,f'{arm} {(target+rx_frame)%2048}')!='ARMED':
                     raise RuntimeError('Receiver did not arm')
             if not 100<=(target-frame(tx))%2048<=500:
                 raise RuntimeError('Too little time to schedule shot')
         except Exception:
             abort(tx)
             raise
-        report = dict(rate_msps=16,gain=44,peak=peak,probe=probe,rx_frame=rx_frame,ids=ids,crc=check,target=target,frames=seen)
+        report = dict(rate_msps=rx_rate,host_time=host_time,gain=44,peak=peak,probe=probe,rx_frame=rx_frame,ids=ids,crc=check,target=target,frames=seen)
         if play_once:
             # One request only. Preserve both receiver captures even after TX errors.
             (output/'attempt').touch(exist_ok=False)
