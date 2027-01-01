@@ -1,0 +1,156 @@
+{
+  "control": {
+    "tx": "disarmed",
+    "receivers": [
+      {
+        "peak": 148,
+        "gain": [
+          44
+        ],
+        "nominal": {
+          "amplitude": 0.09371,
+          "lag_us": 459.5625,
+          "offset_hz": 175000
+        },
+        "nominal_conjugate": {
+          "amplitude": 0.09513,
+          "lag_us": 621.75,
+          "offset_hz": -175000
+        },
+        "twice_duration": {
+          "amplitude": 0.07412,
+          "lag_us": 681.3125,
+          "offset_hz": 15000
+        },
+        "twice_duration_conjugate": {
+          "amplitude": 0.07754,
+          "lag_us": 818.3125,
+          "offset_hz": -50000
+        },
+        "half_duration": {
+          "amplitude": 0.14349,
+          "lag_us": 534.4375,
+          "offset_hz": 55000
+        },
+        "half_duration_conjugate": {
+          "amplitude": 0.15398,
+          "lag_us": 784.125,
+          "offset_hz": 50000
+        }
+      },
+      {
+        "peak": 22,
+        "gain": [
+          44
+        ],
+        "nominal": {
+          "amplitude": 0.09845,
+          "lag_us": 778.875,
+          "offset_hz": -180000
+        },
+        "nominal_conjugate": {
+          "amplitude": 0.09289,
+          "lag_us": 606.125,
+          "offset_hz": 140000
+        },
+        "twice_duration": {
+          "amplitude": 0.0658,
+          "lag_us": 526.1875,
+          "offset_hz": -5000
+        },
+        "twice_duration_conjugate": {
+          "amplitude": 0.06781,
+          "lag_us": 687.75,
+          "offset_hz": -40000
+        },
+        "half_duration": {
+          "amplitude": 0.138,
+          "lag_us": 38.25,
+          "offset_hz": 40000
+        },
+        "half_duration_conjugate": {
+          "amplitude": 0.15112,
+          "lag_us": 767.1875,
+          "offset_hz": 35000
+        }
+      }
+    ]
+  },
+  "shot": {
+    "tx": "DAC_DONE 40 3200 81 80040c80",
+    "receivers": [
+      {
+        "peak": 17,
+        "gain": [
+          44
+        ],
+        "nominal": {
+          "amplitude": 0.09637,
+          "lag_us": 910.625,
+          "offset_hz": -30000
+        },
+        "nominal_conjugate": {
+          "amplitude": 0.0949,
+          "lag_us": 465.25,
+          "offset_hz": -35000
+        },
+        "twice_duration": {
+          "amplitude": 0.06764,
+          "lag_us": 767.125,
+          "offset_hz": -195000
+        },
+        "twice_duration_conjugate": {
+          "amplitude": 0.07319,
+          "lag_us": 687.1875,
+          "offset_hz": -195000
+        },
+        "half_duration": {
+          "amplitude": 0.14665,
+          "lag_us": 291.375,
+          "offset_hz": 50000
+        },
+        "half_duration_conjugate": {
+          "amplitude": 0.15363,
+          "lag_us": 732.3125,
+          "offset_hz": 175000
+        }
+      },
+      {
+        "peak": 20,
+        "gain": [
+          44
+        ],
+        "nominal": {
+          "amplitude": 0.09378,
+          "lag_us": 492.0,
+          "offset_hz": -60000
+        },
+        "nominal_conjugate": {
+          "amplitude": 0.09554,
+          "lag_us": 901.1875,
+          "offset_hz": 185000
+        },
+        "twice_duration": {
+          "amplitude": 0.072,
+          "lag_us": 370.0,
+          "offset_hz": 75000
+        },
+        "twice_duration_conjugate": {
+          "amplitude": 0.07288,
+          "lag_us": 120.9375,
+          "offset_hz": -85000
+        },
+        "half_duration": {
+          "amplitude": 0.1531,
+          "lag_us": 817.0,
+          "offset_hz": -65000
+        },
+        "half_duration_conjugate": {
+          "amplitude": 0.15594,
+          "lag_us": 422.9375,
+          "offset_hz": 110000
+        }
+      }
+    ]
+  }
+}

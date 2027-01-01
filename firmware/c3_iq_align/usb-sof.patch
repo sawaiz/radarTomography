@@ -1,0 +1,97 @@
+--- a/main/targets/esp32c3/receiver.c
++++ b/main/targets/esp32c3/receiver.c
+@@ -149,4 +149,25 @@
+ #if defined(SAWAIZ_C3_IQALIGN)
++#ifndef SAWAIZ_ROTATE
++#include "soc/usb_serial_jtag_reg.h"
++// Bounded wait for a future USB frame, never enable RF while waiting.
++static int sof_target=-1;
++static unsigned sof_frame(void) {
++    return REG_READ(USB_SERIAL_JTAG_FRAM_NUM_REG)&2047u;
++}
++static bool sof_wait(void) {
++    if (sof_target<0) return true;
++    unsigned target=sof_target;
++    sof_target=-1;
++    int64_t end=esp_timer_get_time()+900000;
++    while (esp_timer_get_time()<end) {
++        unsigned left=(target-sof_frame())&2047u;
++        if (left==0) return true;
++        if (left>850) return false;
++        if (left>4) vTaskDelay(1);
++    }
++    return false;
++}
++#endif
+ static bool acquire_iq(unsigned n, unsigned divider, unsigned *capture_us);
+ #include "sawaiz_fixture.h"
+ #ifdef SAWAIZ_ROTATE
+@@ -167,6 +188,9 @@
+ #if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_FIXTURE_TX)
+ #ifdef SAWAIZ_ROTATE
+     rotate_coarse(&snapshot_at,0);
++#endif
++#ifndef SAWAIZ_ROTATE
++    if (!sof_wait()) { rx_filter_restore(); reply("ERR frame\n"); return false; }
+ #endif
+     if (!wait_fixture()) { rx_filter_restore(); return false; }
+ #endif
+@@ -253,6 +277,44 @@
+ #include "sawaiz_iqtx.h"
+ #endif
+ static void handle_command(char *line) {
++#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_ROTATE)
++    unsigned target;
++    char tail;
++    if (!strcmp(line,"FRAME?")) {
++        char msg[40];
++        snprintf(msg,sizeof(msg),"FRAME %u\n",sof_frame());
++        reply(msg);
++        return;
++    }
++#ifndef SAWAIZ_FIXTURE_TX
++    if (sscanf(line,"FRAMECAP %u %c",&target,&tail)==1 && target<2048) {
++        if (frequency_mhz!=2437 || gain_mode!=GAIN_MANUAL ||
++            ((target-sof_frame())&2047u)<50 || ((target-sof_frame())&2047u)>800) {
++            reply("ERR arm\n"); return;
++        }
++        burst_phase_disarm();
++        sof_target=target;
++        reply("ARMED\n");
++        capture(IQ_WORDS,6,0);
++        sof_target=-1;
++        return;
++    }
++#elif defined(SAWAIZ_IQTX)
++    unsigned check;
++    if (sscanf(line,"FRAMEPLAY FIXTURE %u %8x %c",&target,&check,&tail)==2 &&
++        target<2048 && iqtx.verified && iqtx.rate==40 && iqtx.n==3200 &&
++        ((target-sof_frame())&2047u)>=50 && ((target-sof_frame())&2047u)<=800) {
++        char msg[48];
++        snprintf(msg,sizeof(msg),"IQPLAY FIXTURE %08x",check);
++        sof_target=target;
++        iqtx_command(msg);
++        sof_target=-1;
++        return;
++    }
++#else
++    (void)target; (void)tail;
++#endif
++#endif
+ #ifdef SAWAIZ_IQTX
+     if (line[0] == 'I' && line[1] == 'Q') {
+         iqtx_command(line);
+--- a/main/common/sawaiz_iqtx.h
++++ b/main/common/sawaiz_iqtx.h
+@@ -105,6 +105,11 @@
+     rx_ready=false;
+     prepare_rx();
+     if (iqtx_busy() || iqtx_crc()!=iqtx.crc) return false;
++    if (sof_target>=0) {
++        if (!sof_wait()) return false;
++        esp_rom_delay_us(400);
++        if (esp_timer_get_time()>=iqtx.expires || iqtx_busy() || iqtx_crc()!=iqtx.crc) return false;
++    }
+     iqtx_tx_on();
+     bool ok=false;
+     if (!iqtx_busy() && iqtx_crc()==iqtx.crc) {

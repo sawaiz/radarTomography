@@ -23,6 +23,7 @@ function chirpLab(){
  <div id="labLog"></div>
  <h3>Timing and phase · simulation benchmark</h3>
  <p class="quiet" id="labBenchNote"></p><div id="labBench"></div>
+ <section id="motionStudy"></section>
  <h3>Displacement sensitivity</h3>
  <div class="form" id="motion">
  ${select('rf','Carrier · MHz',[2412,2440,2472,5800],2440)}
@@ -30,6 +31,7 @@ function chirpLab(){
  ${select('jitter','Phase change RMS · °',[.1,.3,1,3,5,10],1)}
  </div><p id="motionRead"></p>
  <p class="quiet">Assumes a calibrated, isolated path in air. The 3σ value is a noise estimate. Internal image resolution and motion in multipath require separate tests.</p><p class="quiet">Reference export is baseband JSON. No RF is transmitted. Select the matching waveform and rate before importing a full canonical C3 .raw capture. A high correlation alone cannot establish its origin.</p></section>`
+ motionStudy()
  const ctrl=k=>$('labControls').querySelector('[name="'+k+'"]')
  const value=k=>+ctrl(k).value
  function render(){
@@ -119,4 +121,48 @@ function chirpLab(){
  }
  $('exportLab').onclick=()=>json('baseband',{format:'MICROWAVE_IQ_1',waveform:Lab.modes[ref.mode],rate_msps:ref.fs,duration_us:ref.T,sweep_mhz:ref.mode>=2?ref.B:null,iq:seq(ref.n,i=>[ref.ref[2*i],ref.ref[2*i+1]])})
  render()
+}
+
+function motionStudy(){
+ const data=JSON.parse($('motionResults')?.textContent||'null')
+ if(!data)return
+ const panel=$('motionStudy')
+ panel.innerHTML=`<div class="spread"><h3>Chimera · motion study</h3><span class="cap">Simulated chirps / recorded noise</span></div>
+ <p class="quiet">Fixed study at 2.412 GHz · 16 MS/s · 10 MHz sweep · 80 µs per burst. The first ${data.train} C3 records set the gates. The ${data.test} repeat records test them. Waveform controls above do not alter this study.</p>
+ <div class="form">
+ ${select('channel','Moving path',[[0,'Isolated reflection'],[.25,'25% of direct field'],[.1,'10% of direct field']],.25)}
+ ${select('step','Movement · mm',data.mm.map((x,i)=>[i,x+' mm']),6)}
+ ${select('gate','Stationary threshold',[[1,'3 × RMS'],[0,'95th percentile']],1)}
+ ${select('stress','Residual phase',[[1,'Replay Wi-Fi error'],[0,'No added error']],1)}
+ ${select('method','Inspect',data.modes.slice(0,5).map((x,i)=>[i,x]),2)}
+ </div>
+ <div id="motionTable"></div>
+ <div class="pair"><div><h3>Detection · % versus mm</h3><canvas id="hitPlot"></canvas></div>
+ <div><h3>Reference frequency · MHz versus µs</h3><canvas id="rampPlot"></canvas></div></div>
+ <p id="motionDetail"></p><p class="quiet">Wi-Fi control adds motion to recorded phase errors. The independent bracket assumes both pilots bypass the moving target. The shared-path control lets pilots see the same motion and can cancel the signal. Results at zero motion are false alarms. Mixed paths average eight echo phases per recording. These are simulated steps, not calibrated range or image resolution.</p>
+ <p class="quiet">One shielded USB replay at 2.437 GHz returned DAC completion. Neither receiver confirmed a chirp above the background control. All chirp curves are simulations.</p>
+ <p class="quiet">Measured Wi-Fi pair prediction at 235 µs gave 2.01° and 1.93° median error. Across 350 ms gaps the errors reached 85–90°. The simulation assumes a known burst start and optionally adds the recorded Wi-Fi residual as a stress test. This can count some noise twice. The Wi-Fi control stays unchanged.</p>
+ <div class="actions">${btn('downloadStudy','Save study','download')}</div>`
+ const read=k=>+panel.querySelector('[name="'+k+'"]').value
+ function draw(){
+  const rows=data.rows.filter(r=>r.ratio===read('channel')).map(r=>!read('stress')&&r.unstressed?r.unstressed:r).map(r=>read('gate')?r.strict:r)
+  const step=read('step'),mode=read('method'),chosen=rows[mode]
+  $('motionTable').innerHTML=table(['Method','Median |°|','Gate °','False alarm','Hit at '+data.mm[step]+' mm','≥90% from'],rows.map((r,i)=>[
+   (i===mode?'▸ ':'')+data.modes[i],r.median_deg.toFixed(2),r.gate_deg.toFixed(2),r.hit_pct[0]+'%',r.hit_pct[step]+'%',r.mm90==null?'Not reached':r.mm90+' mm'
+  ]))
+  const {w,h,path,dot,text}=frame($('hitPlot')),X=x=>42+(w-64)*x/10,Y=y=>h-32-(h-50)*y/100
+  for(const y of [0,25,50,75,90,100]){
+   path([[X(0),Y(y)],[X(10),Y(y)]],y===90?gray:grid)
+   text(y+'%',34,Y(y),gray,'right',10)
+  }
+  for(const x of [0,2,4,6,8,10])text(x,X(x),h-14)
+  const pts=data.mm.map((mm,i)=>[X(mm),Y(chosen.hit_pct[i])])
+  path(pts,red,2)
+  pts.forEach(([x,y],i)=>dot(x,y,i===step?5:2,i===step?white:red))
+  lines(frame($('rampPlot')),[Lab.motionFrequency(mode)],-5,5,0,80)
+  $('motionDetail').textContent=data.modes[mode]+' · '+chosen.hit_pct[step]+'% flagged at '+data.mm[step]+' mm · '+chosen.hit_pct[0]+'% stationary false alarms · '+chosen.rms_deg.toFixed(2)+'° stationary RMS. '+['One up and one down ramp.','Four alternating sweeps with signs + + + −.','Two 20 µs reference tones surround a 40 µs up/down probe.','Four contiguous up/down pairs.','Same waveform as the independent bracket, with a moving reference path.'][mode]
+ }
+ panel.onchange=draw
+ $('downloadStudy').onclick=()=>json('chimera-motion',data)
+ draw()
 }

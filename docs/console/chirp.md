@@ -66,7 +66,7 @@ The earlier [A17 study](../hex64/A17-ringlab-iq-software-backlog.md) documented 
 
 A read-only inspection of ESP-IDF 25fe69f946311abdaf9ad56591f25fedbc20ac98 found a 290-byte dactrig function in components/esp_phy/lib/esp32c3/librftest.a (SHA-256 2502788b25b8e52d71fdb52ebad4f73ae91a2af949d7444d92010c07ca0dd6b0). It fills a ramp at the **same 0x3fcb0000 bank** as the receiver, masks the length to 14 bits, triggers the DAC test and polls for completion without a timeout. Calling it would overwrite an uploaded waveform. The symbol alone cannot establish sample packing, DAC rate, RF routing, phase continuity or safe power control. Avoid concurrent capture and playback.
 
-The [C3 fixture implementation](../../firmware/c3_iq_align/IQTX.md) now supports a bounded upload, an optional GPIO trigger and a paired receiver capture. Single-board tests reported DAC completion at 40 and 80 MS/s. An independent RF measurement is pending. Verify known positive and negative baseband tones, ordering, image rejection, duration, level and repeatability before chirps. Compare repeated empty-scene and known-motion measurements. No firmware was flashed or RF emitted in this study.
+The [C3 fixture implementation](../../firmware/c3_iq_align/IQTX.md) now supports a bounded upload, an optional GPIO trigger and a paired receiver capture. Single-board tests reported DAC completion at 40 and 80 MS/s. The first USB receiver check could not confirm radiation. Verify known positive and negative baseband tones, ordering, image rejection, duration, level and repeatability before chirps. Compare repeated empty-scene and known-motion measurements. The original waveform benchmark was entirely simulated.
 
 ## Reproduce from the repository root
 
@@ -77,3 +77,41 @@ node apps/rf/benchmark.cjs 100 20 > docs/console/lab-20.json
 node apps/rf/benchmark.cjs 100 40 > docs/console/lab-40.json
 .venv/bin/python apps/rf/build.py
 ```
+
+## Chimera motion study
+
+The [results](chirp-motion.json) are a baseband simulation with measured impairments. The earlier synthetic 80 MS/s benchmark measured waveform fitting in one short buffer. Here the task is to predict the change in receiver-pair phase between two bursts. The earlier 0.245° direct-path quartet RMSE at 40 MHz and the new 3.47° median at 10 MHz answer different questions.
+
+### Data and controls
+
+We checked the two local archives against SHA-256 digests on Chimera. Each run contains three fixed-role series of 16 attempts with two receivers. Every raw file passed CRC. The [pair checks](../../firmware/c3_iq_align/pair_phase.py) accepted 42 of 48 attempts in fixed0 and 39 of 48 in fixedRepeat. Results are conditional on Wi-Fi acceptance. They omit missed windows, acquisition failures and the unknown chirp RF response.
+
+* Use the original first 160 µs of each receiver recording as two consecutive 80 µs complex backgrounds, after removing each segment's DC component. Both segments end before the first packet. This preserves recorded noise and interference. Scale signals to the estimated RMS level of the received first packet. The median estimated SNR was 13.8 dB.
+* Use each receiver's fitted carrier offset, with median absolute value 6.87 kHz. Fit relative clock skew separately in each series by regressing the difference in local arrival times against scheduled elapsed seconds. The absolute slopes span 0.83–3.82 ppm. This is a relative timing estimate that includes trigger and fit errors. It cannot identify either ADC's absolute clock rate.
+* Use measured packet spacing from 190 to 406 µs. In the default stress case, add the measured signed Wi-Fi prediction residual to the second receiver's second burst. This includes estimator noise as well as drift, so the model can count some noise twice. Select **No added error** for the sensitivity check with carrier offset, skew and real background only. For example, up/down median error falls from 3.36° to 1.61°. The recorded Wi-Fi comparator uses the original phase residual directly with synthetic path changes.
+* The motion study assumes known nominal start, fixed gain and 80 µs at 16 MS/s. It does not validate analog bandwidth, transmit power, timing acquisition, clock continuity over 350 ms or imaging resolution. One short series per sender limits the precision of the percentages.
+
+### Waveforms and estimator
+
+All modeled chirps sweep ±5 MHz. The up/down waveform uses two 40 µs ramps. The quartet uses four 20 µs alternating ramps with signs + + + −. The repeated train has four up/down pairs of 10 µs ramps with continuous phase at the joins. Each 2 µs block is projected onto its complex reference. Fit unwrapped receiver-pair phase against time and instantaneous frequency to separate residual carrier offset from delay. Use the first burst's slope to predict the second burst's phase. Both paths use the same nominal time origin.
+
+The bracket uses a 20 µs pilot at +1.25 MHz, a 40 µs up/down probe, then another 20 µs pilot. Subtract the average of both pilot phases from the central probe phase in each burst. This cancels linear drift when the bypass is stable. The shared-path control applies the same scene to the pilots, which also removes much of the target change. A low stationary error alone is insufficient evidence of motion sensitivity.
+
+### Detection
+
+Model two hypothetical reflector positions in air at 2.412 GHz. The receiver under test sees either an isolated moving reflection or a fixed direct field plus a moving echo with 3 ns excess delay and 10% or 25% field amplitude. The reference receiver stays fixed. Under normal reflection, displacement d adds 2d of path. Apply the corresponding phase shift across the sweep. Mixed cases average eight equally spaced initial echo phases on each recording. They are repeated scenarios on the same noise, not additional independent observations. A displacement step is a comparison of channel states, not a velocity estimate or measured trajectory.
+
+For each method and scene set a gate from the absolute stationary phase changes in fixed0. Test fixedRepeat at 0, 0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5 and 10 mm. The default uses three times training RMS. The alternative uses the empirical 95th percentile. A hit means absolute wrapped phase change exceeded the gate. The zero row gives observed false alarms. Report the first tested step reaching 90% hits and staying there for every larger step. A 95th percentile gate on a small training set does not guarantee 5% false alarms. For the independent bracket with an isolated target it gave 92.3% hits at 0.5 mm but also 17.9% stationary false alarms.
+
+### Reproduce locally
+
+The private folders must contain the original fixed0 and fixedRepeat runs with subdirectories 0, 1 and 2. The intermediate NPZ contains raw background IQ. Keep it outside version control. The bundled report works without the captures.
+
+```sh
+.venv/bin/python firmware/c3_iq_align/chirp_profiles.py build/three-usb build/three-usb/background.npz
+.venv/bin/python firmware/c3_iq_align/chirp_motion.py build/three-usb/background.npz docs/console/chirp-motion.json
+.venv/bin/python apps/rf/build.py
+node apps/rf/test_chirp.cjs
+```
+
+The [USB-only hardware check](../../firmware/c3_iq_align/IQTX.md#usb-frame-experiment) used a different carrier, a real DAC request and two C3 receivers. It did not supply the simulated chirp measurements.

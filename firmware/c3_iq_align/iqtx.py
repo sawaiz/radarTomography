@@ -66,7 +66,7 @@ def read_receiver(rx, out, meta):
     return meta
 
 
-def transfer(dev, rate, words, play=False, *, rx=None, gain=30, out=None):
+def upload(dev, rate, words):
     check = crc(words)
     def exchange(line, expected):
         dev.write((line + "\n").encode("ascii"))
@@ -79,8 +79,19 @@ def transfer(dev, rate, words, play=False, *, rx=None, gain=30, out=None):
         payload = "".join(f"{word:05x}" for word in words[offset:offset+16])
         exchange(f"IQDATA {offset:04x} {payload}", f"NEXT {offset+16}")
     exchange("IQCHECK", "VERIFIED " + check)
+    return check
+
+
+def abort(dev):
+    dev.write(b"IQABORT\n")
+    if dev.readline().strip() != b"ABORTED":
+        raise RuntimeError("Upload abort not acknowledged")
+
+
+def transfer(dev, rate, words, play=False, *, rx=None, gain=30, out=None):
+    check = upload(dev, rate, words)
     if not play:
-        exchange("IQABORT", "ABORTED")
+        abort(dev)
         return "Upload verified and disarmed"
     action = "IQPLAY"
     if rx is not None:
@@ -90,7 +101,7 @@ def transfer(dev, rate, words, play=False, *, rx=None, gain=30, out=None):
             identity = arm_receiver(rx, rate, gain)
             action = "IQSYNC"
         except Exception:
-            exchange("IQABORT", "ABORTED")
+            abort(dev)
             raise
     # Never retry a play, even if the device's reply was lost.
     dev.write(f"{action} FIXTURE {check}\n".encode("ascii"))

@@ -8,6 +8,8 @@ for name in ['array','plots','receiver','chirp','lab','console']:
     doc=doc.replace(f'<script src="../rf/{name}.js"></script>','<script>\n'+(src/(name+'.js')).read_text()+'</script>')
 reports=[json.loads((src.parents[1]/'docs'/'console'/f'lab-{bw}.json').read_text()) for bw in (10,20,40)]
 doc=doc.replace('<script type="application/json" id="c3-session">', '<script type="application/json" id="labResults">'+json.dumps(reports)+'</script>\n<script type="application/json" id="c3-session">')
+motion=json.loads((src.parents[1]/'docs/console/chirp-motion.json').read_text())
+doc=doc.replace('<script type="application/json" id="c3-session">','<script type="application/json" id="motionResults">'+json.dumps(motion)+'</script>\n<script type="application/json" id="c3-session">')
 mark='<!-- C3_SESSION -->'
 for name in ['c3_desktop','c3_vision']:
     target=src.parent/name/'index.html'

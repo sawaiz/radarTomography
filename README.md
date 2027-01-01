@@ -55,7 +55,28 @@ Across adjacent 350 ms captures, extrapolating from the previous first pilot gav
 
 [Open Chirp Lab locally](http://127.0.0.1:8765/#chirp) · [All five waveforms, previous results and C3 replay evidence](docs/console/chirp.md)
 
-[Two-board IQ replay and verification](firmware/c3_iq_align/IQTX.md) uses **c3-rx** on the first C3 and the dedicated **c3-iq-tx** on the second in a shielded fixture. The DAC reported completion at 40 and 80 MS/s. An independent RF capture is still pending. The host now waits for receiver arming and can trigger capture over GPIO4. Stock ESP-NOW rotation remains the starting point for wireless packet measurements.
+### Chirps with measured C3 noise and clock offsets
+
+**The separate reference path made the biggest difference.** Chirp Lab now compares simulated 80 µs waveforms using real gain-44 Wi-Fi capture backgrounds. Select **Chimera · motion study** in the Chirp Lab page to change the echo strength, displacement and detection threshold. The model uses 16 MS/s, 10 MHz sweeps and the measured pilot spacing, typically 235 µs. It assumes the burst start is known.
+
+| Method | Stationary median phase error | False alarms, isolated | Isolated step at ≥90% detection | 10 mm detection, echo at 25% of direct field |
+|---|---:|---:|---:|---:|
+| Recorded Wi-Fi residual + simulated motion | 1.93° | 2.6% | 3 mm | 42.9% |
+| Up / down | 3.36° | 0% | 5 mm | 23.1% |
+| Coded quartet | 3.47° | 2.6% | 5 mm | 29.5% |
+| Independent pilot–chirp–pilot | 0.82° | 2.6% | 1 mm | 88.5% |
+| Four continuous up/down pairs | 3.48° | 0% | 5 mm | 27.9% |
+| Pilots through the moving path | 0.82° | 2.6% | Not reached | 2.2% |
+
+The threshold was three times the stationary RMS error on 42 calibration records. The table scores 39 separate repeat records. **Displacements were simulated.** Shared-path pilots can cancel motion along with drift. No method reached 90% detection by 10 mm with a 25% echo under this threshold. The independent bracket requires a stable reference bypassing the moving path. The current three chip antennas have no such dedicated path.
+
+[Method and assumptions](docs/console/chirp.md#chimera-motion-study) · [Simulation data](docs/console/chirp-motion.json) · [Receiver correlation checks](docs/console/usb-chirp.json)
+
+**Shielded hardware check.** One USB-scheduled 80 µs replay request at 2.437 GHz produced an 81 µs DAC completion indication. Neither receiver distinguished the chirp from background. The rotation firmware was restored and verified on all three devices. Verify RF output and trigger alignment independently before attempting displacement measurements.
+
+### Earlier waveform benchmarks
+
+[Two-board IQ replay and verification](firmware/c3_iq_align/IQTX.md) uses **c3-rx** on the first C3 and the dedicated **c3-iq-tx** on the second in a shielded fixture. The DAC reported completion at 40 and 80 MS/s. The first paired USB attempt did not confirm RF output. The host now waits for receiver arming and can trigger capture over GPIO4. Stock ESP-NOW rotation remains the starting point for wireless packet measurements.
 
 At 40 MS/s with one simulated echo, differential timing and phase RMSE were **2.75 ns and 3.04°** for the 20 MHz coded quartet, **3.79 ns and 3.78°** for the new Wi-Fi control and **4.15 ns and 4.10°** in the earlier full-packet test. The new short-buffer trials omit trigger-window failures and use different noise assumptions. The comparison measures waveform fitting.
 

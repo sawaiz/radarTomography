@@ -174,6 +174,15 @@ const Lab = (() => {
   for(let i=0;i<w.n;i++)data.setUint32(4*i,bits(w.ref[2*i])|(bits(w.ref[2*i+1])<<10),true)
   return data.buffer
  }
- return {make,simulate,analyze,modes,packC5}
+ function motionFrequency(mode){
+  const d=[40,20,20,10,20][mode],bracket=mode===2||mode===4
+  return Array.from({length:1280},(_,i)=>{
+   const t=(i+.5)/16
+   if(bracket&&(t<20||t>=60))return 1.25
+   const j=Math.floor(t/d)-Number(bracket)
+   return (j%2?-1:1)*10*((t%d)/d-.5)
+  })
+ }
+ return {make,simulate,analyze,modes,packC5,motionFrequency}
 })()
 if(typeof module!=='undefined')module.exports=Lab

@@ -142,3 +142,8 @@ button:disabled,select:disabled{opacity:.55;cursor:default}
 #labLog{margin:20px 0 32px}
 
 #labBench{margin:12px 0 32px}
+#motionStudy:not(:empty){border-block:1px solid var(--line);padding:24px 0;margin:28px 0}
+#motionStudy p{margin:14px 0}
+#motionStudy .spread{flex-wrap:wrap;gap:14px}
+#motionStudy .pair canvas{height:248px}
+#motionStudy .form label{min-width:min(100%,165px)}

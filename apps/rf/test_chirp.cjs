@@ -28,3 +28,19 @@ for(const m of [3,4]){
  const r=L.analyze(w,L.simulate(w,{delay:2.011,cfo:-35000,phase:.5},()=>0))
  assert(Math.abs(r.delay-2.011)<.001 && Math.abs(r.phase-.5)<.02)
 }
+
+const study=JSON.parse(require('node:fs').readFileSync(__dirname+'/../../docs/console/chirp-motion.json'))
+assert.equal(study.rows.length,18)
+for(const row of study.rows){
+ for(const result of [row,row.strict,row.unstressed,row.unstressed?.strict].filter(Boolean)){
+  assert.equal(result.hit_pct.length,study.mm.length)
+  assert(result.hit_pct.every(n=>n>=0&&n<=100))
+ }
+}
+for(let mode=0;mode<5;mode++){
+ const freq=L.motionFrequency(mode)
+ assert.equal(freq.length,1280)
+ assert(freq.every(f=>Math.abs(f)<=5))
+}
+assert.deepEqual(L.motionFrequency(2),L.motionFrequency(4))
+assert.equal(L.motionFrequency(2)[0],1.25)
