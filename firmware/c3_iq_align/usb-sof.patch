@@ -36,13 +36,13 @@
  #endif
      if (!wait_fixture()) { rx_filter_restore(); return false; }
  #endif
-@@ -253,6 +277,87 @@
+@@ -253,6 +277,179 @@
  #include "sawaiz_iqtx.h"
  #endif
 +#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_ROTATE) && !defined(SAWAIZ_FIXTURE_TX)
 +#include <math.h>
 +// +6 MHz pilot at 16 MS/s. Integrate in 4 us blocks across a 72 us window.
-+static void pilot_capture(bool raw) {
++static void pilot_capture(bool raw,char *saved,unsigned *offset) {
 +    unsigned elapsed;
 +    if (!acquire_iq(IQ_WORDS,6,&elapsed)) return;
 +    int64_t start=esp_timer_get_time();
@@ -74,9 +74,87 @@
 +    char msg[112];
 +    snprintf(msg,sizeof(msg),"PILOT %u %d %d %u %u %u\n",first,phase[0],phase[1],
 +             (unsigned)(best/(18LL*16384*16384)),elapsed,(unsigned)(esp_timer_get_time()-start));
++    if (saved) {
++        unsigned k=first*64u;
++        *offset=k>384 ? k-384 : 0;
++        if (*offset>IQ_WORDS-2048u) *offset=IQ_WORDS-2048u;
++        strcpy(saved,msg);
++        return;
++    }
 +    reply(msg);
 +    if (raw) burst_send_capture(IQ_WORDS,0,elapsed);
 +}
++#endif
++#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_ROTATE)
++#define SERIES_MAX 8u
++#define SERIES_MS 1050u
++static bool series_target(unsigned target,unsigned i) {
++    if (i) vTaskDelay(pdMS_TO_TICKS(400));
++    unsigned frame=(target+i*SERIES_MS)&2047u;
++    unsigned left=(frame-sof_frame())&2047u;
++    if (left<50 || left>800) return false;
++    sof_target=frame;
++    return true;
++}
++#ifndef SAWAIZ_FIXTURE_TX
++#include <stdlib.h>
++#define SERIES_WORDS 2048u
++static void series_rx(unsigned target,unsigned count) {
++    static char reports[SERIES_MAX][112];
++    static unsigned offsets[SERIES_MAX];
++    uint32_t *saved=malloc(count*SERIES_WORDS*sizeof(uint32_t));
++    if (!saved) { reply("ERR memory\n"); return; }
++    burst_phase_disarm();
++    reply("ARMED\n");
++    for (unsigned i=0;i<count;i++) {
++        reports[i][0]=0;
++        if (!series_target(target,i)) goto fail;
++        pilot_capture(false,reports[i],&offsets[i]);
++        if (!reports[i][0]) goto fail;
++        memcpy(saved+i*SERIES_WORDS,IQ_BUFFER+offsets[i],SERIES_WORDS*sizeof(uint32_t));
++    }
++    for (unsigned i=0;i<count;i++) {
++        char msg[64];
++        snprintf(msg,sizeof(msg),"SHOT %u %u %u\n",i,(target+i*SERIES_MS)&2047u,offsets[i]);
++        reply(msg);
++        reply(reports[i]);
++        memcpy(IQ_BUFFER,saved+i*SERIES_WORDS,SERIES_WORDS*sizeof(uint32_t));
++        if (!burst_send_capture(SERIES_WORDS,0,0)) goto fail;
++    }
++    free(saved);
++    reply("END\n");
++    return;
++fail:
++    sof_target=-1;
++    free(saved);
++    reply("ERR series\n");
++}
++#elif defined(SAWAIZ_IQTX)
++static void series_tx(unsigned target,unsigned count) {
++    static unsigned elapsed[SERIES_MAX],offset[SERIES_MAX];
++    iqtx.verified=false;
++    for (unsigned i=0;i<count;i++) {
++        if (!series_target(target,i)) goto fail;
++        if (esp_timer_get_time()>=iqtx.expires) goto fail;
++        iqtx_batch=true;
++        bool ok=iqtx_once(&elapsed[i],false);
++        iqtx_batch=false;
++        iqtx_next=esp_timer_get_time()+1000000LL;
++        if (!ok || elapsed[i]<75 || elapsed[i]>90) goto fail;
++        offset[i]=iqtx_offset;
++    }
++    for (unsigned i=0;i<count;i++) {
++        char msg[72];
++        snprintf(msg,sizeof(msg),"TXSHOT %u %u %u %u\n",i,(target+i*SERIES_MS)&2047u,elapsed[i],offset[i]);
++        reply(msg);
++    }
++    iqtx_reset("END\n");
++    return;
++fail:
++    sof_target=-1;
++    iqtx_reset("ERR series\n");
++}
++#endif
 +#endif
  static void handle_command(char *line) {
 +#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_ROTATE)
@@ -89,6 +167,13 @@
 +        return;
 +    }
 +#ifndef SAWAIZ_FIXTURE_TX
++    unsigned count;
++    if (sscanf(line,"SERIESRX %u %u %c",&target,&count,&tail)==2 &&
++        target<2048 && count && count<=SERIES_MAX && frequency_mhz==2437 &&
++        gain_mode==GAIN_MANUAL && gain_code==44) {
++        series_rx(target,count);
++        return;
++    }
 +    bool pilot=sscanf(line,"PILOTRAW %u %c",&target,&tail)==1 ||
 +               sscanf(line,"PILOTMIN %u %c",&target,&tail)==1;
 +    if ((pilot || sscanf(line,"FRAMECAP %u %c",&target,&tail)==1 ||
@@ -100,13 +185,20 @@
 +        burst_phase_disarm();
 +        sof_target=target;
 +        reply("ARMED\n");
-+        if (pilot) pilot_capture(line[5]=='R');
++        if (pilot) pilot_capture(line[5]=='R',NULL,NULL);
 +        else capture(IQ_WORDS,line[5]=='8' ? 0 : 6,0);
 +        sof_target=-1;
 +        return;
 +    }
 +#elif defined(SAWAIZ_IQTX)
 +    unsigned check;
++    unsigned count;
++    if (sscanf(line,"SERIESTX FIXTURE %u %u %8x %c",&target,&count,&check,&tail)==3 &&
++        target<2048 && count && count<=SERIES_MAX && iqtx.verified &&
++        iqtx.rate==80 && iqtx.n==6400 && check==0x7aa71391u && iqtx.crc==check) {
++        series_tx(target,count);
++        return;
++    }
 +    if (sscanf(line,"FRAMEPLAY FIXTURE %u %8x %c",&target,&check,&tail)==2 &&
 +        target<2048 && iqtx.verified && (iqtx.rate==40 || iqtx.rate==80) && iqtx.n==80*iqtx.rate &&
 +        ((target-sof_frame())&2047u)>=50 && ((target-sof_frame())&2047u)<=800) {
@@ -126,16 +218,17 @@
          iqtx_command(line);
 --- a/main/common/sawaiz_iqtx.h
 +++ b/main/common/sawaiz_iqtx.h
-@@ -45,6 +45,8 @@
+@@ -45,6 +45,9 @@
   * pulse, as on the ADC. The bank is handed over with the same owner value
   * the C3 receiver uses for a capture. */
  static uint32_t iqtx_last_dac;
 +static int64_t iqtx_sof;
 +static unsigned iqtx_offset;
++static bool iqtx_batch;
 
  static void iqtx_tx_on(void) {
      rom_pbus_workmode();
-@@ -76,6 +78,7 @@
+@@ -76,6 +79,7 @@
      if (rate==80) ctrl|=1u<<15;
      IQTX_FENCE();
      int64_t start=esp_timer_get_time();
@@ -143,22 +236,22 @@
      REG_WRITE(IQTX_DAC,0);
      REG_WRITE(IQTX_DAC,ctrl);
      REG_WRITE(IQTX_DAC,ctrl|IQTX_EDGE);
-@@ -105,6 +108,14 @@
+@@ -105,6 +109,14 @@
      rx_ready=false;
      prepare_rx();
      if (iqtx_busy() || iqtx_crc()!=iqtx.crc) return false;
 +    iqtx_sof=0;
 +    iqtx_offset=0;
 +    if (sof_target>=0) {
-+        if (!sof_wait()) return false;
++        if (!sof_wait() || esp_timer_get_time()<iqtx_next) return false;
 +        iqtx_sof=esp_timer_get_time();
-+        esp_rom_delay_us(iqtx.rate==80 ? 140 : 50);
++        esp_rom_delay_us(iqtx_batch ? 520 : (iqtx.rate==80 ? 140 : 50));
 +        if (esp_timer_get_time()>=iqtx.expires || iqtx_busy() || iqtx_crc()!=iqtx.crc) return false;
 +    }
      iqtx_tx_on();
      bool ok=false;
      if (!iqtx_busy() && iqtx_crc()==iqtx.crc) {
-@@ -146,6 +157,11 @@
+@@ -146,6 +158,11 @@
      int64_t now=esp_timer_get_time();
      uint32_t rate,n,crc,offset;
      char answer[96];
@@ -170,7 +263,7 @@
      if (!strcmp(s,"IQTX?")) { iqtx_reset("IQTX 1 C3 2437 40,80 8192 16\n"); return; }
      if (!strcmp(s,"IQABORT")) { iqtx_reset("ABORTED\n"); return; }
      if (iqtx_busy()) { iqtx_reset("ERR busy\n"); return; }
-@@ -185,8 +201,8 @@
+@@ -185,8 +202,8 @@
          unsigned elapsed=0;
          bool ok=iqtx_once(&elapsed,sync);
          iqtx_next=esp_timer_get_time()+1000000LL;

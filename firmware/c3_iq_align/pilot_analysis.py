@@ -14,7 +14,7 @@ from usb_chirp import reference
 
 def firmware_check(x,report):
     weights = np.round(256*np.exp(-2j*np.pi*3*np.arange(64)/8))
-    bins = x[:255*64].reshape(255,64) @ weights
+    bins = x[:len(x)//64*64].reshape(-1,64) @ weights
     power = np.convolve(abs(bins)**2,np.ones(18),'valid')
     j = int(power.argmax())
     if j!=report['first']:
@@ -70,11 +70,14 @@ def read(path):
     if active and not meta['tx'].startswith('DAC_DONE 80 6400 '):
         raise ValueError('Missing DAC status')
     reports = [meta[key] for key in ('rx0','rx1')]
-    row = dict(name=path.name,mode=meta['pilot'],upload_ms=1000*meta['upload_s'],
-               read_ms=1000*meta['read_s'],compute_us=[r['compute_us'] for r in reports],
+    row = dict(name=path.name,mode=meta.get('pilot','batch'),compute_us=[r['compute_us'] for r in reports],
                pilot_power=[r['power'] for r in reports],active=active,
                device_phase_deg=[(np.array(r['phase_mdeg'])/1000).tolist() for r in reports])
-    if meta['pilot']=='compact':
+    if 'batch' in meta:
+        row.update(batch=meta['batch'],index=meta['index'])
+    else:
+        row.update(upload_ms=1000*meta['upload_s'],read_ms=1000*meta['read_s'])
+    if row['mode']=='compact':
         return row,None
     offset = int(meta['tx'].split('offset_us=')[1]) if active else 6060
     start = 16*(offset-6000)
@@ -82,8 +85,18 @@ def read(path):
     template = resample_poly(tx[:,0]-1j*tx[:,1],1,5)[:N]
     i,q = np.array(reference(rate=80,pair=True)['iq']).T
     model = resample_poly(i+1j*q,1,5)[:N]
-    xs = [signal(path,key) for key in ('rx0','rx1')]
-    (a,ha),(b,hb) = [channel(x,template,model,start,r) for x,r in zip(xs,reports)]
+    xs = [signal(path,key,samples=2048 if 'batch' in meta else 16380) for key in ('rx0','rx1')]
+    fits = []
+    for x,r in zip(xs,reports):
+        crop = r.get('crop',0)
+        if crop%64 or not 0<=crop<=16380-len(x):
+            raise ValueError('Invalid sample offset')
+        # Batch windows retain six 4 us blocks before the detected pilot.
+        center = 384 if 'batch' in meta else start
+        fit,h = channel(x,template,model,center,dict(r,first=r['first']-crop//64))
+        fit['lag_us'] += crop/16
+        fits.append((fit,h))
+    (a,ha),(b,hb) = fits
     peak = float(max(np.max(abs(x.view(float))) for x in xs))
     good = active and peak<511 and min(a['corr']+b['corr'])>=.5
     row.update(sense=a,reference=b,peak=peak,accepted=good,offset_us=offset,
@@ -135,10 +148,21 @@ def analyze(root):
     good = [r for r in rows if r.get('accepted')]
     if len(good)<10:
         raise ValueError('Too few records')
-    s = dict(total=len(rows),accepted=len(good),raw=sum(r['mode']=='raw' for r in rows))
-    for mode in ('raw','compact'):
-        s[mode+'_read_ms'] = float(np.median([r['read_ms'] for r in rows if r['mode']==mode]))
-    for key in ('upload_ms','compute_us','change_pair_deg','change_ratio_deg','change_aligned_deg','predicted_deg','spectral_change_deg','gap_s'):
+    s = dict(total=len(rows),accepted=len(good),raw=sum(r['mode'] in ('raw','batch') for r in rows))
+    if rows[0]['mode']=='batch':
+        timing = json.loads((root/'timing.json').read_text())
+        if sum(b['shots'] for b in timing)!=len(rows):
+            raise ValueError('Incomplete series')
+        s.update(batches=len(timing),duration_s=timing[-1]['elapsed_s'],
+                 rate_hz=len(rows)/timing[-1]['elapsed_s'],
+                 upload_per_shot_ms=1000*sum(b['upload_s'] for b in timing)/len(rows))
+        for key in ('gap_s','change_pair_deg','predicted_deg','change_aligned_deg'):
+            s['within_'+key] = float(np.median([abs(r[key]) for r in rows if key in r and r['index']]))
+    else:
+        for mode in ('raw','compact'):
+            s[mode+'_read_ms'] = float(np.median([r['read_ms'] for r in rows if r['mode']==mode]))
+        s['upload_ms'] = float(np.median([r['upload_ms'] for r in rows]))
+    for key in ('compute_us','change_pair_deg','change_ratio_deg','change_aligned_deg','predicted_deg','spectral_change_deg','gap_s'):
         s[key] = float(np.median(np.abs([r[key] for r in rows if key in r])))
     s['transitions'] = sum('gap_s' in r for r in rows)
     s['device_max_error_deg'] = max(r[k]['check_deg'] for r in good for k in ('sense','reference'))

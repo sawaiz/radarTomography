@@ -96,6 +96,12 @@ Fractional timing correction reduced the median change in the chirp-to-pilot rat
 
 [Bench comparison, limitations and frequency-domain method](firmware/c3_iq_align/IQTX.md#same-receiver-pilot-and-frequency-domain-tracking) · [Phase plot](docs/console/usb-pilot.png) · [Measurements](docs/console/usb-pilot.json)
 
+### Cached waveforms and scheduled capture on Chimera
+
+**Four shots per upload raised throughput from 0.277 to 0.842 captures/s.** Three USB-only C3s scheduled their own shots at 1.05 s intervals, with 80 MS/s TX and 16 MS/s RX. Both receivers saved phase reports and short IQ windows before USB readout. Of 32 shots, 31 passed validation.
+
+The timing-corrected channel ratio changed by a median 1.25° between shots, previously 1.68°. Carrier prediction still missed by 91°. The calibrated within-burst error increased from 0.76° to 1.39° median. The ideal ten-board local XY estimate rose from 0.211 to 0.263 mm RMS. Absolute positioning remains unverified. [Batch measurements, limitations and the C6 SDR comparison](firmware/c3_iq_align/IQTX.md#cached-four-shot-batches) · [Per-shot data](docs/console/usb-batch.json)
+
 ### Earlier waveform benchmarks
 
 [Two-board IQ replay and verification](firmware/c3_iq_align/IQTX.md) uses **c3-rx** on the first C3 and the dedicated **c3-iq-tx** on the second in a shielded fixture. The DAC reported completion at 40 and 80 MS/s. The first paired USB attempt did not confirm RF output. The host now waits for receiver arming and can trigger capture over GPIO4. Stock ESP-NOW rotation remains the starting point for wireless packet measurements.

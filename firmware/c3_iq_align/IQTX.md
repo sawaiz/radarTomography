@@ -230,3 +230,48 @@ All XY rows use the [ideal centered ring model](#positioning-budget) and the wit
 ```sh
 .venv/bin/python firmware/c3_iq_align/pilot_analysis.py build/three-usb/pilotControl build/three-usb/pilotMix01 --plot docs/console/usb-pilot.png
 ```
+
+## Cached four-shot batches
+
+**Use batches for faster sampling of channel changes.** The previous individual pilot captures gave smaller within-burst phase errors. Neither mode preserved carrier lock between shots.
+
+The [batch host](usb_batch.py) uses one USB session on Chimera. COM9 transmitted at 80 MS/s and COM10 and COM11 received at 16 MS/s, gain 44. The waveform is the same 2.437 GHz, peak-24 pilot and chirp pair as above. The previous report used 30 shots including six compact reports. The batch comparison includes both phase reports and IQ from every shot.
+
+1. Upload 6,400 words once per batch. The [firmware](usb-sof.patch) accepts only the verified pilot CRC 7aa71391 for scheduled playback. Every trigger rechecks SRAM. The upload expires after 30 seconds and the batch consumes it.
+2. Arm both receivers before requesting transmission. The boards count 1,050 USB frames between shots, handling rollover at 2,048 and preserving the one-second TX cooldown. The receiver targets frame +6. A missed window or failed trigger stops the batch. No automatic replay.
+3. Each receiver captures 16,380 words and buffers pilot phases plus 2,048 full-precision IQ words per shot around the strongest 72 µs pilot window. Four crops use 32 KiB. Readout starts after the last scheduled capture. The host checks frame order, record count and IQ CRCs. Only the IQ payload is CRC protected on return.
+
+Eight crops required 64 KiB of contiguous free RAM and failed to allocate on the disarmed bench. The host therefore limits requests to four. The initial timing trial placed some cached DAC starts before RX opened. We excluded that trial and increased only the batch wait from 140 to 520 µs. Corrected starts were 6,339–6,502 µs after TX frame observation.
+
+### Results and limitations
+
+Two corrected sessions each used four batches of four. All 32 shots returned both IQ windows. One sensing channel failed the waveform correlation check despite a strong pilot. This is a reason to retain IQ for validation. No replacement was transmitted. Eight disarmed receiver windows passed CRC checks. The three rotation applications were restored and verified afterward.
+
+| Metric | Individual pilot shots | Cached batches |
+|---|---:|---:|
+| Typical spacing inside a sequence | 3.620 s | 1.050 s |
+| Capture rate | 0.277/s | 0.842/s |
+| Upload cost per shot | 841 ms median | 214 ms mean |
+| Median absolute raw pair phase change | 115.98° | 91.33° |
+| Median clock prediction error across gaps | 85.16° | 91.35° |
+| Median absolute change in timing-corrected ratio | 1.68° | 1.25° |
+| Median spectral curvature change | 14.94° | 14.95° |
+| Calibrated 40 µs prediction error, median | 0.76° | 1.39° |
+| Calibrated 40 µs prediction error, RMS | 1.31° | 1.64° |
+| Ideal 5 / 10 / 100 board XY RMS in mm | 0.317 / 0.211 / 0.064 | 0.395 / 0.263 / 0.079 |
+
+Prior rate uses 29 intervals between 30 host timestamps. Batch rate uses 32 shots divided by 38.018 s from first upload through last readout summed across the two sessions, excluding time between sessions. The first-to-last timestamp rates were 0.857/s and 0.859/s. Within each batch the nominal cadence is 0.952/s. Accepted throughput including overhead was 0.815/s. The gain includes replacing the earlier two-second host pause with the device schedule, so it cannot be attributed solely to caching.
+
+The [analysis](batch_analysis.py) pools 28 adjacent valid transitions, with no interpolation through a rejected record or between sessions. The first eight valid records in each session calibrate the within-burst bias. The 15 remaining records supply the pooled errors. Median clock prediction errors by session were 125° and 77°. This spread gives little evidence of a reliable improvement. As before, timing correction suppresses physical delay changes too. XY values apply only to the [idealized local displacement model](#positioning-budget). With three boards there is one differential projection. No target was moved or positioned.
+
+### Reproduction
+
+The patched bench builds are required. The driver defaults to a disarmed four-shot control. In the isolated fixture, --play-series enables a bounded active series and --batches 4 selects the tested session length. The [saved analysis](../../docs/console/usb-batch.json) excludes hardware identifiers and private IQ. Recompute locally with
+
+```sh
+.venv/bin/python firmware/c3_iq_align/batch_analysis.py build/three-usb/{batchControl02,batchRun02,batchRun03}
+```
+
+### Relevance of the multiband SDR
+
+[kbeckmann/esp32-multiband-sdr](https://github.com/kbeckmann/esp32-multiband-sdr#bandwidth-and-sweeping) alternates ESP32-C6 receive buffers and reduces 16 MS/s IQ to a continuous 100 kS/s stream. Its [radio_bank implementation](https://github.com/kbeckmann/esp32-multiband-sdr/blob/main/src/firmware/main/radio.c) preserves the write position through a bank change. This suggests a C3 feasibility test using a known pilot and explicit sample-loss checks at every bank boundary. A narrow pilot stream could complement triggered broadband records. It cannot carry the full 10 MHz sweep. The current C3 firmware reserves one 64 KiB capture bank. C6 bank selection, harmonic reception and phase continuity have not been verified on these boards. Continuous tracking would also require an observable reference during the TX gaps.
