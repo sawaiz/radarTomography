@@ -275,3 +275,45 @@ The patched bench builds are required. The driver defaults to a disarmed four-sh
 ### Relevance of the multiband SDR
 
 [kbeckmann/esp32-multiband-sdr](https://github.com/kbeckmann/esp32-multiband-sdr#bandwidth-and-sweeping) alternates ESP32-C6 receive buffers and reduces 16 MS/s IQ to a continuous 100 kS/s stream. Its [radio_bank implementation](https://github.com/kbeckmann/esp32-multiband-sdr/blob/main/src/firmware/main/radio.c) preserves the write position through a bank change. This suggests a C3 feasibility test using a known pilot and explicit sample-loss checks at every bank boundary. A narrow pilot stream could complement triggered broadband records. It cannot carry the full 10 MHz sweep. The current C3 firmware reserves one 64 KiB capture bank. C6 bank selection, harmonic reception and phase continuity have not been verified on these boards. Continuous tracking would also require an observable reference during the TX gaps.
+
+## Alternating SRAM halves on the C3
+
+**Keep the single-half mode for routine operation.** The C3 can change the write destination during one acquisition. The CPU could only recover data after the radio released the whole memory block. The experiment tracked pilot phase at 4 µs intervals within each burst. There is still a blind interval between bursts.
+
+### Physical memory experiment
+
+The optional [bank patch](usb-banks.patch) applies after [usb-sof.patch](usb-sof.patch) in the patched ESP-SDR checkout. It changes the diagnostic C3 receiver. The transmitter uses the existing 80 MS/s batch build. The [batch driver](usb_batch.py) uses the original receiver path unless --banks is set. Its default remains disarmed.
+
+The linker guard and heap reservation protect one 128 KiB block beginning at 0x3fca0000. Only its 64 KiB half selector changes. No other ownership block is selected. BANKTEST marks both halves before one bounded 16,380-sample capture. The receiver requests a switch every 32 µs, starting in the upper half. After stopping the engine, it rejects any missing or double-written position, checks for 31 transitions and combines the halves in sample order. The receiver reports exact switch indices for each retained IQ crop. Every active comparison used the edge-logging build. A later receive-only build added BANKREAD to test CPU visibility.
+
+During BANKREAD the upper half records while the CPU reads 16 known markers in the lower half after 100 µs. Across three trials per receiver the CPU matched **0/96** markers during capture and **96/96** after ownership returned. All six BANKTEST captures passed. This directly tests the assumption behind using the inactive half for real-time processing. The [C6 design](https://github.com/kbeckmann/esp32-multiband-sdr/blob/main/src/firmware/main/radio.c) needs separately accessible banks for that pipeline. The other C3 blocks in this build contain code or heap. [Marker results](../../docs/console/usb-bank-probe.json)
+
+### Comparison on Chimera
+
+The USB-only setup kept COM9 on 80 MS/s TX and COM10 and COM11 on 16 MS/s RX at gain 44. The waveform, four-shot cache, period and digital peak stayed the same. One initial disarmed batch and one initial active batch failed USB CRC and were discarded. The host now drains serial data in blocks and requests a larger receive queue on Windows. Three consecutive disarmed batches and both subsequent active series passed. The measured rates exclude failed development attempts.
+
+| Quantity | Earlier cached runs | Current single half | Alternating halves |
+|---|---:|---:|---:|
+| Accepted shots | 31/32 | 16/16 | 16/16 |
+| End-to-end shots/s | 0.842 | 0.855 | 0.854 |
+| Median shot spacing | 1.050 s | 1.050 s | 1.050 s |
+| Median absolute carrier phase change | 91.33° | 80.37° | 97.88° |
+| Clock prediction error across gaps | 91.35° | 89.30° | 89.17° |
+| Timing-corrected ratio change | 1.25° | 0.81° | 2.17° |
+| Calibrated 40 µs prediction error, median | 1.39° | 0.73° | 0.89° |
+| Calibrated 40 µs prediction error, RMS | 1.64° | 1.17° | 1.22° |
+| Ideal 5-board XY RMS | 0.395 mm | 0.283 mm | 0.294 mm |
+| Ideal 10-board XY RMS | 0.263 mm | 0.189 mm | 0.196 mm |
+| Ideal 100-board XY RMS | 0.079 mm | 0.057 mm | 0.059 mm |
+
+The 16 alternating shots preceded the 16 single-half shots. Each series calibrated on eight records and scored eight. Differences between short runs cannot establish a hardware improvement. The cadence remains limited by the scheduled 1,050 ms interval and upload and readout overhead. The measured carrier prediction errors remain close to the 90° expected for random phases. The corrected ratio suppresses genuine propagation delay. It cannot provide absolute range.
+
+The [analysis](bank_analysis.py) removes each first-sweep frequency estimate and fits the known chirp, 6 MHz pilot and DC jointly in each nonoverlapping 4 µs block. It unwraps pilot phase only inside the 80 µs waveform. Across both receivers, 992 SRAM transitions occurred during active capture. Of those, 79 had a full 4 µs pilot block on each side inside the waveform. The median absolute step was 1.28°, p95 was 5.58° and the maximum was 13.11°. For 89 nominal comparison boundaries in the single-half series the corresponding values were 1.43°, 5.09° and 6.63°. A one-sample discontinuity would shift a 6 MHz pilot at 16 MS/s by 135°. No such step was seen. This test cannot exclude every possible loss, including whole-cycle slips. The [tests](tests/test_banks.py) check synthetic ±135° discontinuities and USB framing.
+
+The [position estimates](#positioning-budget) use within-burst RMS and ideal geometry. Three boards measure one differential projection. No physical target was positioned. Injecting hypothetical isolated phase steps gave ≥90% detection at 2 mm in alternating mode and 1 mm in the matched single-half run. At 10 mm with a 25% echo the corresponding simulated rates were 73% and 82%. All three rotation images were restored and verified after testing.
+
+[Per-shot phase tracks, edge measurements and control data](../../docs/console/usb-banks.json). To repeat the analysis from the local private captures, run
+
+```sh
+.venv/bin/python firmware/c3_iq_align/bank_analysis.py build/three-usb/{bankNoise04,singleMode01,bankAlt02}
+```

@@ -102,6 +102,12 @@ Fractional timing correction reduced the median change in the chirp-to-pilot rat
 
 The timing-corrected channel ratio changed by a median 1.25° between shots, previously 1.68°. Carrier prediction still missed by 91°. The calibrated within-burst error increased from 0.76° to 1.39° median. The ideal ten-board local XY estimate rose from 0.211 to 0.263 mm RMS. Absolute positioning remains unverified. [Batch measurements, limitations and the C6 SDR comparison](firmware/c3_iq_align/IQTX.md#cached-four-shot-batches) · [Per-shot data](docs/console/usb-batch.json)
 
+### Alternating C3 SRAM halves · 80 TX / 16 RX
+
+**SRAM switching worked within a capture. Continuous reception across captures remains blocked.** Both receivers alternated halves 31 times per acquisition. The 6 MHz pilot showed no one-sample phase slip at 79 testable boundaries. The CPU read 0 of 96 known markers in the inactive half while capture was running and all 96 after it stopped. Both halves share the same ownership block.
+
+Keep single-half capture as the default. Alternating delivered 0.854 shots/s versus 0.855 in the matched control. Carrier prediction still missed by 89° across shots. The idealized ten-board local XY estimate was 0.196 mm RMS versus 0.189 mm in the control. No absolute positioning was measured. [Bench results and memory limits](firmware/c3_iq_align/IQTX.md#alternating-sram-halves-on-the-c3) · [Phase tracks](docs/console/usb-banks.json) · [CPU visibility checks](docs/console/usb-bank-probe.json)
+
 ### Earlier waveform benchmarks
 
 [Two-board IQ replay and verification](firmware/c3_iq_align/IQTX.md) uses **c3-rx** on the first C3 and the dedicated **c3-iq-tx** on the second in a shielded fixture. The DAC reported completion at 40 and 80 MS/s. The first paired USB attempt did not confirm RF output. The host now waits for receiver arming and can trigger capture over GPIO4. Stock ESP-NOW rotation remains the starting point for wireless packet measurements.

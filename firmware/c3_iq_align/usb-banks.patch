@@ -1,0 +1,164 @@
+--- a/main/targets/esp32c3/receiver.c
++++ b/main/targets/esp32c3/receiver.c
+@@ -175,6 +175,15 @@
+ #endif
+ #endif
+
++#if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_FIXTURE_TX) && !defined(SAWAIZ_ROTATE)
++#define BANK_TEST
++#define LOWER_WORDS ((volatile uint32_t *)0x3fca0000u)
++static bool alternating;
++static bool live_probe;
++static unsigned inactive_reads,restored_reads;
++static unsigned crossings[31];
++static unsigned lower_n,upper_n,holes,overlap,switches;
++#endif
+ static bool acquire_iq(unsigned n, unsigned divider, unsigned *capture_us) {
+     if (divider != 0 && divider != 1 && divider != 6) {
+         reply("ERR rate\n");
+@@ -184,6 +193,18 @@
+     if (!gain_applied) return false;
+
+     for (unsigned j = 0; j < n; j++) IQ_BUFFER[j] = 0xa5a0055au;
++#ifdef BANK_TEST
++    if (alternating) {
++        lower_n=upper_n=holes=overlap=switches=0;
++        for (unsigned j=0;j<n;j++) LOWER_WORDS[j]=0xa5a0055au;
++    }
++#endif
++#ifdef BANK_TEST
++    if (live_probe) {
++        inactive_reads=restored_reads=0;
++        for (unsigned j=0;j<16;j++) LOWER_WORDS[j]=0x73150000u+j;
++    }
++#endif
+     rx_filter_apply();
+ #if defined(SAWAIZ_C3_IQALIGN) && !defined(SAWAIZ_FIXTURE_TX)
+ #ifdef SAWAIZ_ROTATE
+@@ -222,6 +243,23 @@
+         goto retry;
+ #endif
+     }
++#ifdef BANK_TEST
++    if (alternating) {
++        // Keep ownership of the same reserved block. Only bit 3 changes.
++        for (unsigned i=1;i<=31;i++) {
++            while (esp_timer_get_time()-start<32*i) {}
++            if (REG_READ(0x60033d5c)&(1u<<18)) break;
++            REG_WRITE(SRAM_OWNER_REG,(owner&~15u)|2u|((i&1u)?0u:8u));
++        }
++    }
++#endif
++#ifdef BANK_TEST
++    if (live_probe) {
++        // Upper half is recording. Read known markers only in the unused lower half.
++        while (esp_timer_get_time()-start<100) {}
++        for (unsigned j=0;j<16;j++) inactive_reads+=LOWER_WORDS[j]==0x73150000u+j;
++    }
++#endif
+     while (!(REG_READ(0x60033d5c) & (1u << 18)) && esp_timer_get_time() - start < 20000) {}
+     bool done = (REG_READ(0x60033d5c) & (1u << 18)) != 0;
+     uint32_t elapsed = esp_timer_get_time() - start;
+@@ -234,6 +272,28 @@
+         reply("ERR capture_timeout\n");
+         return false;
+     }
++#ifdef BANK_TEST
++    if (live_probe) {
++        for (unsigned j=0;j<16;j++) restored_reads+=LOWER_WORDS[j]==0x73150000u+j;
++    }
++    if (alternating) {
++        bool previous=false;
++        for (unsigned j=0;j<n;j++) {
++            bool lo=LOWER_WORDS[j]!=0xa5a0055au;
++            bool hi=IQ_BUFFER[j]!=0xa5a0055au;
++            lower_n+=lo; upper_n+=hi;
++            holes+=!lo && !hi; overlap+=lo && hi;
++            if (lo!=previous) {
++                if (switches<31) crossings[switches]=j;
++                switches++;
++            }
++            previous=lo;
++            if (lo && !hi) IQ_BUFFER[j]=LOWER_WORDS[j];
++        }
++        *capture_us=elapsed;
++        return !holes && !overlap && switches==31 && lower_n>7000 && upper_n>7000;
++    }
++#endif
+     for (unsigned j = 0; j < n; j++) {
+         if (IQ_BUFFER[j] == 0xa5a0055au) {
+             reply("ERR capture_incomplete\n");
+@@ -339,6 +399,7 @@
+ static void series_rx(unsigned target,unsigned count) {
+     static char reports[SERIES_MAX][112];
+     static unsigned offsets[SERIES_MAX];
++    static unsigned stats[SERIES_MAX][8];
+     uint32_t *saved=malloc(count*SERIES_WORDS*sizeof(uint32_t));
+     if (!saved) { reply("ERR memory\n"); return; }
+     burst_phase_disarm();
+@@ -348,12 +409,28 @@
+         if (!series_target(target,i)) goto fail;
+         pilot_capture(false,reports[i],&offsets[i]);
+         if (!reports[i][0]) goto fail;
++        if (alternating) {
++            stats[i][0]=lower_n; stats[i][1]=upper_n; stats[i][2]=switches;
++            unsigned pos=3;
++            for (unsigned j=0;j<31;j++) {
++                if (crossings[j]>offsets[i] && crossings[j]<offsets[i]+SERIES_WORDS) {
++                    if (pos>=8) goto fail;
++                    stats[i][pos++]=crossings[j]-offsets[i];
++                }
++            }
++            while (pos<8) stats[i][pos++]=0;
++        }
+         memcpy(saved+i*SERIES_WORDS,IQ_BUFFER+offsets[i],SERIES_WORDS*sizeof(uint32_t));
+     }
+     for (unsigned i=0;i<count;i++) {
+         char msg[64];
+         snprintf(msg,sizeof(msg),"SHOT %u %u %u\n",i,(target+i*SERIES_MS)&2047u,offsets[i]);
+         reply(msg);
++        if (alternating) {
++            snprintf(msg,sizeof(msg),"BANKS %u %u %u %u %u %u %u %u\n",stats[i][0],stats[i][1],stats[i][2],
++                     stats[i][3],stats[i][4],stats[i][5],stats[i][6],stats[i][7]);
++            reply(msg);
++        }
+         reply(reports[i]);
+         memcpy(IQ_BUFFER,saved+i*SERIES_WORDS,SERIES_WORDS*sizeof(uint32_t));
+         if (!burst_send_capture(SERIES_WORDS,0,0)) goto fail;
+@@ -405,10 +482,35 @@
+     }
+ #ifndef SAWAIZ_FIXTURE_TX
+     unsigned count;
+-    if (sscanf(line,"SERIESRX %u %u %c",&target,&count,&tail)==2 &&
++    if (!strcmp(line,"BANKREAD")) {
++        unsigned elapsed=0;
++        char msg[72];
++        burst_phase_disarm();
++        live_probe=true;
++        bool ok=acquire_iq(IQ_WORDS,6,&elapsed);
++        live_probe=false;
++        snprintf(msg,sizeof(msg),"READ %u %u %u %u\n",ok,inactive_reads,restored_reads,elapsed);
++        reply(msg);
++        return;
++    }
++    if (!strcmp(line,"BANKTEST")) {
++        unsigned elapsed=0;
++        char msg[100];
++        burst_phase_disarm();
++        alternating=true;
++        bool ok=acquire_iq(IQ_WORDS,6,&elapsed);
++        alternating=false;
++        snprintf(msg,sizeof(msg),"TEST %u %u %u %u %u %u %u\n",ok,lower_n,upper_n,holes,overlap,switches,elapsed);
++        reply(msg);
++        return;
++    }
++    bool banked=sscanf(line,"BANKRX %u %u %c",&target,&count,&tail)==2;
++    if ((banked || sscanf(line,"SERIESRX %u %u %c",&target,&count,&tail)==2) &&
+         target<2048 && count && count<=SERIES_MAX && frequency_mhz==2437 &&
+         gain_mode==GAIN_MANUAL && gain_code==44) {
++        alternating=banked;
+         series_rx(target,count);
++        alternating=false;
+         return;
+     }
+     bool pilot=sscanf(line,"PILOTRAW %u %c",&target,&tail)==1 ||

@@ -25,7 +25,34 @@ def fields(dev, label, n):
     return tuple(map(int,msg[1:]))
 
 
-def collect(dev, count, target, receiver):
+class BufferedPort:
+    """Drain USB in blocks even when metadata lines precede a large payload."""
+    def __init__(self, dev):
+        self.dev = dev
+        self.buf = bytearray()
+
+    def readline(self):
+        while b'\n' not in self.buf:
+            if len(self.buf)>256:
+                raise ValueError('Missing batch header')
+            block = self.dev.read(max(1,self.dev.in_waiting))
+            if not block:
+                raise TimeoutError('No batch header')
+            self.buf.extend(block)
+        n = self.buf.index(10)+1
+        return self.read(n)
+
+    def read(self,n):
+        data = bytes(self.buf[:n])
+        del self.buf[:n]
+        if len(data)<n:
+            data += self.dev.read(n-len(data))
+        return data
+
+
+def collect(dev, count, target, receiver, banks=False):
+    if receiver and hasattr(dev,'in_waiting'):
+        dev = BufferedPort(dev)
     rows = []
     for i in range(count):
         expected = scheduled(target,i,receiver)
@@ -33,7 +60,16 @@ def collect(dev, count, target, receiver):
             idx,stamp,offset = fields(dev,b'SHOT',3)
             if not 0<=offset<=16380-WORDS:
                 raise ValueError('Invalid crop')
+            if banks:
+                lo,hi,changes,*edges = fields(dev,b'BANKS',8)
+                edges = [e for e in edges if e]
+                if (lo+hi!=16380 or min(lo,hi)<=7000 or changes!=31 or
+                        not 3<=len(edges)<=5 or edges!=sorted(set(edges)) or
+                        not all(0<e<WORDS for e in edges)):
+                    raise ValueError('Invalid SRAM transitions')
             _,info = read_channel(dev,'compact')
+            if banks:
+                info.update(lower=lo,upper=hi,switches=changes,edges=edges)
             raw,wire = read_burst(dev,WORDS,'CAP')
             info.update(crc32=wire['crc32'],crop=offset,samples=WORDS,wire_bits=32)
             rows.append((info,raw))
@@ -48,7 +84,7 @@ def collect(dev, count, target, receiver):
     return rows
 
 
-def run(ports,output,count,batches,play_series):
+def run(ports,output,count,batches,play_series,banks=False):
     if not (1<=count<=4 and 1<=batches<=4 and len(set(ports))==3):
         raise ValueError('Use three ports, 1–4 shots and 1–4 batches')
     output.mkdir(parents=True,exist_ok=False)
@@ -57,6 +93,14 @@ def run(ports,output,count,batches,play_series):
     timings = []
     with ExitStack() as stack, ThreadPoolExecutor(3) as pool:
         tx,rx,ids = connect(stack,ports)
+        for dev in rx:
+            if hasattr(dev,'set_buffer_size'):
+                dev.set_buffer_size(rx_size=131072)
+        if banks:
+            from bank_probe import probe
+            if not all(probe(dev)['valid'] for dev in rx):
+                raise RuntimeError('SRAM test failed, transmitter remains disarmed')
+        arm = 'BANKRX' if banks else 'SERIESRX'
         started = time.monotonic()
         for batch in range(batches):
             begin = time.monotonic()
@@ -73,7 +117,7 @@ def run(ports,output,count,batches,play_series):
                 host = time.monotonic()
                 target = (frame(tx)+500)%2048
                 for d in rx:
-                    if request(d,f'SERIESRX {scheduled(target,0,True)} {count}')!='ARMED':
+                    if request(d,f'{arm} {scheduled(target,0,True)} {count}')!='ARMED':
                         raise RuntimeError('Receiver did not arm')
                 if not 100<=(target-frame(tx))%2048<=500:
                     raise RuntimeError('Missed arming deadline')
@@ -88,14 +132,14 @@ def run(ports,output,count,batches,play_series):
                 ack = pool.submit(collect,tx,count,target,False)
             else:
                 abort(tx)
-            jobs = [pool.submit(collect,d,count,target,True) for d in rx]
+            jobs = [pool.submit(collect,d,count,target,True,banks) for d in rx]
             status = ack.result() if play_series else None
             captures = [job.result() for job in jobs]
             ended = time.monotonic()
             for i in range(count):
                 path = output/f'80-{batch*count+i:02d}'
                 path.mkdir()
-                meta = dict(rate_msps=16,gain=44,peak=24,crc=check,ids=ids,rx_frame=6,
+                meta = dict(banks=banks,rate_msps=16,gain=44,peak=24,crc=check,ids=ids,rx_frame=6,
                             target=scheduled(target,i),host_time=host+i*PERIOD/1000,
                             batch=batch,index=i,tx='disarmed')
                 if status:
@@ -119,4 +163,5 @@ if __name__=='__main__':
     p.add_argument('--count',type=int,default=4)
     p.add_argument('--batches',type=int,default=1)
     p.add_argument('--play-series',action='store_true')
+    p.add_argument('--banks',action='store_true',help='Switch reserved halves every 32 us')
     run(**vars(p.parse_args()))
