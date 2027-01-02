@@ -59,7 +59,22 @@ def ring_report(values):
                 live_nonzero=readable,edge=edge,holes=holes)
 
 
-def collect(dev, count, target, receiver, banks=False,dual=False):
+def track_report(dev,count,offset):
+    us,n,maximum,slow,other,peak,first,power,locked = fields(dev,b'TRACK',9)
+    phase = fields(dev,b'PHASE',18)
+    if not (n==1+(count-1)*1250 and -200<=us-n*840<=1100 and
+            0<=maximum<512 and 0<slow<820 and 0<=other<=n-count and peak>=0
+            and 0<=first<=192 and offset==min(11392,max(0,first*64-384))
+            and power>=0 and locked in (0,1) and (not locked or power>=60)
+            and all(abs(b-a)<=180000 for a,b in zip((0,)+phase,phase))
+            and (locked or not any(phase))):
+        raise ValueError('Invalid continuous tracker telemetry')
+    return dict(active_us=us,sections=n,max_carry=maximum,compute_us=slow,
+                other_locks=other,other_peak=peak,first=first,power=power,locked=bool(locked),
+                track_mdeg=phase,phase_mdeg=[phase[4],phase[14]])
+
+
+def collect(dev, count, target, receiver, banks=False,dual=False,track=False):
     if receiver and hasattr(dev,'in_waiting'):
         dev = BufferedPort(dev)
     rows = []
@@ -78,7 +93,10 @@ def collect(dev, count, target, receiver, banks=False,dual=False):
                     raise ValueError('Invalid SRAM transitions')
             if dual:
                 stats = ring_report(fields(dev,b'DUAL',7))
-            _,info = read_channel(dev,'compact',dual=dual)
+            if track:
+                info = track_report(dev,count,offset)
+            else:
+                _,info = read_channel(dev,'compact',dual=dual)
             if dual:
                 if stats['active_us']!=info['elapsed_us']:
                     raise ValueError('Capture duration mismatch')
@@ -99,9 +117,11 @@ def collect(dev, count, target, receiver, banks=False,dual=False):
     return rows
 
 
-def run(ports,output,count,batches,play_series,banks=False,dual=False):
+def run(ports,output,count,batches,play_series,banks=False,dual=False,track=False):
     if not (1<=count<=4 and 1<=batches<=4 and len(set(ports))==3):
         raise ValueError('Use three ports, 1–4 shots and 1–4 batches')
+    if sum((banks,dual,track))>1:
+        raise ValueError('Choose one receiver mode')
     output.mkdir(parents=True,exist_ok=False)
     ref = pilot_reference()
     rate,words = encode(ref,peak=24)
@@ -115,13 +135,11 @@ def run(ports,output,count,batches,play_series,banks=False,dual=False):
             from bank_probe import probe
             if not all(probe(dev)['valid'] for dev in rx):
                 raise RuntimeError('SRAM test failed, transmitter remains disarmed')
-        if dual:
-            if banks:
-                raise ValueError('Choose one SRAM mode')
+        if dual or track:
             for d in rx:
                 d.write(b'RING?\n')
                 ring_report(fields(d,b'DUAL',7))
-        arm = 'DUALRX' if dual else 'BANKRX' if banks else 'SERIESRX'
+        arm = 'TRACKRX' if track else 'DUALRX' if dual else 'BANKRX' if banks else 'SERIESRX'
         started = time.monotonic()
         for batch in range(batches):
             begin = time.monotonic()
@@ -153,14 +171,14 @@ def run(ports,output,count,batches,play_series,banks=False,dual=False):
                 ack = pool.submit(collect,tx,count,target,False)
             else:
                 abort(tx)
-            jobs = [pool.submit(collect,d,count,target,True,banks,dual) for d in rx]
+            jobs = [pool.submit(collect,d,count,target,True,banks,dual,track) for d in rx]
             status = ack.result() if play_series else None
             captures = [job.result() for job in jobs]
             ended = time.monotonic()
             for i in range(count):
                 path = output/f'80-{batch*count+i:02d}'
                 path.mkdir()
-                meta = dict(dual=dual,banks=banks,rate_msps=16,gain=44,peak=24,crc=check,ids=ids,rx_frame=6,
+                meta = dict(track=track,dual=dual,banks=banks,rate_msps=16,gain=44,peak=24,crc=check,ids=ids,rx_frame=6,
                             target=scheduled(target,i),host_time=host+i*PERIOD/1000,
                             batch=batch,index=i,tx='disarmed')
                 if status:
@@ -186,4 +204,5 @@ if __name__=='__main__':
     p.add_argument('--play-series',action='store_true')
     p.add_argument('--banks',action='store_true',help='Switch reserved halves every 32 us')
     p.add_argument('--dual',action='store_true',help='Minimal RX with two physical SRAM blocks')
+    p.add_argument('--track',action='store_true',help='Continuous pilot tracking within each batch')
     run(**vars(p.parse_args()))

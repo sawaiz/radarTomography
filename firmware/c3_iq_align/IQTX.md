@@ -362,3 +362,42 @@ python firmware/c3_iq_align/bank_analysis.py --dual dualControl dualRun01 dualRu
 ```
 
 All three original rotation applications were restored, flash-verified and checked for readiness.
+
+## Continuous on-device pilot tracking
+
+Two ESP32-C3 Super Minis ran the [tracker](minimal/receiver.c) during eight four-shot batches on Chimera. A third C3 sent the existing 80 µs paired chirp with a 6 MHz pilot on 2437 MHz, CRC 7aa71391, 80 MS/s and peak code 24. Both receivers used 16 MS/s, gain 44 and stock clocks. Scheduling and readout used native USB only. The boards stayed stationary. The original rotation images were restored and verified on all three devices.
+
+### What stayed continuous
+
+TRACKRX starts RX once per batch. A 13,440-sample section takes 840 µs, so exactly 1,250 sections fit each nominal 1.05 s gap. The CPU reads the released physical bank as the next fills. Markers locate the excess words at each switch. The receiver carries those words into the next section and rejects overruns. All 16 active receiver batches processed 3,751 sections apiece, about 3.151 s per batch. Maximum carry was 116 of 512 words. The longest measured section processing time was 642 µs. Counter and marker checks cannot certify every sample.
+
+The receiver searches every section for the strongest 18 consecutive 4 µs pilot projections using every fourth sample. This first pass aliases other frequencies into the pilot bin. A power-only prototype flagged 18 events during a silent trial. The tested firmware rechecks candidates with all samples at 16 MS/s and requires sufficient pilot power and positive adjacent-block correlation. It unwraps phase within a detection and discards lock between detections. No phase is invented through silence. The tracker evaluates at most one candidate per section, so an arbitrary signal crossing a boundary can be missed. The scheduled waveforms sit inside sections.
+
+Each receiver returns 18 phase values and a 2,048-sample IQ excerpt per scheduled event after the batch. Other sections contribute diagnostic counts. A prototype held the interrupt lock too long and triggered the watchdog. The tested version allows interrupts when bank A is active, with watchdog settings unchanged. The RX application was 204,336 bytes, SHA-256 `59ecccc647ee72798df25bc37b9054984b34b31319f1c394640c7310ce0286c3`.
+
+### Measurements
+
+All 64 scheduled receiver detections passed across 32 shots. There were zero additional locks in 59,952 other active-run sections and zero locks in 7,502 disarmed sections. Recomputing the full-rate fixed-point phase from saved IQ agreed with the on-board phase to within 0.056° across the 1,152 reported active blocks. This measures software agreement only.
+
+| Metric | Single half | Dual burst | Continuous RX with IQ fit | Continuous RX with phase reports alone |
+|---|---:|---:|---:|---:|
+| Accepted shots/s | 0.855 | 0.854 | 0.854 | Same captures |
+| Calibrated 40 µs median absolute error | 0.73° | 1.21° | 0.83° | 3.72° |
+| Calibrated 40 µs RMS error | 1.17° | 2.34° | 1.23° | 5.10° |
+| Across-shot median absolute prediction error | 89.30° | 75.67° | 87.75° | 96.55° |
+| Ideal 10-board local XY RMS | 0.189 mm | 0.378 mm | 0.197 mm | 0.822 mm |
+
+The full-IQ comparison uses the [same estimator](pilot_analysis.py) as the prior runs. It fits carrier offset to the first chirp and predicts the second. The [phase-only analysis](track_analysis.py) fits a straight line to the first eight reported phases and predicts the corresponding eight phases 40 µs later. Both methods subtract the median bias from the first eight shots of each 16-shot session and score the remaining eight. The two full-IQ session medians were 1.30° and 0.71°. A small difference from the single-half baseline is inconclusive.
+
+The full-IQ across-shot metric covers 30 transitions. The 24 within-batch transitions alone also gave 87.75° median. The phase-only extrapolation uses each board's sample count and detected pilot shift on those 24 transitions. Neither method maintained coherent phase through silence. The original 1.05 s spacing and 202 ms average upload overhead per shot still set throughput. A reference observable during the gap would be needed to test an uninterrupted phase lock.
+
+Three boards provide one differential view. Absolute position was unobservable. Under the [ideal geometry assumptions](#positioning-budget) the full-IQ 5/10/100-board local XY projections are 0.296/0.197/0.059 mm RMS. These extrapolate short-term noise and exclude drift across captures. Keep the IQ excerpts for precision work. The phase summaries are useful for fast detection and lock diagnostics.
+
+### Repeat the test
+
+Build the minimal receiver using the [dual-bank instructions](#minimal-dual-bank-c3-receiver). Use the same separate IQ TX build. The first command below is disarmed. The two shielded active sessions used separate output directories and explicit --play-series --batches 4. Each run keeps raw IQ and hardware identifiers private. [Published counters, phase traces and comparisons](../../docs/console/usb-continuous-pilot.json) omit those identifiers.
+
+```sh
+python firmware/c3_iq_align/usb_batch.py --ports COM9 COM10 COM11 --track --output trackQuiet01
+python firmware/c3_iq_align/track_analysis.py trackQuiet01 trackRun01 trackRun02
+```

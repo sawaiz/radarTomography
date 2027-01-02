@@ -102,6 +102,14 @@ Fractional timing correction reduced the median change in the chirp-to-pilot rat
 
 The timing-corrected channel ratio changed by a median 1.25° between shots, previously 1.68°. Carrier prediction still missed by 91°. The calibrated within-burst error increased from 0.76° to 1.39° median. The ideal ten-board local XY estimate rose from 0.211 to 0.263 mm RMS. Absolute positioning remains unverified. [Batch measurements, limitations and the C6 SDR comparison](firmware/c3_iq_align/IQTX.md#cached-four-shot-batches) · [Per-shot data](docs/console/usb-batch.json)
 
+### On-device C3 pilot tracking · 80 MS/s TX and 16 MS/s RX
+
+**Both receivers detected all 32 scheduled chirps with no extra locks.** The USB-only test kept RX running for 3.15 seconds per four-shot batch. Each board checked the pilot every 840 µs and reported phase every 4 µs inside each detection.
+
+The capture rate stayed at 0.854 shots/s. With saved IQ, median 40 µs phase prediction error was 0.83°, compared with 1.21° for the previous dual-bank run and 0.73° for the single-half control. Phase reports alone gave 3.72°. Keep the IQ excerpts for precision work. Across the silent gaps, full-IQ prediction still missed by 87.75°. Three boards could not establish absolute XY accuracy.
+
+[Bench comparison and reproduction](firmware/c3_iq_align/IQTX.md#continuous-on-device-pilot-tracking) · [Measured phase tracks and receiver counters](docs/console/usb-continuous-pilot.json)
+
 ### Continuous C3 reception on two physical SRAM blocks
 
 **Both USB receivers kept sampling for 1.2 seconds at 16 MS/s.** Each switched blocks 1,172 times per trial while the CPU read the released block. All six receive-only trials passed. The firmware checks a subset of the stream locally. It does not stream full IQ over USB or track a carrier through silence.

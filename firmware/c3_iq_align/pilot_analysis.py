@@ -15,6 +15,26 @@ from usb_chirp import reference
 def firmware_check(x,report):
     weights = np.round(256*np.exp(-2j*np.pi*3*np.arange(64)/8))
     bins = x[:len(x)//64*64].reshape(-1,64) @ weights
+    if 'track_mdeg' in report:
+        j = report['first']
+        if not 0<=j<=len(bins)-18:
+            raise ValueError('Missing tracker window')
+        b = bins[j:j+18]
+        z = np.trunc(b.real/2048)+1j*np.trunc(b.imag/2048)
+        coarse = x.reshape(-1,64)[j:j+18,::4]
+        h = np.sum(coarse[:,::2]-coarse[:,1::2],axis=1)
+        power = int(np.sum(np.floor(np.abs(h)**2/256+1e-8))//18)
+        energy = np.vdot(z,z).real
+        adjacent = np.vdot(z[:-1],z[1:]).real
+        lock = power>=60 and energy>=18*64*50 and adjacent>energy-energy//4
+        if power!=report['power'] or lock!=report['locked']:
+            raise ValueError('Tracker decision disagrees with IQ')
+        if not lock:
+            return None
+        err = wrap(np.angle(z,deg=True)-np.array(report['track_mdeg'])/1000)
+        if max(abs(err))>.06:
+            raise ValueError('Tracker phase disagrees with IQ')
+        return float(max(abs(err)))
     power = np.convolve(abs(bins)**2,np.ones(18),'valid')
     j = int(power.argmax())
     if j!=report['first']:
@@ -77,6 +97,9 @@ def read(path):
         row.update(batch=meta['batch'],index=meta['index'])
     else:
         row.update(upload_ms=1000*meta['upload_s'],read_ms=1000*meta['read_s'])
+    if meta.get('track') and not all(r['locked'] for r in reports):
+        row.update(accepted=False,reason='missing pilot lock')
+        return row,None
     if row['mode']=='compact':
         return row,None
     offset = int(meta['tx'].split('offset_us=')[1]) if active else 6060

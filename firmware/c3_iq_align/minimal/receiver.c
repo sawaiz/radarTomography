@@ -361,11 +361,190 @@ static void endurance(void) {
     reply(msg);
 }
 
+// One 840 us section per handoff, exactly 1250 sections per shot.
+// The old bank may own a short prefix of the next section. A sentinel
+// after each planned edge identifies this prefix before recycling the bank.
+#define SECTION 13440u
+#define BLOCKS (SECTION/64u)
+#define EXTRA 512u
+#define RPOS(n) ((n)&16383u)
+typedef struct {
+    unsigned first, power, locked;
+    int phase[18];
+} lock_t;
+static uint16_t angles[1025];
+static lock_t locks[4];
+static uint32_t carry[EXTRA];
+static int16_t ai[BLOCKS],aq[BLOCKS];
+
+static void correlate(uint32_t *p, unsigned start, lock_t *out) {
+    // At 6 MHz the LO changes sign every four samples at 16 MS/s.
+    // Two opposite samples cancel DC. This coarse projection aliases
+    // other bands, so retain full-rate IQ to audit each scheduled event.
+    unsigned best=0, first=0, sum=0;
+    uint32_t history[18]={0};
+    for(unsigned j=0;j<BLOCKS;j++) {
+        uint32_t *x=p+RPOS(start+64*j);
+        int a=0,b=0;
+        for(unsigned k=0;k<64;k+=8) {
+            uint32_t u=x[k]^0x80200u,v=x[k+4]^0x80200u;
+            a+=(int)(u&1023)-(int)(v&1023);
+            b+=(int)((v>>10)&1023)-(int)((u>>10)&1023);
+        }
+        ai[j]=a; aq[j]=b;
+        unsigned power=(a*a+b*b)>>8;
+        sum+=power;
+        sum-=history[j%18];
+        history[j%18]=power;
+        if(j>=17 && sum>best) { best=sum; first=j-17; }
+    }
+    out->first=first;
+    out->power=best/18;
+    out->locked=0;
+    if(out->power<60) return;
+    // Reject aliased energy and broadband transients with full-rate IQ.
+    static const int c[8]={256,-181,0,181,-256,181,0,-181};
+    static const int s[8]={0,181,-256,181,0,-181,256,-181};
+    int energy=0, adjacent=0;
+    for(unsigned j=0;j<18;j++) {
+        uint32_t *x=p+RPOS(start+64*(first+j));
+        int a=0,b=0;
+        for(unsigned k=0;k<64;k++) {
+            uint32_t w=x[k];
+            int i=(int)((w&1023u)^512u)-512;
+            int q=512-(int)(((w>>10)&1023u)^512u);
+            a+=i*c[k%8]+q*s[k%8];
+            b+=q*c[k%8]-i*s[k%8];
+        }
+        ai[j]=a/2048; aq[j]=b/2048;
+        energy+=ai[j]*ai[j]+aq[j]*aq[j];
+        if(j) adjacent+=ai[j]*ai[j-1]+aq[j]*aq[j-1];
+    }
+    out->locked=energy>=18*64*50 && adjacent>energy-energy/4;
+    if(!out->locked) return;
+    // Unwrap within this detection only. A silent interval terminates lock.
+    int last=0;
+    for(unsigned j=0;j<18;j++) {
+        unsigned x=abs(ai[j]),y=abs(aq[j]);
+        int angle=x>=y ? angles[1024*y/(x?x:1)] : 90000-angles[1024*x/y];
+        if(ai[j]<0) angle=180000-angle;
+        if(aq[j]<0) angle=-angle;
+        while(angle-last>180000) angle-=360000;
+        while(angle-last< -180000) angle+=360000;
+        out->phase[j]=last=angle;
+    }
+}
+
+static void mark_edge(uint32_t *p,unsigned edge) {
+    for(unsigned i=0;i<EXTRA;i++) p[RPOS(edge+i)]=MARK;
+}
+
+static void track_rx(unsigned target,unsigned count) {
+    unsigned n=0,prev=0,words=0,overflow=0,maximum=0,slow=0,other=0,peak=0;
+    unsigned sections=1+(count-1)*1250;
+    prepare_rx();
+    for(unsigned j=0;j<=1024;j++) angles[j]=(uint16_t)lroundf(57295.7795f*atanf(j/1024.f));
+    memset(locks,0,sizeof(locks));
+    mark_edge(IQ_BUFFER,SECTION);
+    mark_edge(BANK_B,2*SECTION);
+    reply("ARMED\n");
+    sof_target=target;
+    if (!sof_wait()) { reply("ERR frame\n"); return; }
+    taskENTER_CRITICAL(&capture_mux);
+    uint32_t old=REG_READ(SRAM_OWNER_REG),base=old&~15u,ctrl=0x34000u;
+    REG_WRITE(CTRL,0);
+    REG_WRITE(0x60033d90,(1u<<6)|(2u<<12)|(3u<<18));
+    REG_WRITE(SRAM_OWNER_REG,base|2u);
+    REG_WRITE(CTRL,ctrl|(1u<<18));
+    REG_WRITE(CTRL,ctrl);
+    int64_t start=esp_timer_get_time();
+    REG_WRITE(CTRL,ctrl|(1u<<31));
+    taskEXIT_CRITICAL(&capture_mux); // A active, B available to ROM
+    while(n<sections && esp_timer_get_time()-start<sections*840+2000) {
+        unsigned idx=REG_READ(INDEX)&16383;
+        words+=RPOS(idx-prev);
+        prev=idx;
+        unsigned edge=(n+1)*SECTION;
+        if(words<edge) continue;
+        if(words>=edge+EXTRA) break;
+        bool to_a=n&1;
+        uint32_t *p=to_a?BANK_B:IQ_BUFFER;
+        if(!to_a) taskENTER_CRITICAL(&capture_mux);
+        REG_WRITE(SRAM_OWNER_REG,base|(to_a?2u:4u));
+        (void)REG_READ(SRAM_OWNER_REG);
+        __asm__ volatile("fence rw,rw" ::: "memory");
+        if(to_a) taskEXIT_CRITICAL(&capture_mux);
+        int64_t t=esp_timer_get_time();
+        unsigned begin=n*SECTION;
+        n++;
+        for(unsigned i=0;i<overflow;i++) p[RPOS(begin+i)]=carry[i];
+        overflow=0;
+        while(overflow<EXTRA && p[RPOS(edge+overflow)]!=MARK) {
+            carry[overflow]=p[RPOS(edge+overflow)];
+            overflow++;
+        }
+        if(overflow==EXTRA) {slow=1;break;}
+        if(overflow>maximum) maximum=overflow;
+        lock_t cur={0};
+        correlate(p,begin,&cur);
+        if((n-1)%1250==0) {
+            unsigned shot=(n-1)/1250;
+            unsigned crop=cur.first>6?(cur.first-6)*64:0;
+            if(crop>SECTION-2048) crop=SECTION-2048;
+            // Scheduled sections always release A. SAVED is its upper half.
+            for(unsigned j=0;j<2048;j++) SAVED[shot*2048+j]=p[RPOS(begin+crop+j)];
+            locks[shot]=cur;
+        } else {
+            other+=cur.locked;
+            if(cur.power>peak) peak=cur.power;
+        }
+        mark_edge(p,edge+2*SECTION);
+        unsigned duration=esp_timer_get_time()-t;
+        if(duration>slow) slow=duration;
+        if(duration>=820) break;
+    }
+    if(!(n&1)) taskENTER_CRITICAL(&capture_mux);
+    REG_WRITE(CTRL,0);
+    REG_WRITE(SRAM_OWNER_REG,old);
+    __asm__ volatile("fence rw,rw" ::: "memory");
+    unsigned us=esp_timer_get_time()-start;
+    taskEXIT_CRITICAL(&capture_mux);
+    char msg[160];
+    if(n!=sections || overflow>=EXTRA || slow>=820 ||
+       us<sections*840-200 || us>sections*840+1100) {
+        snprintf(msg,sizeof(msg),"ERR track %u %u %u %u %u\n",n,overflow,slow,us,words);
+        reply(msg);return;
+    }
+    for(unsigned i=0;i<count;i++) {
+        lock_t *s=&locks[i];
+        unsigned crop=s->first>6?(s->first-6)*64:0;
+        if(crop>SECTION-2048) crop=SECTION-2048;
+        snprintf(msg,sizeof(msg),"SHOT %u %u %u\n",i,(target+i*SERIES_MS)&2047u,crop);
+        reply(msg);
+        snprintf(msg,sizeof(msg),"TRACK %u %u %u %u %u %u %u %u %u\n",
+                 us,n,maximum,slow,other,peak,s->first,s->power,s->locked);
+        reply(msg);
+        reply("PHASE");
+        for(unsigned j=0;j<18;j++) {
+            snprintf(msg,sizeof(msg)," %d",s->phase[j]);
+            reply(msg);
+        }
+        reply("\n");
+        memcpy(IQ_BUFFER,SAVED+i*2048,8192);
+        if(!burst_send_capture(2048,0,0)) return;
+    }
+    reply("END\n");
+}
+
 static void handle_command(char *line) {
     if (sawaiz_identity(line)) return;
     if (!strcmp(line,"STREAM?")) {endurance();return;}
     unsigned target,count;
     char tail,msg[96];
+    if (sscanf(line,"TRACKRX %u %u %c",&target,&count,&tail)==2 &&
+        target<2048 && count && count<=4 && gain_mode==GAIN_MANUAL && gain_code==44) {
+        track_rx(target,count);return;
+    }
     if (!strcmp(line,"FRAME?")) {
         snprintf(msg,sizeof(msg),"FRAME %u\n",sof_frame());
         reply(msg);return;
