@@ -1,0 +1,218 @@
+[
+  [
+    {
+      "probes": [
+        {
+          "bank": 0,
+          "live_matches": 16,
+          "elapsed_us": 1025,
+          "written": 16380
+        },
+        {
+          "bank": 1,
+          "live_matches": 16,
+          "elapsed_us": 1024,
+          "written": 16380
+        }
+      ],
+      "stream": {
+        "duration_us": 1200001,
+        "wraps": 1171,
+        "index": 14322,
+        "switches": 1172,
+        "max_poll_samples": 288,
+        "late": 0,
+        "nonzero": 75008,
+        "observed_msps": 15.999975000020834
+      },
+      "after": {
+        "active_us": 4061,
+        "wraps": 3,
+        "index": 15809,
+        "switches": 4,
+        "live_nonzero": 256,
+        "edge": 5314,
+        "holes": 0
+      }
+    },
+    {
+      "probes": [
+        {
+          "bank": 0,
+          "live_matches": 16,
+          "elapsed_us": 1025,
+          "written": 16380
+        },
+        {
+          "bank": 1,
+          "live_matches": 16,
+          "elapsed_us": 1025,
+          "written": 16380
+        }
+      ],
+      "stream": {
+        "duration_us": 1200001,
+        "wraps": 1171,
+        "index": 14326,
+        "switches": 1172,
+        "max_poll_samples": 288,
+        "late": 0,
+        "nonzero": 75008,
+        "observed_msps": 15.99997833335139
+      },
+      "after": {
+        "active_us": 4061,
+        "wraps": 3,
+        "index": 15809,
+        "switches": 4,
+        "live_nonzero": 256,
+        "edge": 5314,
+        "holes": 0
+      }
+    }
+  ],
+  [
+    {
+      "probes": [
+        {
+          "bank": 0,
+          "live_matches": 16,
+          "elapsed_us": 1025,
+          "written": 16380
+        },
+        {
+          "bank": 1,
+          "live_matches": 16,
+          "elapsed_us": 1024,
+          "written": 16380
+        }
+      ],
+      "stream": {
+        "duration_us": 1200001,
+        "wraps": 1171,
+        "index": 14326,
+        "switches": 1172,
+        "max_poll_samples": 287,
+        "late": 0,
+        "nonzero": 75008,
+        "observed_msps": 15.99997833335139
+      },
+      "after": {
+        "active_us": 4061,
+        "wraps": 3,
+        "index": 15809,
+        "switches": 4,
+        "live_nonzero": 256,
+        "edge": 5314,
+        "holes": 0
+      }
+    },
+    {
+      "probes": [
+        {
+          "bank": 0,
+          "live_matches": 16,
+          "elapsed_us": 1025,
+          "written": 16380
+        },
+        {
+          "bank": 1,
+          "live_matches": 16,
+          "elapsed_us": 1024,
+          "written": 16380
+        }
+      ],
+      "stream": {
+        "duration_us": 1200001,
+        "wraps": 1171,
+        "index": 14323,
+        "switches": 1172,
+        "max_poll_samples": 289,
+        "late": 0,
+        "nonzero": 75008,
+        "observed_msps": 15.999975833353473
+      },
+      "after": {
+        "active_us": 4061,
+        "wraps": 3,
+        "index": 15809,
+        "switches": 4,
+        "live_nonzero": 256,
+        "edge": 5314,
+        "holes": 0
+      }
+    }
+  ],
+  [
+    {
+      "probes": [
+        {
+          "bank": 0,
+          "live_matches": 16,
+          "elapsed_us": 1025,
+          "written": 16380
+        },
+        {
+          "bank": 1,
+          "live_matches": 16,
+          "elapsed_us": 1024,
+          "written": 16380
+        }
+      ],
+      "stream": {
+        "duration_us": 1200001,
+        "wraps": 1171,
+        "index": 14318,
+        "switches": 1172,
+        "max_poll_samples": 287,
+        "late": 0,
+        "nonzero": 75008,
+        "observed_msps": 15.999971666690278
+      },
+      "after": {
+        "active_us": 4061,
+        "wraps": 3,
+        "index": 15809,
+        "switches": 4,
+        "live_nonzero": 256,
+        "edge": 5314,
+        "holes": 0
+      }
+    },
+    {
+      "probes": [
+        {
+          "bank": 0,
+          "live_matches": 16,
+          "elapsed_us": 1025,
+          "written": 16380
+        },
+        {
+          "bank": 1,
+          "live_matches": 16,
+          "elapsed_us": 1024,
+          "written": 16380
+        }
+      ],
+      "stream": {
+        "duration_us": 1200001,
+        "wraps": 1171,
+        "index": 14317,
+        "switches": 1172,
+        "max_poll_samples": 288,
+        "late": 0,
+        "nonzero": 75008,
+        "observed_msps": 15.999970833357638
+      },
+      "after": {
+        "active_us": 4061,
+        "wraps": 3,
+        "index": 15809,
+        "switches": 4,
+        "live_nonzero": 256,
+        "edge": 5314,
+        "holes": 0
+      }
+    }
+  ]
+]

@@ -102,9 +102,17 @@ Fractional timing correction reduced the median change in the chirp-to-pilot rat
 
 The timing-corrected channel ratio changed by a median 1.25° between shots, previously 1.68°. Carrier prediction still missed by 91°. The calibrated within-burst error increased from 0.76° to 1.39° median. The ideal ten-board local XY estimate rose from 0.211 to 0.263 mm RMS. Absolute positioning remains unverified. [Batch measurements, limitations and the C6 SDR comparison](firmware/c3_iq_align/IQTX.md#cached-four-shot-batches) · [Per-shot data](docs/console/usb-batch.json)
 
+### Continuous C3 reception on two physical SRAM blocks
+
+**Both USB receivers kept sampling for 1.2 seconds at 16 MS/s.** Each switched blocks 1,172 times per trial while the CPU read the released block. All six receive-only trials passed. The firmware checks a subset of the stream locally. It does not stream full IQ over USB or track a carrier through silence.
+
+In a separate 80 MS/s TX test, all 32 paired shots passed. The receive window grew from 1.025 to 4.061 ms. Throughput stayed at 0.854 shots/s. Median within-burst phase error rose from 0.73° in the single-half control to 1.21°. Across shots the carrier prediction still missed by 75.67°. Three boards provided one differential path, insufficient for an absolute XY fix. Keep the single-half mode for routine captures.
+
+[Bench comparison and build](firmware/c3_iq_align/IQTX.md#minimal-dual-bank-c3-receiver) · [Phase measurements](docs/console/usb-dual.json) · [Endurance checks](docs/console/usb-dual-probe.json)
+
 ### Alternating C3 SRAM halves · 80 TX / 16 RX
 
-**SRAM switching worked within a capture. Continuous reception across captures remains blocked.** Both receivers alternated halves 31 times per acquisition. The 6 MHz pilot showed no one-sample phase slip at 79 testable boundaries. The CPU read 0 of 96 known markers in the inactive half while capture was running and all 96 after it stopped. Both halves share the same ownership block.
+**SRAM switching worked within a capture. Both halves shared one ownership block in this earlier build.** Both receivers alternated halves 31 times per acquisition. The 6 MHz pilot showed no one-sample phase slip at 79 testable boundaries. The CPU read 0 of 96 known markers in the inactive half while capture was running and all 96 after it stopped. Both halves share the same ownership block.
 
 Keep single-half capture as the default. Alternating delivered 0.854 shots/s versus 0.855 in the matched control. Carrier prediction still missed by 89° across shots. The idealized ten-board local XY estimate was 0.196 mm RMS versus 0.189 mm in the control. No absolute positioning was measured. [Bench results and memory limits](firmware/c3_iq_align/IQTX.md#alternating-sram-halves-on-the-c3) · [Phase tracks](docs/console/usb-banks.json) · [CPU visibility checks](docs/console/usb-bank-probe.json)
 

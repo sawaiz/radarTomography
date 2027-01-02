@@ -42,3 +42,26 @@ class BankTests(unittest.TestCase):
         self.assertEqual(raw.tobytes(),data)
         with self.assertRaises(ValueError):
             collect(Port(packet.replace(b'8188',b'8187')),1,2044,True,True)
+
+    def test_dual(self):
+        data = bytes(range(256))*(WORDS//64)
+        packet = (b'SHOT 0 2 4608\nDUAL 4061 3 15809 4 256 5314 0\n'
+                  b'PILOT 78 3000 -4000 12 4061 3000\n' +
+                  f'DATA {WORDS} {zlib.crc32(data):08x} 0\n'.encode()+data+b'END\n')
+        info,raw = collect(Port(packet),1,2044,True,dual=True)[0]
+        self.assertEqual(info['edges'],[706])
+        self.assertEqual(raw.tobytes(),data)
+        for old,new in [(b'5314 0',b'5314 1'),(b'3 15809',b'2 15809'),
+                        (b'4061 3000',b'4062 3000'),(b'256 5314',b'0 5314')]:
+            with self.assertRaises(ValueError):
+                collect(Port(packet.replace(old,new)),1,2044,True,dual=True)
+
+    def test_endurance(self):
+        from dual_probe import stream_report
+        values = [1200001,1171,14322,1172,288,0,75008]
+        self.assertAlmostEqual(stream_report(values)['observed_msps'],16,places=4)
+        for idx in (0,1,2,3,4):
+            bad = values.copy()
+            bad[idx] = 0
+            with self.assertRaises(ValueError):
+                stream_report(bad)

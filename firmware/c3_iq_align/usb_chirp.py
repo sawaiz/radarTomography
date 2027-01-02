@@ -70,14 +70,15 @@ def pilot_reference():
     return ref
 
 
-def read_channel(dev, mode):
+def read_channel(dev, mode, *, dual=False):
     info = {}
     if mode:
         line = dev.readline().split()
         if len(line)!=7 or line[0]!=b'PILOT':
             raise ValueError(f'Bad pilot report {line!r}')
         first,a,b,power,elapsed,compute = map(int,line[1:])
-        if not (0<=first<=237 and max(abs(a),abs(b))<=180000 and 1000<=elapsed<=1100):
+        if not (0<=first<=237 and max(abs(a),abs(b))<=180000 and
+                (4030<=elapsed<=4100 if dual else 1000<=elapsed<=1100)):
             raise ValueError('Pilot report outside bounds')
         info.update(first=first,phase_mdeg=[a,b],power=power,elapsed_us=elapsed,compute_us=compute)
         if mode=='compact':

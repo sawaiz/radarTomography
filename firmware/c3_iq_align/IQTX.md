@@ -317,3 +317,48 @@ The [position estimates](#positioning-budget) use within-burst RMS and ideal geo
 ```sh
 .venv/bin/python firmware/c3_iq_align/bank_analysis.py build/three-usb/{bankNoise04,singleMode01,bankAlt02}
 ```
+
+## Minimal dual-bank C3 receiver
+
+The [minimal ESP-SDR receiver](minimal/receiver.c) omits Wi-Fi networking, the spectrum workspace and UART. It retains RF test initialization, native USB Serial/JTAG, fixed 2437 MHz operation and manual gain 44 for the trials. The 201,488-byte endurance app had 20,532 bytes of free heap after testing. Keep this experimental image separate from rotation firmware.
+
+### Memory and continuous reception
+
+The application, heap and stacks fit below 0x3fca0000. The lower 64 KiB of each of two physical blocks starts at 0x3fca0000 and 0x3fcc0000. Owner bits 2 and 4 (mask values) select them one at a time. The first block's upper half holds crops between acquisitions. The second block's upper half stays unused by the receiver. The initial reservation extended into ROM-reserved memory and failed at boot. Ending it at 0x3fcdf060 fixed the conflict on this IDF revision. Recheck the linker guard, ROM reservation and stack address before porting.
+
+Three paired receive-only trials on Chimera gave six 1.200001 s records. Each recorded 1,171 write-counter wraps, 1,172 ownership switches, no late switches and 75,008 nonzero, non-marker live reads. The estimated rate was 15.99997–15.99998 MS/s against the local timer. All 192 known markers were readable with the other block active. A subsequent short circular capture passed on both boards after every trial. [Receiver counters](../../docs/console/usb-dual-probe.json)
+
+STREAM? keeps the capture engine enabled, permits interrupts while the first block records and samples 64 released words per handoff. These counters cannot certify every IQ sample or establish phase through silence. The test discards the stream locally. A full stream at four bytes per sample would require 64 MB/s per board. For a sustained tracker, accumulate complex pilot sums and sample indices on the C3, queue summaries for USB and flag gaps or lost lock. A stable observable reference or periodic reacquisition is still required.
+
+### Three-board comparison
+
+One TX and two receivers used only USB for control and frame scheduling. The existing 80 MS/s transmitter played the same 80 µs paired waveform with a 6 MHz pilot, peak code 24 and CRC 7aa71391. The silent control had maximum pilot power 6 in eight RX windows. All 32 active shots passed. The two 16-shot sessions each used eight shots for bias calibration and eight for scoring. The previous runs used one session per mode.
+
+| Metric | Single half | Alternating halves | Two physical blocks |
+|---|---:|---:|---:|
+| RX window | 1.025 ms | 1.025 ms | 4.061 ms |
+| Accepted shots/s | 0.855 | 0.854 | 0.854 |
+| Median absolute 40 µs prediction error | 0.73° | 0.89° | 1.21° |
+| RMS 40 µs prediction error | 1.17° | 1.22° | 2.34° |
+| Median absolute carrier prediction error between shots | 89.30° | 89.17° | 75.67° |
+| Ideal ten-board local XY RMS | 0.189 mm | 0.196 mm | 0.378 mm |
+
+DUALRX starts three USB frames before the nominal receiver frame. It makes four switches and three wraps per acquisition, retaining 15,800 samples of the final revolution for pilot detection and padding the end with zeros. Reported IQ lags are relative to that revolution, 72 µs after the nominal frame. Only the 2,048-word crop is returned. The marker check found no holes in the retained portions of 64 receiver windows. Of 256 switches, 48 had a full 4 µs pilot block on each side. The absolute phase step after frequency correction was 1.97° median, 6.08° p95 and 7.54° maximum. There was no observed 135° single-sample jump. The test cannot exclude whole-cycle losses.
+
+Within-burst medians varied from 2.21° to 0.84° between runs. Keep single-half acquisition as the default. Neither speed nor phase improved reliably. The 1,050 ms schedule and roughly 202 ms upload per shot still determine throughput. The endurance trials ran separately with no pilot. The 75.67° residual is too large for reliable coherent combination. Three radios measure one differential path and cannot determine 2D coordinates here. The [position budget](#positioning-budget) extrapolates from within-burst noise under ideal geometry. No target displacement or absolute accuracy was measured.
+
+[Dual results and phase tracks](../../docs/console/usb-dual.json) · [Earlier controls](../../docs/console/usb-banks.json)
+
+### Reproduction
+
+Use the [pinned checkout](README.md) with ESP-DSP initialized and apply the IQ alignment, USB SOF and USB banks patches in order. With ESP-IDF 25fe69f946311abdaf9ad56591f25fedbc20ac98 active, run [minimal/build.sh](minimal/build.sh) from that checkout. It copies the patched sources into a fresh directory, substitutes the receiver and builds without flashing. The active trial used the 200,880-byte version before the receive-only STREAM? command was added. The final image passed the endurance and short receive checks. Keep the existing c3-iq-tx build separate.
+
+From the project root with minimal RX on the two receivers, run the first command for receive-only diagnostics. The second requires a fixture TX and defaults to disarmed. The active sessions used separate output paths and explicit --play-series --batches 4 on the shielded bench. The third command reprocesses the private captures.
+
+```sh
+python firmware/c3_iq_align/dual_probe.py --ports COM10 COM11
+python firmware/c3_iq_align/usb_batch.py --ports COM9 COM10 COM11 --dual --output dualControl
+python firmware/c3_iq_align/bank_analysis.py --dual dualControl dualRun01 dualRun02
+```
+
+All three original rotation applications were restored, flash-verified and checked for readiness.

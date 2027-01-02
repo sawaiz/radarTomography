@@ -50,7 +50,16 @@ class BufferedPort:
         return data
 
 
-def collect(dev, count, target, receiver, banks=False):
+def ring_report(values):
+    us, wraps, index, swaps, readable, edge, holes = values
+    if not (4030<=us<=4100 and wraps==3 and 15800<=index<16384 and swaps==4
+            and 240<=readable<=256 and 5200<=edge<5500 and holes==0):
+        raise ValueError(f'Invalid dual SRAM report {values}')
+    return dict(active_us=us,wraps=wraps,index=index,switches=swaps,
+                live_nonzero=readable,edge=edge,holes=holes)
+
+
+def collect(dev, count, target, receiver, banks=False,dual=False):
     if receiver and hasattr(dev,'in_waiting'):
         dev = BufferedPort(dev)
     rows = []
@@ -67,7 +76,13 @@ def collect(dev, count, target, receiver, banks=False):
                         not 3<=len(edges)<=5 or edges!=sorted(set(edges)) or
                         not all(0<e<WORDS for e in edges)):
                     raise ValueError('Invalid SRAM transitions')
-            _,info = read_channel(dev,'compact')
+            if dual:
+                stats = ring_report(fields(dev,b'DUAL',7))
+            _,info = read_channel(dev,'compact',dual=dual)
+            if dual:
+                if stats['active_us']!=info['elapsed_us']:
+                    raise ValueError('Capture duration mismatch')
+                info.update(stats,edges=[stats['edge']-offset] if offset<stats['edge']<offset+WORDS else [])
             if banks:
                 info.update(lower=lo,upper=hi,switches=changes,edges=edges)
             raw,wire = read_burst(dev,WORDS,'CAP')
@@ -84,7 +99,7 @@ def collect(dev, count, target, receiver, banks=False):
     return rows
 
 
-def run(ports,output,count,batches,play_series,banks=False):
+def run(ports,output,count,batches,play_series,banks=False,dual=False):
     if not (1<=count<=4 and 1<=batches<=4 and len(set(ports))==3):
         raise ValueError('Use three ports, 1–4 shots and 1–4 batches')
     output.mkdir(parents=True,exist_ok=False)
@@ -100,7 +115,13 @@ def run(ports,output,count,batches,play_series,banks=False):
             from bank_probe import probe
             if not all(probe(dev)['valid'] for dev in rx):
                 raise RuntimeError('SRAM test failed, transmitter remains disarmed')
-        arm = 'BANKRX' if banks else 'SERIESRX'
+        if dual:
+            if banks:
+                raise ValueError('Choose one SRAM mode')
+            for d in rx:
+                d.write(b'RING?\n')
+                ring_report(fields(d,b'DUAL',7))
+        arm = 'DUALRX' if dual else 'BANKRX' if banks else 'SERIESRX'
         started = time.monotonic()
         for batch in range(batches):
             begin = time.monotonic()
@@ -132,14 +153,14 @@ def run(ports,output,count,batches,play_series,banks=False):
                 ack = pool.submit(collect,tx,count,target,False)
             else:
                 abort(tx)
-            jobs = [pool.submit(collect,d,count,target,True,banks) for d in rx]
+            jobs = [pool.submit(collect,d,count,target,True,banks,dual) for d in rx]
             status = ack.result() if play_series else None
             captures = [job.result() for job in jobs]
             ended = time.monotonic()
             for i in range(count):
                 path = output/f'80-{batch*count+i:02d}'
                 path.mkdir()
-                meta = dict(banks=banks,rate_msps=16,gain=44,peak=24,crc=check,ids=ids,rx_frame=6,
+                meta = dict(dual=dual,banks=banks,rate_msps=16,gain=44,peak=24,crc=check,ids=ids,rx_frame=6,
                             target=scheduled(target,i),host_time=host+i*PERIOD/1000,
                             batch=batch,index=i,tx='disarmed')
                 if status:
@@ -164,4 +185,5 @@ if __name__=='__main__':
     p.add_argument('--batches',type=int,default=1)
     p.add_argument('--play-series',action='store_true')
     p.add_argument('--banks',action='store_true',help='Switch reserved halves every 32 us')
+    p.add_argument('--dual',action='store_true',help='Minimal RX with two physical SRAM blocks')
     run(**vars(p.parse_args()))
